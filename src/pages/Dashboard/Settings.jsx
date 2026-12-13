@@ -249,7 +249,9 @@ export default function SettingsPage() {
     try {
       const { data } = await usersAPI.list(workspaceId)
       setTeam(data.users || [])
-    } catch {}
+    } catch {
+      toast.addToast('Could not load team members', 'error')
+    }
     setTeamLoading(false)
   }
 
@@ -266,7 +268,9 @@ export default function SettingsPage() {
       // produced an empty list.
       const body = await res.json()
       setAuditLogs(body.data?.logs || [])
-    } catch {}
+    } catch {
+      toast.addToast('Could not load audit logs', 'error')
+    }
     setAuditLogLoading(false)
   }
 
