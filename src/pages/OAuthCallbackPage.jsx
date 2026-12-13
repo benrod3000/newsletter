@@ -20,7 +20,7 @@ export default function OAuthCallbackPage() {
     } else {
       navigate("/login?oauth_error=missing_params", { replace: true });
     }
-  }, []);
+  }, [navigate, setAuth]);
 
   return (
     <main className="min-h-screen bg-brutal-bg flex items-center justify-center">
