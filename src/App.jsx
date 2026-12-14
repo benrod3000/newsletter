@@ -5,15 +5,12 @@ import { useAuthStore } from './stores/authStore'
 import { lazy, Suspense, useEffect } from 'react'
 import { ToastProvider } from './components/Toast'
 
-import CommandPalette from './components/CommandPalette'
-import KeyboardShortcuts from './components/KeyboardShortcuts'
-import HelpPanel from './components/HelpPanel'
 import ErrorBoundary from './components/ErrorBoundary'
 import ScrollToTop from './components/ScrollToTop'
 import { CommandActionProvider } from './components/CommandActionContext'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { Analytics } from '@vercel/analytics/react'
-import { isChunkErrorMessage } from './lib/chunk-error'
+import { isChunkErrorMessage, recoverChunkOnce } from './lib/chunk-error'
 
 // Reports navigations under their route pattern rather than the resolved URL.
 // Without it every subscriber or campaign detail page is a separate transaction
@@ -129,7 +126,7 @@ function App() {
       // Check unhandled rejections (e.reason may be string or Error) and error
       // event messages (e.g. script error on fallback paths)
       if (srcMatch || isChunkErrorMessage(e.reason) || isChunkErrorMessage(e.message)) {
-        window.location.reload()
+        recoverChunkOnce()
       }
     }
     window.addEventListener('error', handleChunkError)
@@ -148,9 +145,6 @@ function App() {
         <ScrollToTop />
         <CommandActionProvider>
         <ErrorBoundary>
-        <CommandPalette />
-        <KeyboardShortcuts />
-        <HelpPanel />
         <Suspense fallback={<PageLoader />}>
         <SentryRoutes>
           {/* Public Routes */}

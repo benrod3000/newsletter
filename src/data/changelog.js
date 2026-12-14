@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 14, 2026",
       items: [
         {
+          title: "A lighter start and more resilient navigation",
+          body: "Dashboard search, keyboard shortcuts and help now load with the dashboard rather than the public pages. If an application update leaves your browser requesting an old file, automatic recovery is limited so a persistent connection problem does not trap you in a reload loop.",
+        },
+        {
           title: "A cleaner workspace",
           body: "The dashboard has a more consistent layout, with clearer navigation, quieter borders and more room for the things you actually work on. Overview, Contacts, Broadcasts, Analytics, Deliverability, Settings, Capture Forms and Media have all been refined.",
           list: [

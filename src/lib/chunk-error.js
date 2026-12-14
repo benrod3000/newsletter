@@ -16,3 +16,20 @@ export function isChunkErrorMessage(message) {
     || msg.includes('is not a valid JavaScript MIME type')
     || msg.includes('MIME type')
 }
+
+/** At most one automatic recovery per tab and URL in a short window.
+ * A persistent CDN/network error must leave the manual retry UI available.
+ */
+export function recoverChunkOnce(storage, reload = () => window.location.reload(), now = Date.now(), path = window.location.pathname) {
+  const key = 'veloce:chunk-recovery:' + path
+  try {
+    storage = storage ?? window.sessionStorage
+    const previous = Number(storage.getItem(key) || 0)
+    if (previous && now - previous < 60000) return false
+    storage.setItem(key, String(now))
+  } catch {
+    return false
+  }
+  reload()
+  return true
+}

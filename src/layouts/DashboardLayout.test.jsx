@@ -2,12 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import DashboardLayout from './DashboardLayout'
+import { CommandActionProvider } from '../components/CommandActionContext'
 
 vi.mock('../stores/authStore', () => ({
   useAuthStore: () => ({ email: 'owner@example.invalid', workspaceId: 'workspace', role: 'owner', clearAuth: vi.fn() }),
 }))
 afterEach(cleanup)
-function page() { return render(<MemoryRouter initialEntries={['/dashboard']}><DashboardLayout /></MemoryRouter>) }
+function page() { return render(<MemoryRouter initialEntries={['/dashboard']}><CommandActionProvider><DashboardLayout /></CommandActionProvider></MemoryRouter>) }
 
 describe('dashboard navigation accessibility', () => {
   it('renders desktop navigation and preserves link names when collapsed', () => {
