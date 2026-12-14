@@ -24,6 +24,63 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 14, 2026",
+      items: [
+        {
+          title: "A lighter start and more resilient navigation",
+          body: "Dashboard search, keyboard shortcuts and help now load with the dashboard rather than the public pages. If an application update leaves your browser requesting an old file, automatic recovery is limited so a persistent connection problem does not trap you in a reload loop.",
+        },
+        {
+          title: "A cleaner workspace",
+          body: "The dashboard has a more consistent layout, with clearer navigation, quieter borders and more room for the things you actually work on. Overview, Contacts, Broadcasts, Analytics, Deliverability, Settings, Capture Forms and Media have all been refined.",
+          list: [
+            "The desktop sidebar is back, and the mobile menu supports keyboard navigation and closes with Escape.",
+            "Keyboard focus returns to the menu button when you close it. Destructive confirmations default to Cancel, and animations respect reduced-motion preferences.",
+          ],
+        },
+        {
+          title: "More control over your audience",
+          body: "CSV imports now preserve existing contacts and their consent settings. Import and bulk-action results distinguish new records from ones that were skipped, and suppressed contacts are protected from ordinary deletion.",
+          list: [
+            "Quoted CSV fields can contain line breaks without being split into separate contacts.",
+            "Contact status filters distinguish confirmed, pending and suppressed records more clearly.",
+          ],
+        },
+        {
+          title: "Safer broadcast preparation",
+          body: "The broadcast editor does a better job of preserving drafts and keeping the send review in sync with the content. Sending safeguards have been strengthened so interrupted or uncertain deliveries are handled more carefully instead of blindly retried.",
+          list: [
+            "Changes to the content can require a fresh test before sending.",
+            "The delivery process rechecks recipient eligibility and consent.",
+          ],
+        },
+        {
+          title: "Reporting that tells you what it knows",
+          body: "Analytics and Deliverability now distinguish recorded engagement from unavailable or incomplete information. Capture-form submission totals use database counts rather than counting a limited set of returned rows.",
+          list: [
+            "Reports no longer quietly present truncated data as complete.",
+            "A workspace with no sending history is not given a misleading deliverability score.",
+          ],
+        },
+        {
+          title: "Settings that preserve your configuration",
+          body: "Saving your branding and provider settings updates the fields you changed rather than rewriting the whole configuration. Saved credentials are left alone unless you explicitly change them, and unsuccessful loads are distinguished from empty settings.",
+          list: [
+            "Sending settings can be changed by workspace owners.",
+            "The Security tab checks whether two-factor authentication is already enabled. Account security changes and recovery-code handling have additional safeguards.",
+          ],
+        },
+        {
+          title: "Capture forms that keep your work",
+          body: "Going back a step in the form builder now preserves your draft. The builder checks that your selected list is available, clears incompatible giveaway content when you change form types, and prevents overlapping save requests.",
+        },
+        {
+          title: "Find and manage files more easily",
+          body: "The Media library now supports filename search, clearer file-type filters and confirmation before deletion. Storage figures refresh after changes, and the library explains that shared file links are public.",
+        },
+      ],
+    },
+    {
       date: 'December 13, 2026',
       items: [
         {
