@@ -99,7 +99,7 @@ function DnsRow({ result, delay = 0 }: { result: DnsCheckResult; delay?: number 
   }, [delay])
 
   return (
-    <div ref={ref} className="border-2 border-brutal-fg p-4 bg-white hover:shadow-brutal transition">
+    <div ref={ref} className="border border-neutral-200 p-4 bg-white hover:shadow-sm transition">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           {dnsIcon(result.status)}
@@ -148,6 +148,10 @@ function RecRow({ rec, delay = 0 }: { rec: Recommendation; delay?: number }) {
 
 export default function DeliverabilityPage() {
   const { workspaceId } = useAuthStore()
+  return <WorkspaceDeliverability key={workspaceId} workspaceId={workspaceId} />
+}
+
+function WorkspaceDeliverability({ workspaceId }: { workspaceId: ReturnType<typeof useAuthStore.getState>['workspaceId'] }) {
   const [data, setData] = useState<DeliverabilityOverview | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -232,6 +236,7 @@ export default function DeliverabilityPage() {
 
   // ── Derived data ──
 
+  const hasSendingHistory = (data?.totalSends ?? 0) > 0
   const score = data?.score ?? 0
   const dnsHealth = data?.dnsHealth
   const recommendations = data?.recommendations || []
@@ -241,18 +246,19 @@ export default function DeliverabilityPage() {
       {/* ── Header ── */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h2 className="text-4xl font-heading uppercase tracking-tight leading-none">
-            <span className="text-brutal-green">Deliver</span>ability
+          <h2 className="text-3xl font-semibold tracking-tight">
+            Deliverability
           </h2>
           <p className="text-xs text-brutal-muted font-bold uppercase tracking-wider mt-1">
-            Monitor your email health and inbox placement
+            Monitor DNS configuration and recorded sending outcomes
           </p>
         </div>
         <button
           onClick={() => loadData(true)}
           disabled={refreshing}
-          className="p-2 border-3 border-brutal-fg bg-white hover:bg-brutal-yellow/20 transition"
+          className="p-2 border border-neutral-200 bg-white hover:bg-brutal-yellow/20 transition"
           title="Refresh"
+          aria-label="Refresh deliverability"
         >
           <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} />
         </button>
@@ -281,42 +287,42 @@ export default function DeliverabilityPage() {
       ) : (
         <div className="space-y-8">
           {/* ── Score + Stat cards ── */}
-          <div className="grid md:grid-cols-4 gap-5">
+          <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
             {/* Overall Score */}
-            <div className="md:col-span-1 border-3 border-brutal-fg bg-white p-6 flex flex-col items-center justify-center">
-              <ScoreRing score={score} size={120} />
+            <div className="md:col-span-1 border border-neutral-200 bg-white p-6 flex flex-col items-center justify-center">
+              {hasSendingHistory ? <ScoreRing score={score} size={120} /> : <p className="text-lg font-semibold text-brutal-muted">Not measured</p>}
               <p className={`mt-3 text-sm font-heading font-bold uppercase tracking-wide ${scoreColor(score)}`}>
-                {scoreLabel(score)}
+                {hasSendingHistory ? scoreLabel(score) : 'No recent sending history'}
               </p>
             </div>
 
             {/* DNS Score */}
-            <div className="border-3 border-brutal-fg bg-white p-6 border-t-[6px] border-t-brutal-green">
+            <div className="border border-neutral-200 bg-white p-6 border-t-[6px] border-t-brutal-green">
               <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted">DNS Health</p>
               <p className="text-3xl font-bold mt-2 text-brutal-fg font-heading tracking-tight">{data?.dnsScore ?? 'N/A'}</p>
               <p className="text-[10px] text-brutal-muted mt-1 font-bold">SPF · DKIM · DMARC · MX</p>
             </div>
 
             {/* Bounce Rate */}
-            <div className={`border-3 border-brutal-fg bg-white p-6 border-t-[6px] ${(data?.bounceRate || 0) > 0.02 ? 'border-t-brutal-red' : 'border-t-brutal-green'}`}>
-              <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted">Bounce Rate</p>
-              <p className="text-3xl font-bold mt-2 text-brutal-fg font-heading tracking-tight">{fmtPct((data?.bounceRate || 0) * 100)}</p>
+            <div className={`border border-neutral-200 bg-white p-6 border-t-[6px] ${(data?.bounceRate || 0) > 0.02 ? 'border-t-brutal-red' : 'border-t-brutal-green'}`}>
+              <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted">Recorded bounce rate</p>
+              <p className="text-3xl font-bold mt-2 text-brutal-fg font-heading tracking-tight">{hasSendingHistory ? fmtPct((data?.bounceRate || 0) * 100) : 'Not measured'}</p>
               <p className="text-[10px] text-brutal-muted mt-1 font-bold">{data?.totalSends?.toLocaleString() || 0} sends (30d)</p>
             </div>
 
             {/* Complaint Rate */}
-            <div className={`border-3 border-brutal-fg bg-white p-6 border-t-[6px] ${(data?.complaintRate || 0) > 0.001 ? 'border-t-brutal-red' : 'border-t-brutal-green'}`}>
-              <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted">Complaint Rate</p>
-              <p className="text-3xl font-bold mt-2 text-brutal-fg font-heading tracking-tight">{fmtPct((data?.complaintRate || 0) * 100)}</p>
+            <div className={`border border-neutral-200 bg-white p-6 border-t-[6px] ${(data?.complaintRate || 0) > 0.001 ? 'border-t-brutal-red' : 'border-t-brutal-green'}`}>
+              <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted">Recorded complaint rate</p>
+              <p className="text-3xl font-bold mt-2 text-brutal-fg font-heading tracking-tight">{hasSendingHistory ? fmtPct((data?.complaintRate || 0) * 100) : 'Not measured'}</p>
               <p className="text-[10px] text-brutal-muted mt-1 font-bold">Target: &lt;0.1%</p>
             </div>
           </div>
 
           {/* ── DNS Health Panel ── */}
           {dnsHealth && (
-            <div className="border-3 border-brutal-fg bg-white shadow-brutal">
-              <div className="border-b-3 border-brutal-fg bg-brutal-fg text-white px-6 py-3">
-                <h3 className="font-heading text-lg uppercase tracking-wide flex items-center gap-2">
+            <div className="border border-neutral-200 bg-white shadow-sm">
+              <div className="border-b border-neutral-200 bg-white px-6 py-3">
+                <h3 className="text-lg font-semibold tracking-tight flex items-center gap-2">
                   <Shield size={18} />
                   DNS Configuration - {dnsHealth.domain}
                 </h3>
@@ -332,9 +338,9 @@ export default function DeliverabilityPage() {
 
           {/* ── Recommendations ── */}
           {recommendations.length > 0 && (
-            <div className="border-3 border-brutal-fg bg-white shadow-brutal">
-              <div className="border-b-3 border-brutal-fg bg-brutal-yellow px-6 py-3">
-                <h3 className="font-heading text-lg uppercase tracking-wide flex items-center gap-2">
+            <div className="border border-neutral-200 bg-white shadow-sm">
+              <div className="border-b border-neutral-200 bg-white px-6 py-3">
+                <h3 className="text-lg font-semibold tracking-tight flex items-center gap-2">
                   <AlertTriangle size={18} />
                   Recommendations
                 </h3>
@@ -348,9 +354,9 @@ export default function DeliverabilityPage() {
           )}
 
           {/* ── Custom Domain Checker ── */}
-          <div className="border-3 border-brutal-fg bg-white shadow-brutal">
-            <div className="border-b-3 border-brutal-fg bg-brutal-surface px-6 py-3">
-              <h3 className="font-heading text-lg uppercase tracking-wide">Check Another Domain</h3>
+          <div className="border border-neutral-200 bg-white shadow-sm">
+            <div className="border-b border-neutral-200 bg-brutal-surface px-6 py-3">
+              <h3 className="text-lg font-semibold tracking-tight">Check Another Domain</h3>
             </div>
             <div className="p-6">
               <form onSubmit={handleCheckDomain} className="flex gap-3">
@@ -359,14 +365,15 @@ export default function DeliverabilityPage() {
                     type="text"
                     value={customDomain}
                     onChange={(e) => { setCustomDomain(e.target.value); setDnsError(null) }}
+                    aria-label="Domain to check"
                     placeholder="e.g., myotherdomain.com"
-                    className="w-full border-3 border-brutal-fg px-4 py-2 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-brutal-yellow uppercase placeholder:normal-case"
+                    className="w-full border border-neutral-200 px-4 py-2 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-brutal-yellow uppercase placeholder:normal-case"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={checkingDomain || !customDomain.trim()}
-                  className="border-3 border-brutal-fg bg-brutal-yellow px-4 py-2 text-sm font-bold hover:bg-brutal-yellow-dark transition disabled:opacity-50 flex items-center gap-2"
+                  className="border border-neutral-200 bg-brutal-yellow px-4 py-2 text-sm font-bold hover:bg-brutal-yellow-dark transition disabled:opacity-50 flex items-center gap-2"
                 >
                   {checkingDomain ? (
                     <RefreshCw size={16} className="animate-spin" />
