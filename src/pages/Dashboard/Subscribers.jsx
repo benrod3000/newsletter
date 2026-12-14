@@ -1,3 +1,4 @@
+import { chunkCsv } from "../../utils/chunkCsv"
 import { useEffect, useState, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { subscribersAPI, savedFiltersAPI, getAuthToken } from '../../lib/api'
@@ -582,19 +583,19 @@ export default function SubscribersPage() {
   async function importSubscribers() {
     if (!importCsvText.trim()) { toast.addToast('Paste CSV data first', 'warning'); return }
 
-    const lines = importCsvText.trim().split('\n')
-    if (lines.length < 2) { toast.addToast('CSV needs a header row and at least one data row', 'warning'); return }
-
-    const header = lines[0]
-    const dataRows = lines.slice(1)
-    const chunks = []
-    for (let i = 0; i < dataRows.length; i += IMPORT_CHUNK_ROWS) {
-      chunks.push([header, ...dataRows.slice(i, i + IMPORT_CHUNK_ROWS)].join('\n'))
+    let chunks, rowCount
+    try {
+      const result = chunkCsv(importCsvText, IMPORT_CHUNK_ROWS)
+      chunks = result.chunks
+      rowCount = result.rows
+    } catch (err) {
+      toast.addToast(err.message, 'warning')
+      return
     }
 
     setImporting(true)
     setImportResult(null)
-    setImportProgress({ done: 0, total: chunks.length, rows: dataRows.length })
+    setImportProgress({ done: 0, total: chunks.length, rows: rowCount })
 
     // Totals accumulate across chunks so the panel reports the whole file
     // rather than whichever piece happened to go last.
@@ -610,7 +611,7 @@ export default function SubscribersPage() {
         if (data?.skippedDetails?.length && totals.skippedDetails.length < 20) {
           totals.skippedDetails.push(...data.skippedDetails.slice(0, 20 - totals.skippedDetails.length))
         }
-        setImportProgress({ done: i + 1, total: chunks.length, rows: dataRows.length })
+        setImportProgress({ done: i + 1, total: chunks.length, rows: rowCount })
       }
       setImportResult(totals)
       setImportCsvText('')
