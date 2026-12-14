@@ -13,13 +13,13 @@
 */
 export default function MetricCard({ label, value, trend, trendUp, change, accentColor = 'border-t-brutal-yellow', className = '' }) {
   return (
-    <div className={`@container border-3 border-brutal-fg bg-white p-6 hover:shadow-brutal transition border-t-[6px] ${accentColor} ${className}`}>
-      <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-3">{label}</p>
+    <div className={`@container border border-neutral-200 bg-white p-4 sm:p-5 hover:border-neutral-400 transition-colors border-t-2 ${accentColor} ${className}`}>
+      <p className="text-xs font-medium text-neutral-600 mb-3">{label}</p>
       <div className="flex flex-col gap-1 @min-[16rem]:flex-row @min-[16rem]:items-end @min-[16rem]:justify-between @min-[16rem]:gap-3">
-        <p className="text-stat text-[clamp(1.75rem,16cqi,3rem)] text-brutal-fg min-w-0 truncate">{value}</p>
+        <p className="font-sans font-semibold tabular-nums tracking-tight text-[clamp(1.5rem,12cqi,2.5rem)] text-brutal-fg min-w-0 break-words">{value}</p>
         {(trend || change) && (
-          <span className={`text-xs font-bold shrink-0 ${trendUp ? 'text-brutal-green' : 'text-brutal-red'}`}>
-            {trendUp ? '↑' : '↓'} {trend || change}
+          <span className={`text-xs font-bold shrink-0 ${trendUp === true ? 'text-brutal-green' : trendUp === false ? 'text-brutal-red' : 'text-neutral-600'}`}>
+            {trendUp === true ? '↑' : trendUp === false ? '↓' : ''} {trend || change}
           </span>
         )}
       </div>
