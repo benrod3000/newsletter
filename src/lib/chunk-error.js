@@ -20,9 +20,10 @@ export function isChunkErrorMessage(message) {
 /** At most one automatic recovery per tab and URL in a short window.
  * A persistent CDN/network error must leave the manual retry UI available.
  */
-export function recoverChunkOnce(storage = window.sessionStorage, reload = () => window.location.reload(), now = Date.now(), path = window.location.pathname) {
+export function recoverChunkOnce(storage, reload = () => window.location.reload(), now = Date.now(), path = window.location.pathname) {
   const key = 'veloce:chunk-recovery:' + path
   try {
+    storage = storage ?? window.sessionStorage
     const previous = Number(storage.getItem(key) || 0)
     if (previous && now - previous < 60000) return false
     storage.setItem(key, String(now))
