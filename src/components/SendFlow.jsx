@@ -150,7 +150,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
 
   async function handleSend() {
     if (sendLock.current || !testValid || !validRecipientCount(recipientCount) || estimateError || estimateLoading) return
-    if (when === 'later' && (!scheduleValid || !isFutureSchedule(sendAt, Date.now()))) return
+    if (when === 'later' && (!scheduleValid || !isFutureSchedule(sendAt, nowTs))) return
     sendLock.current = true
     setSending(true)
     try {
@@ -423,7 +423,13 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
             <Btn
               variant="primary"
               size="md"
-              onClick={handleSend}
+              onClick={() => {
+                if (when === 'later' && !isFutureSchedule(sendAt, Date.now())) {
+                  setNowTs(Date.now())
+                  return
+                }
+                handleSend()
+              }}
               disabled={sending || !testValid || !validRecipientCount(recipientCount) || !scheduleValid || estimateLoading || !!estimateError}
             >
               {sending
