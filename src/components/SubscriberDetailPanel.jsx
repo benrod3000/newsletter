@@ -168,9 +168,9 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
             <button onClick={onClose} aria-label="Close subscriber details" className="px-2 py-1 border-3 border-brutal-fg bg-white text-brutal-fg font-bold text-lg leading-none hover:opacity-80">×</button>
           </div>
           <span className={`inline-block mt-3 text-xs font-bold px-2 py-1 border border-brutal-fg ${
-            subscriber.confirmed ? 'bg-brutal-green text-white' : 'bg-brutal-yellow text-brutal-fg'
+            subscriber.suppressed ? 'bg-brutal-bg text-brutal-fg' : subscriber.confirmed ? 'bg-brutal-green text-white' : 'bg-brutal-yellow text-brutal-fg'
           }`}>
-            {subscriber.confirmed ? 'confirmed' : 'pending'}
+            {subscriber.suppressed ? (subscriber.suppressed_reason === 'unsubscribe' ? 'unsubscribed' : 'suppressed') : subscriber.confirmed ? 'confirmed' : 'pending'}
           </span>
           {subscriber.health_score && (
             <span className={`inline-block ml-2 mt-3 text-xs font-bold px-2 py-1 border border-brutal-fg ${
@@ -278,9 +278,11 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
         <div className="border-t-3 border-brutal-fg p-6 space-y-3 bg-white">
           <button
             onClick={() => onRemove(subscriber.id)}
-            className="w-full px-4 py-3 border-3 border-brutal-fg bg-brutal-red text-white font-bold text-xs uppercase tracking-wider hover:opacity-80"
+            disabled={subscriber.suppressed}
+            title={subscriber.suppressed ? 'Protected to preserve opt-out history' : undefined}
+            className="w-full px-4 py-3 border-3 border-brutal-fg bg-brutal-red text-white font-bold text-xs uppercase tracking-wider hover:opacity-80 disabled:opacity-50"
           >
-            Remove Subscriber
+            {subscriber.suppressed ? 'Protected contact' : 'Remove Subscriber'}
           </button>
           <button
             onClick={onClose}
