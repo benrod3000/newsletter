@@ -8,6 +8,7 @@ import LoadingState from '../../components/ux/LoadingState'
 import { describeAudit, SENSITIVE_ACTIONS } from '../../lib/audit'
 import { toQrDataUrl } from '../../lib/qr'
 import { SMS_ENABLED } from '../../lib/features'
+import { buildBrandingPatch, settingsError } from './settings-safety'
 
 /**
  * An API key input that knows the difference between "not set" and "set, but the
@@ -83,12 +84,14 @@ function ProviderKeyField({ label, hint, placeholder, value, saved, onChange }) 
 }
 
 export default function SettingsPage() {
-  const { workspaceId, email } = useAuthStore()
-  return <WorkspaceSettings key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} />
+  const { workspaceId, email, role } = useAuthStore()
+  return <WorkspaceSettings key={JSON.stringify([workspaceId, email, role])} workspaceId={workspaceId} role={role} />
 }
 
-function WorkspaceSettings({ workspaceId }) {
+function WorkspaceSettings({ workspaceId, role }) {
+  const canManage = role === 'owner'
   const saveLock = useRef(false)
+  const baseline = useRef(null)
   const toast = useToast()
   const [activeTab, setActiveTab] = useState('branding')
   const [team, setTeam] = useState([])
@@ -175,8 +178,10 @@ function WorkspaceSettings({ workspaceId }) {
       loadAutomations()
       loadSmartTagHistory()
       loadActivityLog()
-      loadAuditLogs()
-      loadTeam()
+      if (canManage) {
+        loadAuditLogs()
+        loadTeam()
+      }
     }
   }, [workspaceId])
 
@@ -272,7 +277,8 @@ function WorkspaceSettings({ workspaceId }) {
       // above, which return their payload bare. Reading data.logs here always
       // produced an empty list.
       const body = await res.json()
-      setAuditLogs(body.data?.logs || [])
+      if (!res.ok || !Array.isArray(body.data?.logs)) throw new Error('Could not load audit logs')
+      setAuditLogs(body.data.logs)
     } catch {
       toast.addToast('Could not load audit logs', 'error')
     }
@@ -303,6 +309,7 @@ function WorkspaceSettings({ workspaceId }) {
           typeof data.data.email_provider !== 'string') {
         throw new Error('Settings response was incomplete.')
       }
+      baseline.current = data.data
       mergeBranding(data.data)
       setBrandingError(null)
       setBrandingLoaded(true)
@@ -310,7 +317,7 @@ function WorkspaceSettings({ workspaceId }) {
     } catch (error) {
       console.error('Failed to load branding:', error)
       setBrandingLoaded(false)
-      setBrandingError(error?.response?.data?.error || error.message || 'Could not reach the server.')
+      setBrandingError(settingsError(error, 'Could not reach the server.'))
       return false
     } finally {
       setPageLoading(false)
@@ -338,7 +345,7 @@ function WorkspaceSettings({ workspaceId }) {
   async function saveBranding() {
     // Belt as well as braces: the form is hidden while this is set, but a stale
     // render must not be able to PUT the defaults over the stored config.
-    if (saveLock.current || !workspaceId || testSending) return
+    if (!canManage || saveLock.current || !workspaceId || testSending) return
     if (!brandingLoaded) {
       toast.addToast('Settings never loaded, so saving would overwrite them. Reload first.', 'error')
       return
@@ -346,7 +353,14 @@ function WorkspaceSettings({ workspaceId }) {
     saveLock.current = true
     setLoading(true)
     try {
-      await brandingAPI.update(workspaceId, branding)
+      // Only send fields explicitly edited in this form. Never write read-only
+      // fields, server-supplied flags or untouched defaults back to the API.
+      const changes = buildBrandingPatch(branding, baseline.current)
+      if (!Object.keys(changes).length) {
+        toast.addToast('No changes to save.', 'info')
+        return
+      }
+      await brandingAPI.update(workspaceId, changes)
       // Refetch rather than merge the PUT response: PUT selects READABLE_FIELDS,
       // which deliberately excludes secrets, so it carries no has_* flags at all.
       // Only GET reports whether a key is now stored.
@@ -369,7 +383,7 @@ function WorkspaceSettings({ workspaceId }) {
       console.error('Failed to update branding:', error)
       // Every other page unwraps this; Settings flattened "sender domain not
       // verified" - the most actionable failure on this form - into a generic.
-      toast.addToast(error?.response?.data?.error || 'Failed to update branding', 'error')
+      toast.addToast(settingsError(error, 'Failed to update branding'), 'error')
     } finally {
       saveLock.current = false
       setLoading(false)
@@ -377,12 +391,13 @@ function WorkspaceSettings({ workspaceId }) {
   }
 
   async function testProvider() {
+    if (!canManage || saveLock.current || testSending) return
     setTestSending(true)
     try {
       const { data } = await brandingAPI.testProvider(workspaceId)
       toast.addToast(data.message || 'Test email sent!', 'success')
     } catch (err) {
-      const msg = err?.response?.data?.error || 'Provider test failed'
+      const msg = settingsError(err, 'Provider test failed')
       toast.addToast(msg, 'error')
     } finally {
       setTestSending(false)
@@ -429,7 +444,7 @@ function WorkspaceSettings({ workspaceId }) {
 
       {/* Tabs */}
       <nav aria-label="Settings sections" className="flex gap-2 border-b border-neutral-200 overflow-x-auto mb-7">
-        {['branding', ...(SMS_ENABLED ? ['sms'] : []), 'automations', 'security', 'team'].map(function(tab) {
+        {['branding', ...(SMS_ENABLED ? ['sms'] : []), 'automations', 'security', ...(canManage ? ['team'] : [])].map(function(tab) {
           return <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
             disabled={loading || testSending} onClick={function() { setActiveTab(tab) }}
             className={'shrink-0 px-3 sm:px-5 py-3 font-semibold text-sm border-b-2 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brutal-green ' + (activeTab === tab ? 'border-brutal-green text-brutal-fg' : 'border-transparent text-brutal-muted hover:text-brutal-fg')}>
@@ -456,9 +471,11 @@ function WorkspaceSettings({ workspaceId }) {
         </div>
       )}
 
+      {!canManage && brandingTab && brandingLoaded && <p className="text-sm text-brutal-muted mb-4">Only workspace owners can change sending settings.</p>}
+
       {/* Branding Tab */}
       {activeTab === 'branding' && brandingLoaded && (
-        <fieldset disabled={loading || testSending} className="space-y-6 min-w-0">
+        <fieldset disabled={!canManage || loading || testSending} className="space-y-6 min-w-0">
           <div className="border border-neutral-200 bg-white p-4 sm:p-7">
             <h3 className="font-heading text-2xl uppercase tracking-wide mb-6">Workspace Branding</h3>
 
@@ -1322,7 +1339,7 @@ function WorkspaceSettings({ workspaceId }) {
         </div>
 
         {/* Security Activity */}
-        <div className="border border-neutral-200 bg-white p-4 sm:p-6">
+        {canManage && <div className="border border-neutral-200 bg-white p-4 sm:p-6">
           <div className="flex items-center gap-3 mb-4">
             <ShieldCheck size={20} className="text-brutal-green" />
             <h3 className="font-heading text-xl uppercase tracking-wide">Security Activity</h3>
@@ -1345,12 +1362,12 @@ function WorkspaceSettings({ workspaceId }) {
               </div>
             })}
           </div>}
-        </div>
+        </div>}
 
       </div>}
 
       {/* Team Tab */}
-      {activeTab === 'team' && (
+      {activeTab === 'team' && canManage && (
         <div className="space-y-8">
           <div className="border border-neutral-200 bg-white p-4 sm:p-7">
             <h3 className="font-heading text-2xl uppercase tracking-wide mb-6">Team Members</h3>
