@@ -23,7 +23,6 @@ export default function CampaignsPage() {
   const [lists, setLists] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [showAddForm, setShowAddForm] = useState(false)
   const [busyId, setBusyId] = useState(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
   const [viewMode, setViewMode] = useState('calendar')
@@ -39,7 +38,8 @@ export default function CampaignsPage() {
   // The indicator was driven purely by "is a request in flight", so a failed
   // save rendered a green "Saved" over unsaved newsletter copy.
   const [autosaveFailed, setAutosaveFailed] = useState(false)
-  const autosaveTimer = useRef(null)
+  const saveLock = useRef(false)
+  const dirty = editingId === 'new' || editContent !== (editCampaign?.editor_html || '') || editSubject !== (editCampaign?.subject || '') || editAudience !== (editCampaign?.audience || 'confirmed')
   const [testEmailId, setTestEmailId] = useState(null)
   const [testEmail, setTestEmail] = useState('')
   const [testSending, setTestSending] = useState(false)
@@ -139,31 +139,14 @@ export default function CampaignsPage() {
     finally { setLoading(false) }
   }
 
-  async function createCampaign() {
-    // Called from startNewCampaign when user clicks Save/Send for the first time
-    // Creates a draft with the current editor state, returns the new ID
-    if (!editSubject.trim()) {
-      toast.addToast('Please enter a subject line', 'warning'); return null
-    }
-    setAutosaving(true)
-    try {
-      const { data } = await campaignsAPI.create(workspaceId, { title: editSubject.slice(0, 60), subject: editSubject, audience: editAudience })
-      await loadCampaigns()
-      return data?.campaign?.id || null
-    } catch (err) {
-      const apiErr = err?.response?.data?.error
-      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Failed to create', 'error')
-      return null
-    } finally { setAutosaving(false) }
-  }
-
   async function startNewCampaign() {
+    if (editingId || saveLock.current) return
+    setAutosaveFailed(false)
     setEditingId('new')
     setEditCampaign({ name: '', title: '', subject: '', audience: 'confirmed' })
     setEditContent('')
     setEditSubject('')
     setEditAudience('confirmed')
-    setShowAddForm(false)
   }
 
   /**
@@ -177,11 +160,11 @@ export default function CampaignsPage() {
    * test send, and a real count from the same SQL predicate the send uses.
    */
   async function sendNow(id) {
-    if (id === 'new') {
-      const newId = await createCampaign()
-      if (!newId) return
-      setEditingId(newId)
-      id = newId
+    if (saveLock.current) return
+    if (editingId) {
+      if (id !== editingId) { toast.addToast('Close the current editor before reviewing another broadcast', 'warning'); return }
+      id = await saveDraft()
+      if (!id) return
     }
     // Read from the freshly saved draft, not from `campaigns`, which may be a
     // render behind the editor after an autosave.
@@ -248,6 +231,8 @@ export default function CampaignsPage() {
 
   // ---- Edit draft flow ----
   function openEditor(c) {
+    if (editingId || saveLock.current) return
+    setAutosaveFailed(false)
     setEditingId(c.id)
     setEditCampaign(c)
     setEditContent(c.editor_html || '')
@@ -256,7 +241,8 @@ export default function CampaignsPage() {
   }
 
   function closeEditor() {
-    if (editContent && editContent !== (editCampaign?.editor_html || '')) {
+    if (saveLock.current) return
+    if (dirty) {
       setConfirmDiscard(true)
       return
     }
@@ -264,6 +250,7 @@ export default function CampaignsPage() {
   }
 
   function discardAndClose() {
+    if (saveLock.current) return
     setConfirmDiscard(false)
     setEditingId(null)
     setEditCampaign(null)
@@ -272,52 +259,49 @@ export default function CampaignsPage() {
     setEditAudience('confirmed')
   }
 
-  // Autosave with debounce
-  const autosave = useCallback((html) => {
-    if (!editingId || !workspaceId) return
-    setEditContent(html)
-    if (autosaveTimer.current) clearTimeout(autosaveTimer.current)
-    autosaveTimer.current = setTimeout(async () => {
-      setAutosaving(true)
-      try {
-        await campaignsAPI.update(workspaceId, editingId, { editor_html: html })
-        setAutosaveFailed(false)
-      } catch (err) {
-        console.error('Autosave failed:', err)
-        setAutosaveFailed(true)
-      } finally {
-        setAutosaving(false)
-      }
-    }, 1500)
-  }, [editingId, workspaceId])
-
-  async function saveDraft() {
-    if (editingId === 'new') {
-      const newId = await createCampaign()
-      if (!newId) return
-      setEditingId(newId)
-      if (editContent) {
-        await campaignsAPI.update(workspaceId, newId, { editor_html: editContent, subject: editSubject, audience: editAudience })
-      }
-      await loadCampaigns()
-      return
+  // Explicit saves serialize writes and persist the complete draft before review.
+  const saveDraft = useCallback(async ({ automatic = false } = {}) => {
+    if (!editingId || !workspaceId || saveLock.current) return null
+    if (!editSubject.trim()) {
+      if (!automatic) toast.addToast('Please enter a subject line', 'warning')
+      return null
     }
-    if (!editingId || !workspaceId) return
+    saveLock.current = true
     setAutosaving(true)
+    setAutosaveFailed(false)
+    const fields = { editor_html: editContent, subject: editSubject, audience: editAudience }
+    let id = editingId
     try {
-      await campaignsAPI.update(workspaceId, editingId, {
-        editor_html: editContent,
-        subject: editSubject,
-        audience: editAudience,
-      })
-      toast.addToast('Saved. Your newsletter is ready when you are.', 'success')
-      await loadCampaigns()
-    } catch (err) {
-      toast.addToast('Failed to save draft', 'error')
+      if (id === 'new') {
+        const { data } = await campaignsAPI.create(workspaceId, { title: editSubject.slice(0, 60), subject: editSubject, audience: editAudience })
+        id = data?.campaign?.id
+        if (!id) throw new Error('Draft ID missing')
+        setEditingId(id)
+      }
+      await campaignsAPI.update(workspaceId, id, fields)
+      setEditCampaign(prev => ({ ...prev, ...fields, id }))
+      if (!automatic) toast.addToast('Draft saved', 'success')
+      if (!automatic) await loadCampaigns()
+      return id
+    } catch {
+      setAutosaveFailed(true)
+      if (!automatic) toast.addToast('Failed to save draft. Your changes remain in the editor.', 'error')
+      return null
     } finally {
+      saveLock.current = false
       setAutosaving(false)
     }
-  }
+  // loadCampaigns is only used for explicit saves; workspaceId scopes that request.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingId, workspaceId, editContent, editSubject, editAudience, toast])
+
+  // Existing drafts only: never create a campaign merely because someone typed.
+  // A failed background save waits for explicit retry instead of looping.
+  useEffect(() => {
+    if (!editingId || editingId === 'new' || !dirty || autosaving || autosaveFailed || sendFlowCampaign || !editSubject.trim()) return
+    const timer = setTimeout(() => { saveDraft({ automatic: true }) }, 2000)
+    return () => clearTimeout(timer)
+  }, [editingId, dirty, autosaving, autosaveFailed, sendFlowCampaign, editSubject, saveDraft])
 
   return (
     <div className="space-y-8">
@@ -358,9 +342,9 @@ export default function CampaignsPage() {
       />
 
 
-      <div className="flex items-center justify-between flex-wrap gap-4 border-b-3 border-brutal-fg pb-4">
+      <div className="flex items-center justify-between flex-wrap gap-4 border-b border-neutral-200 pb-4">
         <div>
-          <h2 className="text-4xl font-heading uppercase tracking-tight leading-none">
+          <h2 className="text-3xl font-semibold tracking-tight leading-tight">
             <span className="text-brutal-green">Broadcasts</span>
           </h2>
           <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider mt-1">Create and send messages to your people</p>
@@ -368,10 +352,10 @@ export default function CampaignsPage() {
         {/* Wraps: three controls in one non-wrapping row ran off a phone screen,
             taking the SMS button with it. */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex border-3 border-brutal-fg bg-white overflow-x-auto">
-            <button onClick={() => setViewMode('table')} className={`shrink-0 px-3 py-1.5 font-bold text-xs uppercase tracking-wider transition ${viewMode === 'table' ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'}`}>▤ Table</button>
-            <button onClick={() => setViewMode('cards')} className={`shrink-0 px-3 py-1.5 font-bold text-xs uppercase tracking-wider transition border-l-3 border-brutal-fg ${viewMode === 'cards' ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'}`}>▥ Cards</button>
-            <button onClick={() => setViewMode('calendar')} className={`shrink-0 px-3 py-1.5 font-bold text-xs uppercase tracking-wider transition border-l-3 border-brutal-fg ${viewMode === 'calendar' ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'}`}>📅 Calendar</button>
+          <div className="flex border border-neutral-200 bg-white overflow-x-auto">
+            <button aria-pressed={viewMode === 'table'} onClick={() => setViewMode('table')} className={`shrink-0 px-3 py-1.5 font-medium text-xs transition ${viewMode === 'table' ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'}`}>Table</button>
+            <button aria-pressed={viewMode === 'cards'} onClick={() => setViewMode('cards')} className={`shrink-0 px-3 py-1.5 font-medium text-xs transition border-l border-neutral-200 ${viewMode === 'cards' ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'}`}>Cards</button>
+            <button aria-pressed={viewMode === 'calendar'} onClick={() => setViewMode('calendar')} className={`shrink-0 px-3 py-1.5 font-medium text-xs transition border-l border-neutral-200 ${viewMode === 'calendar' ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'}`}>Calendar</button>
           </div>
           <Btn variant="primary" size="md" onClick={startNewCampaign}>+ New Broadcast</Btn>
           {SMS_ENABLED && <button
@@ -382,7 +366,8 @@ export default function CampaignsPage() {
                   const token = getAuthToken()
                   const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'}/api/clients/${workspaceId}/campaigns/sms`, { headers: { Authorization: `Bearer ${token}` } })
                   const data = await res.json()
-                  setSmsCount(data.reachable || 0)
+                  if (!res.ok || typeof data.reachable !== 'number') throw new Error('Audience unavailable')
+                  setSmsCount(data.reachable)
                 } catch {
                   // Left null rather than set to 0. Showing "0 contacts" for a
                   // failed count is the same class of lie as reporting a send
@@ -391,7 +376,7 @@ export default function CampaignsPage() {
                 }
               }
             }}
-            className="px-3 py-2 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-[10px] uppercase tracking-wider hover:shadow-brutal transition flex items-center gap-1.5"
+            className="px-3 py-2 border border-neutral-200 bg-brutal-green text-white font-bold text-[10px] uppercase tracking-wider hover:border-neutral-400 transition flex items-center gap-1.5"
           >
             📱 SMS/RC{smsOpen ? 'S ▲' : 'S ▼'}
           </button>}
@@ -399,10 +384,10 @@ export default function CampaignsPage() {
       </div>
       {/* SMS Panel */}
       {SMS_ENABLED && smsOpen && (
-        <div className="border-3 border-brutal-fg bg-white p-5 space-y-4 animate-fade-up">
+        <div className="border border-neutral-200 bg-white p-5 space-y-4 animate-fade-up">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-heading text-xl uppercase tracking-wide">📱 SMS Campaign</h3>
+              <h3 className="text-xl font-semibold tracking-tight">SMS campaign</h3>
               <p className="text-[10px] text-brutal-muted font-bold uppercase tracking-wider mt-0.5">
                 {smsCount === null ? 'Counting...' : `${smsCount} contacts with a number and SMS consent`}
               </p>
@@ -411,7 +396,7 @@ export default function CampaignsPage() {
           </div>
 
           <div>
-            <label htmlFor="sms-body" className="block text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-1">
+            <label htmlFor="sms-body" className="block text-xs font-medium text-brutal-muted mb-1">
               Message
             </label>
             <textarea
@@ -420,7 +405,7 @@ export default function CampaignsPage() {
               onChange={(e) => setSmsMessage(e.target.value)}
               placeholder="Your message. An opt-out line is added automatically."
               rows={3}
-              className="w-full px-4 py-3 bg-brutal-bg border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 resize-y"
+              className="w-full px-4 py-3 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 resize-y"
             />
           </div>
 
@@ -430,7 +415,7 @@ export default function CampaignsPage() {
             and the segment size depends on the encoding. The old counter said
             "/320", which corresponded to nothing on the invoice.
           */}
-          <div className="flex items-center gap-3 flex-wrap text-[10px] font-bold uppercase tracking-wider">
+          <div className="flex items-center gap-3 flex-wrap text-xs font-medium">
             <span className={smsInfo.segments > 1 ? 'text-brutal-fg' : 'text-brutal-muted'}>
               {smsInfo.segments} segment{smsInfo.segments === 1 ? '' : 's'} per recipient
             </span>
@@ -439,7 +424,7 @@ export default function CampaignsPage() {
             </span>
             <button
               onClick={() => setSmsPreview(!smsPreview)}
-              className="px-3 py-1 border-2 border-brutal-fg bg-white hover:bg-brutal-surface transition"
+              className="px-3 py-1 border border-neutral-200 bg-white hover:bg-brutal-surface transition"
             >
               {smsPreview ? 'Hide preview' : 'Preview'}
             </button>
@@ -451,7 +436,7 @@ export default function CampaignsPage() {
             triple the cost of the whole send. Name the characters responsible.
           */}
           {smsInfo.encoding === 'UCS-2' && (
-            <p className="text-[10px] font-bold text-brutal-fg bg-brutal-yellow border-2 border-brutal-fg px-3 py-2">
+            <p className="text-[10px] font-bold text-brutal-fg bg-brutal-yellow border border-neutral-200 px-3 py-2">
               These characters cut each segment from 160 to 70:{' '}
               <span className="font-mono">{smsInfo.nonGsmCharacters.join(' ')}</span>. Replacing them
               would bring this message down to {smsSegments(withoutNonGsm(smsBodyAsSent)).segments}{' '}
@@ -460,13 +445,13 @@ export default function CampaignsPage() {
           )}
 
           {smsInfo.segments > MAX_SMS_SEGMENTS && (
-            <p className="text-[10px] font-bold text-white bg-brutal-red border-2 border-brutal-fg px-3 py-2">
+            <p className="text-[10px] font-bold text-white bg-brutal-red border border-neutral-200 px-3 py-2">
               Too long to send. The limit is {MAX_SMS_SEGMENTS} segments per recipient.
             </p>
           )}
 
           {smsPreview && smsMessage && (
-            <div className="border-2 border-brutal-fg/30 p-3 bg-white max-w-[280px]">
+            <div className="border border-neutral-200/30 p-3 bg-white max-w-[280px]">
               <p className="text-[8px] font-bold uppercase tracking-wider text-brutal-muted mb-1">Preview</p>
               <div className="bg-gray-100 p-3 rounded text-xs whitespace-pre-wrap">
                 {smsMessage}
@@ -526,48 +511,50 @@ export default function CampaignsPage() {
                   onCancel: () => setConfirmAction(null),
                 })
               }}
-              disabled={smsSending || !smsMessage.trim() || smsInfo.segments > MAX_SMS_SEGMENTS}
-              className="px-5 py-2 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal transition disabled:opacity-50"
+              disabled={smsSending || smsCount === null || !smsMessage.trim() || smsInfo.segments > MAX_SMS_SEGMENTS}
+              className="px-5 py-2 border border-neutral-200 bg-brutal-green text-white font-medium text-xs hover:border-neutral-400 transition disabled:opacity-50"
             >
-              {smsSending ? 'Sending...' : `Send to ${smsCount ?? 0} // $${smsCost.toFixed(2)}`}
+              {smsSending ? 'Sending...' : smsCount === null ? 'Audience count unavailable' : `Send to ${smsCount} // ${smsCost.toFixed(2)}`}
             </button>
           </div>
         </div>
       )}
       {/* ======== EDIT DRAFT PANEL (also used for new newsletters) ======== */}
       {(editingId || editingId === 'new') && (
-        <div className="border-3 border-brutal-fg bg-white shadow-brutal animate-fade-up">
-          <div className="border-b-3 border-brutal-fg bg-brutal-yellow px-5 py-3 flex items-center justify-between">
+        <div className="border border-neutral-200 bg-white animate-fade-up">
+          <div className="border-b border-neutral-200 bg-white px-5 py-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className="font-heading text-xl uppercase tracking-wide">{editingId === 'new' ? 'New Broadcast' : 'Edit Broadcast'}</span>
+              <span className="text-xl font-semibold tracking-tight">{editingId === 'new' ? 'New Broadcast' : 'Edit Broadcast'}</span>
               {editCampaign?.name && <span className="text-[10px] font-mono font-bold bg-brutal-fg text-brutal-yellow px-2 py-0.5">{editCampaign.name}</span>}
             </div>
-            <button onClick={closeEditor} className="px-3 py-1 border-3 border-brutal-fg bg-white text-brutal-fg font-bold text-xs uppercase tracking-wider hover:shadow-brutal transition">
+            <button onClick={closeEditor} disabled={autosaving} className="px-3 py-1 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:border-neutral-400 transition">
               Close
             </button>
           </div>
 
-          <div className="p-6 space-y-6">
+          <fieldset disabled={autosaving || !!sendFlowCampaign} className="p-4 sm:p-6 space-y-6 min-w-0">
             {/* Subject + Audience row */}
             <div className="grid sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-1">Subject Line</label>
+                <label htmlFor="broadcast-subject" className="block text-xs font-medium text-brutal-muted mb-1">Subject Line</label>
                 <div className="flex gap-2">
                   <input
                     type="text"
+                    id="broadcast-subject"
                     value={editSubject}
                     onChange={(e) => setEditSubject(e.target.value)}
-                    className="flex-1 px-4 py-2.5 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
-                    placeholder="Summer Sale Starts Now ☀️"
+                    className="flex-1 px-4 py-2.5 bg-white border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                    placeholder="Enter a subject line"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-1">Audience</label>
+                <label htmlFor="broadcast-audience" className="block text-xs font-medium text-brutal-muted mb-1">Audience</label>
                 <select
+                  id="broadcast-audience"
                   value={editAudience}
                   onChange={(e) => setEditAudience(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm font-bold focus:outline-none"
+                  className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-bold focus-visible:outline-2"
                 >
                   {AUDIENCE_OPTIONS.map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
                   {lists.length > 0 && (<optgroup label="Custom Lists">{lists.map((l) => (<option key={`list:${l.id}`} value={`list:${l.id}`}>{l.name}</option>))}</optgroup>)}
@@ -581,7 +568,7 @@ export default function CampaignsPage() {
                 {/* To send to an area, build the list in Contacts and pick it
                     above. See the note on AUDIENCE_OPTIONS for why the map that
                     used to appear here is gone. */}
-                <p className="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-brutal-muted">
+                <p className="mt-1.5 text-xs font-medium text-brutal-muted">
                   Sending to a location?{' '}
                   <Link to="/dashboard/subscribers" className="text-brutal-green underline">
                     Filter contacts by radius
@@ -593,25 +580,26 @@ export default function CampaignsPage() {
 
             {/* TipTap Editor */}
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-1">Email Content</label>
-              <Suspense fallback={<div className="border-3 border-brutal-fg bg-white p-8 text-xs font-bold uppercase tracking-wider text-brutal-muted" role="status">Loading editor…</div>}>
+              <label className="block text-xs font-medium text-brutal-muted mb-1">Email Content</label>
+              <Suspense fallback={<div className="border border-neutral-200 bg-white p-8 text-xs font-medium text-brutal-muted" role="status">Loading editor…</div>}>
                 <EmailEditor
                   content={editContent}
-                  onChange={autosave}
-                  onSave={saveDraft}
+                  onChange={setEditContent}
+                  onSave={() => saveDraft()}
                   saving={autosaving}
+                  readOnly={autosaving || !!sendFlowCampaign}
                 />
               </Suspense>
             </div>
 
             {/* Bottom actions */}
-            <div className="flex items-center justify-between pt-2 border-t-3 border-brutal-fg">
+            <div className="flex flex-wrap gap-3 items-center justify-between pt-2 border-t border-neutral-200">
               <div className="flex items-center gap-3">
                 <span
                   role="status"
-                  className={`text-[10px] font-bold uppercase tracking-wider ${autosaving ? 'text-brutal-yellow' : autosaveFailed ? 'text-brutal-red' : 'text-brutal-green'}`}
+                  className={`text-xs font-medium ${autosaving ? 'text-brutal-yellow-text' : autosaveFailed ? 'text-brutal-red' : dirty ? 'text-neutral-600' : 'text-brutal-green'}`}
                 >
-                  {autosaving ? '● Saving...' : autosaveFailed ? '● Not saved - check your connection' : '● Saved'}
+                  {autosaving ? '● Saving...' : autosaveFailed ? 'Not saved - retry' : dirty ? 'Unsaved changes' : 'Saved'}
                 </span>
               </div>
               <div className="flex gap-2">
@@ -635,7 +623,7 @@ export default function CampaignsPage() {
                           }
                         }}
                         disabled={autosaving}
-                        className="px-4 py-2 border-3 border-brutal-fg bg-white text-brutal-fg font-bold text-[10px] uppercase tracking-wider hover:bg-brutal-surface transition disabled:opacity-50"
+                        className="px-4 py-2 border border-neutral-200 bg-white text-brutal-fg font-bold text-[10px] uppercase tracking-wider hover:bg-brutal-surface transition disabled:opacity-50"
                       >
                         {editCampaign?.public_archive ? '📄 Unpublish' : '📄 Publish to Web'}
                       </button>
@@ -654,11 +642,11 @@ export default function CampaignsPage() {
                     labels name a process rather than promising an immediate
                     send, which is the point of the flow existing.
                   */}
-                  {editingId === 'new' ? 'Write & Send' : 'Review & Send'}
+                  {'Review & Send'}
                 </Btn>
               </div>
             </div>
-          </div>
+          </fieldset>
         </div>
       )}
 
@@ -671,50 +659,50 @@ export default function CampaignsPage() {
           {campaigns.map((c) => {
             const status = c.status || 'draft'; const isBusy = busyId === c.id; const isConfirmingDelete = confirmDeleteId === c.id
             return (
-              <div key={c.id} className="border-3 border-brutal-fg bg-white p-5 shadow-brutal flex flex-col justify-between space-y-4 hover:-translate-y-1 transition duration-150">
+              <div key={c.id} className="border border-neutral-200 bg-white p-5 flex flex-col justify-between space-y-4 hover:border-neutral-400 transition-colors">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className={`text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider ${STATUS_STYLES[status] || STATUS_STYLES.draft}`}>{STATUS_LABELS[status] || status}</span>
                     <span className="text-xs font-mono font-bold text-brutal-muted">{c.updated_at ? new Date(c.updated_at).toLocaleDateString() : 'None'}</span>
                   </div>
-                  <h3 className="font-heading text-2xl uppercase tracking-wide text-brutal-fg truncate" title={c.title || c.name}>{c.title || c.name}</h3>
+                  <h3 className="text-lg font-semibold tracking-tight text-brutal-fg truncate" title={c.title || c.name}>{c.title || c.name}</h3>
                   <p className="text-xs font-bold text-brutal-fg/70 line-clamp-2" title={c.subject}>{c.subject}</p>
                 </div>
-                <div className="border-t-2 border-brutal-fg pt-3 space-y-2">
-                  <div className="flex justify-between text-xs font-bold uppercase tracking-wider"><span className="text-brutal-muted">Audience:</span><span className="text-brutal-fg">{getAudienceLabel(c.audience, lists)}</span></div>
-                  <div className="flex justify-between text-xs font-bold uppercase tracking-wider"><span className="text-brutal-muted">Sent:</span><span className="font-mono text-brutal-fg">{(c.sent_count ?? 0).toLocaleString()}</span></div>
+                <div className="border-t border-neutral-200 pt-3 space-y-2">
+                  <div className="flex justify-between text-xs font-medium"><span className="text-brutal-muted">Audience:</span><span className="text-brutal-fg">{getAudienceLabel(c.audience, lists)}</span></div>
+                  <div className="flex justify-between text-xs font-medium"><span className="text-brutal-muted">Sent:</span><span className="font-mono text-brutal-fg">{(c.sent_count ?? 0).toLocaleString()}</span></div>
                 </div>
                 {status === 'draft' && (
-                  <div className="border-t-2 border-brutal-fg pt-3 flex items-center justify-between gap-2">
+                  <div className="border-t border-neutral-200 pt-3 flex items-center justify-between gap-2">
                     {isConfirmingDelete ? (
                       <div className="flex items-center gap-2 w-full">
                         <span className="text-[10px] font-bold uppercase text-brutal-red">Confirm?</span>
-                        <button onClick={() => deleteCampaign(c.id)} disabled={isBusy} className="px-2 py-1 bg-brutal-red text-white border-2 border-brutal-fg text-[10px] font-bold uppercase tracking-wider hover:opacity-90">Delete</button>
-                        <button onClick={() => setConfirmDeleteId(null)} className="px-2 py-1 bg-white border-2 border-brutal-fg text-[10px] font-bold uppercase tracking-wider">Cancel</button>
+                        <button onClick={() => deleteCampaign(c.id)} disabled={isBusy} className="px-2 py-1 bg-brutal-red text-white border border-neutral-200 text-xs font-medium hover:opacity-90">Delete</button>
+                        <button onClick={() => setConfirmDeleteId(null)} className="px-2 py-1 bg-white border border-neutral-200 text-xs font-medium">Cancel</button>
                       </div>
                     ) : (
                       <>
-                        <button onClick={() => openEditor(c)} className="flex-1 py-1.5 border-2 border-brutal-fg bg-white text-brutal-fg font-bold text-xs uppercase tracking-wider hover:bg-brutal-yellow transition">Edit</button>
-                        <button onClick={() => { setTestEmailId(c.id); setTestEmail(email || '') }} className="px-2 py-1.5 border-2 border-brutal-fg bg-white text-brutal-fg font-bold text-xs uppercase tracking-wider hover:bg-brutal-green hover:text-white transition" title="Send test">🧪</button>
-                        <button onClick={() => sendNow(c.id)} disabled={isBusy} className="flex-1 py-1.5 border-2 border-brutal-fg bg-brutal-yellow text-brutal-fg font-bold text-xs uppercase tracking-wider hover:opacity-80 disabled:opacity-50">{isBusy ? 'Scheduling...' : 'Send'}</button>
-                        <button onClick={() => setConfirmDeleteId(c.id)} disabled={isBusy} className="px-3 py-1.5 border-2 border-brutal-fg bg-white text-brutal-fg font-bold text-xs uppercase tracking-wider hover:bg-brutal-red hover:text-white transition">Delete</button>
+                        <button onClick={() => openEditor(c)} className="flex-1 py-1.5 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-yellow transition">Edit</button>
+                        <button onClick={() => { setTestEmailId(c.id); setTestEmail(email || '') }} className="px-2 py-1.5 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-green hover:text-white transition" title="Send test" aria-label="Send test email">Test</button>
+                        <button onClick={() => sendNow(c.id)} disabled={isBusy} className="flex-1 py-1.5 border border-neutral-200 bg-brutal-yellow text-brutal-fg font-medium text-xs hover:opacity-80 disabled:opacity-50">{isBusy ? 'Scheduling...' : 'Send'}</button>
+                        <button onClick={() => setConfirmDeleteId(c.id)} disabled={isBusy} className="px-3 py-1.5 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-red hover:text-white transition">Delete</button>
                       </>
                     )}
                   </div>
                 )}
                 {status === 'sent' && (
-                  <div className="border-t-2 border-brutal-fg pt-3 flex items-center gap-2">
-                    <button onClick={() => openEditor(c)} className="flex-1 py-1.5 border-2 border-brutal-fg bg-white text-brutal-fg font-bold text-xs uppercase tracking-wider hover:bg-brutal-yellow transition">
-                      📖 View
+                  <div className="border-t border-neutral-200 pt-3 flex items-center gap-2">
+                    <button onClick={() => openEditor(c)} className="flex-1 py-1.5 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-yellow transition">
+                      View
                     </button>
                     {c.public_archive && c.public_slug && (
                       <a
                         href={`https://newsletter.brod3000.com/newsletter/${c.public_slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 py-1.5 border-2 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:opacity-80 transition text-center"
+                        className="flex-1 py-1.5 border border-neutral-200 bg-brutal-green text-white font-medium text-xs hover:opacity-80 transition text-center"
                       >
-                        🌐 Public
+                        Public
                       </a>
                     )}
                   </div>
@@ -728,15 +716,15 @@ export default function CampaignsPage() {
         // calendar below was appended underneath it - which is why picking
         // Calendar appeared to show the table "as well as" the calendar. The
         // three views are alternatives, not layers.
-        <div className="border-3 border-brutal-fg overflow-x-auto bg-white shadow-brutal">
+        <div className="border border-neutral-200 overflow-x-auto bg-white">
           <table className="w-full text-sm border-collapse">
             <thead>
-              <tr className="border-b-3 border-brutal-fg bg-brutal-surface">
-                <th className="text-left p-3 font-heading text-lg uppercase tracking-wider">Broadcast</th>
-                <th className="text-left p-3 font-heading text-lg uppercase tracking-wider hidden sm:table-cell">Audience</th>
-                <th className="text-left p-3 font-heading text-lg uppercase tracking-wider">Status</th>
-                <th className="text-right p-3 font-heading text-lg uppercase tracking-wider hidden md:table-cell">Sent</th>
-                <th className="text-left p-3 font-heading text-lg uppercase tracking-wider hidden md:table-cell">Modified</th>
+              <tr className="border-b border-neutral-200 bg-brutal-surface">
+                <th className="text-left p-3 text-xs font-medium text-neutral-600">Broadcast</th>
+                <th className="text-left p-3 text-xs font-medium text-neutral-600 hidden sm:table-cell">Audience</th>
+                <th className="text-left p-3 text-xs font-medium text-neutral-600">Status</th>
+                <th className="text-right p-3 text-xs font-medium text-neutral-600 hidden md:table-cell">Sent</th>
+                <th className="text-left p-3 text-xs font-medium text-neutral-600 hidden md:table-cell">Modified</th>
                 <th className="text-right p-3"></th>
               </tr>
             </thead>
@@ -744,7 +732,7 @@ export default function CampaignsPage() {
               {campaigns.map((c) => {
                 const status = c.status || 'draft'; const isBusy = busyId === c.id; const isConfirmingDelete = confirmDeleteId === c.id
                 return (
-                  <tr key={c.id} className="border-t-2 border-brutal-fg hover:bg-brutal-yellow/10 transition">
+                  <tr key={c.id} className="border-t border-neutral-200 hover:bg-brutal-yellow/10 transition">
                     <td className="p-3">
                       {inlineEditId === c.id ? (
                         <input
@@ -767,7 +755,7 @@ export default function CampaignsPage() {
                             }
                           }}
                           onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setInlineEditId(null) }}
-                          className="px-2 py-1 border-3 border-brutal-fg text-sm focus:outline-none bg-brutal-yellow/20"
+                          className="px-2 py-1 border border-neutral-200 text-sm focus-visible:outline-2 bg-brutal-yellow/20"
                           autoFocus
                         />
                       ) : (
@@ -783,7 +771,7 @@ export default function CampaignsPage() {
                     </td>
                     <td className="p-3 text-xs font-bold text-brutal-fg/80 uppercase tracking-wider hidden sm:table-cell">{getAudienceLabel(c.audience, lists)}</td>
                     <td className="p-3">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider ${sendingIds[c.id] ? 'bg-brutal-yellow text-brutal-fg border-2 border-brutal-fg animate-pulse' : STATUS_STYLES[status] || STATUS_STYLES.draft}`}>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider ${sendingIds[c.id] ? 'bg-brutal-yellow text-brutal-fg border border-neutral-200 animate-pulse' : STATUS_STYLES[status] || STATUS_STYLES.draft}`}>
                         {sendingIds[c.id] ? 'Sending...' : STATUS_LABELS[status] || status}
                       </span>
                     </td>
@@ -793,18 +781,18 @@ export default function CampaignsPage() {
                       {status === 'draft' ? (
                         <div className="flex items-center justify-end gap-2">
                           {isConfirmingDelete ? (
-                            <><button onClick={() => deleteCampaign(c.id)} disabled={isBusy} className="px-2 py-1 bg-brutal-red text-white border-2 border-brutal-fg text-[10px] font-bold uppercase tracking-wider hover:opacity-90">Delete</button><button onClick={() => setConfirmDeleteId(null)} className="px-2 py-1 bg-white border-2 border-brutal-fg text-[10px] font-bold uppercase tracking-wider">Cancel</button></>
+                            <><button onClick={() => deleteCampaign(c.id)} disabled={isBusy} className="px-2 py-1 bg-brutal-red text-white border border-neutral-200 text-xs font-medium hover:opacity-90">Delete</button><button onClick={() => setConfirmDeleteId(null)} className="px-2 py-1 bg-white border border-neutral-200 text-xs font-medium">Cancel</button></>
                           ) : (
-                            <><button onClick={() => openEditor(c)} className="px-3 py-1 border-2 border-brutal-fg bg-white text-brutal-fg font-bold text-xs uppercase tracking-wider hover:bg-brutal-yellow transition">Edit</button><button onClick={() => sendNow(c.id)} disabled={isBusy} className="px-3 py-1 border-2 border-brutal-fg bg-brutal-yellow text-brutal-fg font-bold text-xs uppercase tracking-wider hover:shadow-brutal transition disabled:opacity-50">{isBusy ? 'Sending...' : 'Send Now'}</button><button onClick={() => setConfirmDeleteId(c.id)} disabled={isBusy} className="px-2 py-1 border-2 border-transparent text-xs font-bold text-brutal-fg/50 uppercase tracking-wider hover:text-brutal-red hover:border-brutal-fg transition">Delete</button></>
+                            <><button onClick={() => openEditor(c)} className="px-3 py-1 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-yellow transition">Edit</button><button onClick={() => sendNow(c.id)} disabled={isBusy} className="px-3 py-1 border border-neutral-200 bg-brutal-yellow text-brutal-fg font-medium text-xs hover:border-neutral-400 transition disabled:opacity-50">{isBusy ? 'Sending...' : 'Send Now'}</button><button onClick={() => setConfirmDeleteId(c.id)} disabled={isBusy} className="px-2 py-1 border-2 border-transparent text-xs font-bold text-brutal-fg/50 uppercase tracking-wider hover:text-brutal-red hover:border-brutal-fg transition">Delete</button></>
                           )}
                         </div>
                       ) : (
                         <div className="flex items-center justify-end gap-2">
                           {status === 'sent' ? (
                             <>
-                              <button onClick={() => openEditor(c)} className="px-3 py-1 border-2 border-brutal-fg bg-white text-brutal-fg font-bold text-xs uppercase tracking-wider hover:bg-brutal-yellow transition">📖 View</button>
+                              <button onClick={() => openEditor(c)} className="px-3 py-1 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-yellow transition">View</button>
                               {c.public_archive && c.public_slug && (
-                                <a href={`https://newsletter.brod3000.com/newsletter/${c.public_slug}`} target="_blank" rel="noopener noreferrer" className="px-3 py-1 border-2 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:opacity-80 transition">🌐 Public</a>
+                                <a href={`https://newsletter.brod3000.com/newsletter/${c.public_slug}`} target="_blank" rel="noopener noreferrer" className="px-3 py-1 border border-neutral-200 bg-brutal-green text-white font-medium text-xs hover:opacity-80 transition">Public</a>
                               )}
                             </>
                           ) : (
@@ -841,18 +829,18 @@ export default function CampaignsPage() {
           }
 
           return (
-            <div className="border-3 border-brutal-fg bg-white shadow-brutal">
-              <div className="border-b-3 border-brutal-fg bg-brutal-yellow px-5 py-3 flex items-center justify-between flex-wrap gap-3">
+            <div className="border border-neutral-200 bg-white">
+              <div className="border-b border-neutral-200 bg-white px-5 py-3 flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-3">
-                  <button onClick={() => { if (calendarMonth===0) { setCalendarMonth(11); setCalendarYear(y=>y-1) } else setCalendarMonth(m=>m-1) }} className="px-3 py-1 border-2 border-brutal-fg bg-white text-xs font-bold hover:bg-brutal-surface">←</button>
+                  <button onClick={() => { if (calendarMonth===0) { setCalendarMonth(11); setCalendarYear(y=>y-1) } else setCalendarMonth(m=>m-1) }} className="px-3 py-1 border border-neutral-200 bg-white text-xs font-bold hover:bg-brutal-surface">←</button>
                   <span className="font-heading text-xl uppercase">{months[calendarMonth]} {calendarYear}</span>
-                  <button onClick={() => { if (calendarMonth===11) { setCalendarMonth(0); setCalendarYear(y=>y+1) } else setCalendarMonth(m=>m+1) }} className="px-3 py-1 border-2 border-brutal-fg bg-white text-xs font-bold hover:bg-brutal-surface">→</button>
+                  <button onClick={() => { if (calendarMonth===11) { setCalendarMonth(0); setCalendarYear(y=>y+1) } else setCalendarMonth(m=>m+1) }} className="px-3 py-1 border border-neutral-200 bg-white text-xs font-bold hover:bg-brutal-surface">→</button>
                 </div>
-                <button onClick={() => { setCalendarMonth(today.getMonth()); setCalendarYear(today.getFullYear()) }} className="px-3 py-1 border-2 border-brutal-fg bg-white text-[10px] font-bold uppercase">Today</button>
+                <button onClick={() => { setCalendarMonth(today.getMonth()); setCalendarYear(today.getFullYear()) }} className="px-3 py-1 border border-neutral-200 bg-white text-[10px] font-bold uppercase">Today</button>
               </div>
-              <div className="grid grid-cols-7 border-b-2 border-brutal-fg">
+              <div className="grid grid-cols-7 border-b border-neutral-200">
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
-                  <div key={d} className="p-2 text-center text-[10px] font-bold uppercase tracking-wider bg-brutal-surface border-r border-brutal-fg/20 last:border-r-0">{d}</div>
+                  <div key={d} className="p-2 text-center text-xs font-medium bg-brutal-surface border-r border-brutal-fg/20 last:border-r-0">{d}</div>
                 ))}
               </div>
               <div className="grid grid-cols-7">
@@ -879,10 +867,10 @@ export default function CampaignsPage() {
 
       {/* Test email modal */}
       {testEmailId && (
-        <div className="border-3 border-brutal-fg bg-brutal-yellow p-5 space-y-3 animate-fade-up">
+        <div className="border border-neutral-200 bg-brutal-yellow p-5 space-y-3 animate-fade-up">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider">Send test email</span>
-            <button onClick={() => { setTestEmailId(null); setTestEmail('') }} className="px-2 py-0.5 border-3 border-brutal-fg bg-white text-brutal-fg font-bold text-xs hover:opacity-80">×</button>
+            <span className="text-xs font-medium">Send test email</span>
+            <button onClick={() => { setTestEmailId(null); setTestEmail('') }} className="px-2 py-0.5 border border-neutral-200 bg-white text-brutal-fg font-bold text-xs hover:opacity-80">×</button>
           </div>
           <div className="flex gap-3">
             <input
@@ -890,13 +878,13 @@ export default function CampaignsPage() {
               value={testEmail}
               onChange={(e) => setTestEmail(e.target.value)}
               placeholder="test@example.com"
-              className="flex-1 px-4 py-2.5 bg-white border-3 border-brutal-fg text-sm focus:outline-none placeholder:text-brutal-muted"
+              className="flex-1 px-4 py-2.5 bg-white border border-neutral-200 text-sm focus-visible:outline-2 placeholder:text-brutal-muted"
               onKeyDown={(e) => e.key === 'Enter' && handleSendTest()}
             />
             <button
               onClick={handleSendTest}
               disabled={testSending || !testEmail.trim()}
-              className="px-5 py-2.5 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:opacity-80 disabled:opacity-50"
+              className="px-5 py-2.5 border border-neutral-200 bg-brutal-green text-white font-medium text-xs hover:opacity-80 disabled:opacity-50"
             >
               {testSending ? 'Sending...' : 'Send Test'}
             </button>

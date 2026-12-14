@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { canAdvance, contentFingerprint, describeFilters } from '../lib/send-flow-rules'
+import { canAdvance, contentFingerprint, describeFilters, validRecipientCount, isFutureSchedule } from '../lib/send-flow-rules'
 
 /**
  * The gating rules for sending to an audience.
@@ -102,5 +102,21 @@ describe('describeFilters', () => {
   it('does not throw on a missing estimate', () => {
     expect(() => describeFilters(null)).not.toThrow()
     expect(() => describeFilters({})).not.toThrow()
+  })
+})
+
+
+describe('final send validation', () => {
+  it.each([undefined, null, 0, -1, 1.5, '10', Infinity, NaN, Number.MAX_SAFE_INTEGER + 1])('rejects invalid count %s', count => {
+    expect(validRecipientCount(count)).toBe(false)
+    expect(canAdvance('confirm', { ...ok, estimate: { count } })).toBe(false)
+  })
+  it('accepts a positive integer', () => expect(validRecipientCount(10)).toBe(true))
+  it('rejects expired, equal and invalid schedules', () => {
+    const now = Date.parse('2026-12-14T00:00:00Z')
+    expect(isFutureSchedule('2026-12-13T23:59:00Z', now)).toBe(false)
+    expect(isFutureSchedule('2026-12-14T00:00:00Z', now)).toBe(false)
+    expect(isFutureSchedule('invalid', now)).toBe(false)
+    expect(isFutureSchedule('2026-12-14T00:01:00Z', now)).toBe(true)
   })
 })

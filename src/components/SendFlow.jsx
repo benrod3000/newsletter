@@ -3,7 +3,7 @@ import { campaignsAPI } from '../lib/api'
 import { useToast } from './Toast'
 import Btn from './ui/Button'
 import { Eye, Send, Users, CheckCircle, AlertTriangle, Loader2 } from 'lucide-react'
-import { canAdvance, contentFingerprint, describeFilters } from '../lib/send-flow-rules'
+import { canAdvance, contentFingerprint, describeFilters, validRecipientCount, isFutureSchedule } from '../lib/send-flow-rules'
 
 /**
  * The four steps between finishing a draft and mailing an audience.
@@ -55,6 +55,9 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
   const [sendAt, setSendAt] = useState('')
   const [nowTs, setNowTs] = useState(null)
   const dialogRef = useRef(null)
+  const sendLock = useRef(false)
+  const testLock = useRef(false)
+  const [estimateRetry, setEstimateRetry] = useState(0)
 
   const fingerprint = contentFingerprint(campaign)
   // A test only counts for the content it was sent for.
@@ -72,7 +75,9 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
     when === 'now' || (Boolean(sendAt) && nowTs !== null && new Date(sendAt).getTime() > nowTs)
 
   useEffect(() => {
+    const previous = document.activeElement
     dialogRef.current?.focus()
+    return () => previous?.focus?.()
   }, [])
 
   // Ticks so a time that was valid when picked stops being valid once it passes.
@@ -85,21 +90,32 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
   }, [])
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && !sending) onClose() }
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !sending && !testing) { e.preventDefault(); onClose(); return }
+      if (e.key !== 'Tab' || !dialogRef.current) return
+      const nodes = [...dialogRef.current.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]')]
+      if (!nodes.length) { e.preventDefault(); return }
+      const first = nodes[0], last = nodes[nodes.length - 1]
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sending, onClose])
+  }, [sending, testing, onClose])
 
   useEffect(() => {
     if (step !== 'confirm' || !campaign?.id) return
     let cancelled = false
 
     async function loadEstimate() {
+      setEstimate(null)
       setEstimateLoading(true)
       setEstimateError(null)
       try {
         const { data } = await campaignsAPI.audienceEstimate(workspaceId, campaign.id)
-        if (!cancelled) setEstimate(data?.count !== undefined ? data : data?.data ?? null)
+        const result = data?.count !== undefined ? data : data?.data
+        if (!Number.isSafeInteger(result?.count) || result.count < 0) throw new Error('Invalid recipient count')
+        if (!cancelled) setEstimate(result)
       } catch (err) {
         // No fallback number. Showing a guess here is what the old dialog did.
         const msg = err?.response?.data?.error
@@ -111,11 +127,13 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
 
     loadEstimate()
     return () => { cancelled = true }
-  }, [step, campaign?.id, workspaceId])
+  }, [step, campaign?.id, workspaceId, estimateRetry])
 
   async function handleTest() {
     const email = testEmail.trim()
-    if (!email) return
+    if (!email || testLock.current) return
+    testLock.current = true
+    setTestedFingerprint(null)
     setTesting(true)
     try {
       await campaignsAPI.sendTest(workspaceId, campaign.id, email)
@@ -125,12 +143,15 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
       const msg = err?.response?.data?.error
       toast.addToast(typeof msg === 'object' ? msg?.message : msg || 'Failed to send test', 'error')
     } finally {
+      testLock.current = false
       setTesting(false)
     }
   }
 
   async function handleSend() {
-    if (when === 'later' && !scheduleValid) return
+    if (sendLock.current || !testValid || !validRecipientCount(recipientCount) || estimateError || estimateLoading) return
+    if (when === 'later' && (!scheduleValid || !isFutureSchedule(sendAt, nowTs))) return
+    sendLock.current = true
     setSending(true)
     try {
       if (when === 'later') {
@@ -151,7 +172,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
             'success'
           )
         } else {
-          toast.addToast(`Sent to ${body?.sentCount?.toLocaleString() ?? recipientCount?.toLocaleString() ?? 0}.`, 'success')
+          toast.addToast(typeof body?.sentCount === 'number' ? `Reported sent: ${body.sentCount.toLocaleString()}.` : 'Send accepted. Check campaign status for delivery results.', 'info')
         }
       }
       onSent?.(campaign.id, { scheduled: when === 'later' })
@@ -161,6 +182,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
         typeof msg === 'object' ? msg?.message : msg || (when === 'later' ? 'Failed to schedule' : 'Failed to send'),
         'error'
       )
+      sendLock.current = false
       setSending(false)
     }
   }
@@ -176,10 +198,10 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
         role="dialog"
         aria-modal="true"
         aria-label="Send newsletter"
-        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto border-3 border-brutal-fg bg-white shadow-brutal focus:outline-none"
+        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-neutral-200 bg-white shadow-lg focus-visible:outline-2"
       >
         {/* Progress */}
-        <div className="border-b-3 border-brutal-fg p-4 flex items-center gap-2">
+        <div className="border-b border-neutral-200 p-4 flex items-center gap-2">
           {STEPS.map((s, i) => {
             const Icon = s.icon
             const done = i < stepIndex
@@ -187,7 +209,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
             return (
               <div key={s.key} className="flex items-center gap-2 flex-1 last:flex-none">
                 <div
-                  className={`flex items-center gap-1.5 px-2 py-1 border-2 border-brutal-fg text-[10px] font-bold uppercase tracking-wider ${
+                  className={`flex items-center gap-1.5 px-2 py-1 border border-neutral-200 text-[10px] font-bold uppercase tracking-wider ${
                     current ? 'bg-brutal-yellow' : done ? 'bg-brutal-green text-white' : 'bg-white text-brutal-muted'
                   }`}
                 >
@@ -200,11 +222,11 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
           })}
         </div>
 
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           {step === 'preview' && (
             <div className="space-y-4">
-              <h3 className="font-heading text-2xl uppercase tracking-wide">Preview</h3>
-              <div className="border-2 border-brutal-fg bg-brutal-bg p-3 space-y-1">
+              <h3 className="text-xl font-semibold tracking-tight">Preview</h3>
+              <div className="border border-neutral-200 bg-brutal-bg p-3 space-y-1">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Subject</p>
                 <p className="text-sm font-bold">{campaign?.subject || <span className="text-brutal-red">No subject set</span>}</p>
               </div>
@@ -217,17 +239,17 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                 title="Newsletter preview"
                 srcDoc={campaign?.editor_html || '<p style="font-family:sans-serif;padding:2rem;color:#888">This newsletter is empty.</p>'}
                 sandbox=""
-                className="w-full h-[360px] border-3 border-brutal-fg bg-white"
+                className="w-full h-[360px] border border-neutral-200 bg-white"
               />
               <p className="text-[10px] text-brutal-muted font-bold uppercase tracking-wider">
-                This is the HTML that will be sent. Images and fonts may render differently in each email client.
+                This previews the saved draft HTML. Images and fonts may render differently in each email client.
               </p>
             </div>
           )}
 
           {step === 'test' && (
             <div className="space-y-4">
-              <h3 className="font-heading text-2xl uppercase tracking-wide">Send yourself a test</h3>
+              <h3 className="text-xl font-semibold tracking-tight">Send yourself a test</h3>
               <p className="text-xs text-brutal-fg/70">
                 Required before sending. A preview cannot show you how a real inbox will render this,
                 and sending to your audience cannot be undone.
@@ -240,7 +262,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                   onChange={(e) => setTestEmail(e.target.value)}
                   placeholder="you@example.com"
                   aria-label="Test recipient email"
-                  className="flex-1 px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10"
+                  className="flex-1 px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10"
                 />
                 <Btn variant="secondary" size="md" onClick={handleTest} disabled={testing || !testEmail.trim()}>
                   {testing ? 'Sending...' : 'Send test'}
@@ -267,7 +289,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
 
           {step === 'confirm' && (
             <div className="space-y-4">
-              <h3 className="font-heading text-2xl uppercase tracking-wide">Confirm recipients</h3>
+              <h3 className="text-xl font-semibold tracking-tight">Confirm recipients</h3>
 
               {estimateLoading && (
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brutal-muted">
@@ -281,19 +303,20 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                   <p className="text-[10px] text-brutal-muted mt-1">
                     Sending is blocked until the recipient count can be confirmed.
                   </p>
+                  <button type="button" onClick={() => setEstimateRetry(n => n + 1)} className="mt-2 text-xs underline">Retry count</button>
                 </div>
               )}
 
               {!estimateLoading && !estimateError && estimate && (
                 <>
-                  <div className="border-3 border-brutal-fg bg-brutal-bg p-6 text-center">
+                  <div className="border border-neutral-200 bg-brutal-bg p-6 text-center">
                     <p className="text-5xl font-heading tracking-tight">{recipientCount?.toLocaleString()}</p>
                     <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted mt-1">
-                      {recipientCount === 1 ? 'person will receive this' : 'people will receive this'}
+                      {recipientCount === 1 ? 'eligible recipient at time of review' : 'eligible recipients at time of review'}
                     </p>
                   </div>
 
-                  <div className="border-2 border-brutal-fg p-3 space-y-1">
+                  <div className="border border-neutral-200 p-3 space-y-1">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Matching</p>
                     <p className="text-xs font-bold">{describeFilters(estimate)}</p>
                   </div>
@@ -312,8 +335,8 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
 
           {step === 'send' && (
             <div className="space-y-4">
-              <h3 className="font-heading text-2xl uppercase tracking-wide">Ready to send</h3>
-              <div className="border-3 border-brutal-fg bg-brutal-bg p-4 space-y-2">
+              <h3 className="text-xl font-semibold tracking-tight">Ready to send</h3>
+              <div className="border border-neutral-200 bg-brutal-bg p-4 space-y-2">
                 <Row label="Subject" value={campaign?.subject} />
                 <Row label="Recipients" value={recipientCount?.toLocaleString()} />
                 <Row label="Tested" value={testValid ? 'Yes' : 'No'} />
@@ -352,7 +375,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                       value={sendAt}
                       min={minLocal}
                       onChange={(e) => setSendAt(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10"
+                      className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10"
                     />
                     {sendAt && !scheduleValid && (
                       <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-red">
@@ -363,7 +386,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                 )}
               </fieldset>
 
-              <div className="border-3 border-brutal-fg bg-brutal-yellow/15 p-3">
+              <div className="border border-neutral-200 bg-brutal-yellow/15 p-3">
                 <p className="text-xs font-bold">
                   {when === 'later'
                     ? scheduleValid
@@ -377,12 +400,12 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
         </div>
 
         {/* Footer */}
-        <div className="border-t-3 border-brutal-fg p-4 flex items-center justify-between gap-3">
+        <div className="border-t border-neutral-200 p-4 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={stepIndex === 0 ? onClose : () => setStep(STEPS[stepIndex - 1].key)}
-            disabled={sending}
-            className="px-4 py-2 border-3 border-brutal-fg bg-white font-bold text-[10px] uppercase tracking-wider hover:bg-brutal-surface transition disabled:opacity-50"
+            disabled={sending || testing}
+            className="px-4 py-2 border border-neutral-200 bg-white font-bold text-[10px] uppercase tracking-wider hover:bg-brutal-surface transition disabled:opacity-50"
           >
             {stepIndex === 0 ? 'Cancel' : 'Back'}
           </button>
@@ -392,7 +415,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
               variant="primary"
               size="md"
               onClick={() => setStep(STEPS[stepIndex + 1].key)}
-              disabled={!canAdvance(step, { testValid, estimate, estimateLoading, estimateError })}
+              disabled={testing || !canAdvance(step, { testValid, estimate, estimateLoading, estimateError })}
             >
               {advanceLabel(step, { testValid })}
             </Btn>
@@ -401,7 +424,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
               variant="primary"
               size="md"
               onClick={handleSend}
-              disabled={sending || !testValid || !recipientCount || !scheduleValid}
+              disabled={sending || !testValid || !validRecipientCount(recipientCount) || !scheduleValid || estimateLoading || !!estimateError}
             >
               {sending
                 ? when === 'later' ? 'Scheduling...' : 'Sending...'
@@ -419,7 +442,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
 function WhenOption({ checked, onChange, label, hint }) {
   return (
     <label
-      className={`flex items-start gap-2 p-3 border-3 border-brutal-fg cursor-pointer transition ${
+      className={`flex items-start gap-2 p-3 border border-neutral-200 cursor-pointer transition ${
         checked ? 'bg-brutal-yellow' : 'bg-white hover:bg-brutal-surface'
       }`}
     >

@@ -61,33 +61,35 @@ export default function DashboardLayout() {
   const closeMobile = () => setMobileOpen(false)
   const navLinkClick = () => { closeMobile() }
 
-  const sidebarContent = (
+  const sidebarContent = (expanded) => (
     <>
       <nav className="flex-1 p-3 space-y-4 overflow-y-auto">
         {navGroups.map((group) => (
           <div key={group.label || 'overview'} className="space-y-1">
-            {group.label && sidebarOpen && (
-              <p className="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-brutal-muted/50">
+            {group.label && expanded && (
+              <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-600">
                 {group.label}
               </p>
             )}
             {group.items.map((item) => {
-              const active = location.pathname === item.path || (item.path !== '/dashboard' && location.pathname.startsWith(item.path))
+              const active = location.pathname === item.path || (item.path !== '/dashboard' && location.pathname.startsWith(`${item.path}/`))
               const Icon = item.icon
               return (
                 <Link
                   key={item.path}
                   to={item.path}
                   onClick={navLinkClick}
-                  title={!sidebarOpen ? item.label : undefined}
-                  className={`flex items-center px-3 py-2.5 text-xs font-bold uppercase tracking-wider border-3 transition-all ${
+                  title={!expanded ? item.label : undefined}
+                  aria-label={item.label}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center px-3 py-2.5 text-sm font-medium border transition-colors ${
                     active
-                      ? 'border-brutal-fg bg-brutal-yellow shadow-[2px_2px_0px_#0a0a0a]'
-                      : 'border-transparent text-brutal-fg/40 hover:text-brutal-fg hover:border-brutal-fg hover:bg-brutal-bg'
+                      ? 'border-neutral-200 bg-neutral-100 text-brutal-fg'
+                      : 'border-transparent text-neutral-600 hover:text-brutal-fg hover:bg-neutral-50'
                   }`}
                 >
                   <Icon size={16} className="shrink-0" />
-                  {sidebarOpen && <span className="ml-3 truncate">{item.label}</span>}
+                  {expanded && <span className="ml-3 truncate">{item.label}</span>}
                 </Link>
               )
             })}
@@ -95,10 +97,10 @@ export default function DashboardLayout() {
         ))}
       </nav>
 
-      {sidebarOpen && (
-        <div className="border-t-3 border-brutal-fg p-4 space-y-1">
-          <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted/40">Account</p>
-          <p className="text-[10px] font-mono font-bold truncate">{email}</p>
+      {expanded && (
+        <div className="border-t border-neutral-200 p-4 space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-600">Account</p>
+          <p className="text-xs font-medium truncate">{email}</p>
           <p className="text-[9px] font-mono text-brutal-muted truncate">Workspace: {workspaceId?.slice(0, 12)}</p>
           <p className="text-[10px] font-bold text-brutal-muted uppercase tracking-wider">{role || 'Admin'}</p>
         </div>
@@ -107,15 +109,16 @@ export default function DashboardLayout() {
   )
 
   return (
-    <div className="min-h-screen bg-brutal-bg text-brutal-fg flex flex-col font-sans">
+    <div className="min-h-screen bg-white text-brutal-fg flex flex-col font-sans">
       {/* Top Bar */}
-      <header className="border-b-3 border-brutal-fg bg-white px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-40">
+      <header className="border-b border-neutral-200 bg-white px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-4">
           {/* Mobile hamburger // visible on screens < lg */}
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="lg:hidden p-1.5 border-3 border-brutal-fg bg-brutal-bg hover:shadow-brutal active:translate-y-0.5 transition"
+            className="lg:hidden p-2 border border-neutral-200 bg-white hover:bg-neutral-100 transition-colors"
             aria-label="Toggle menu"
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
@@ -123,8 +126,9 @@ export default function DashboardLayout() {
           {/* Desktop sidebar toggle // visible on lg+ */}
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="hidden lg:flex p-1.5 border-3 border-brutal-fg bg-brutal-bg hover:shadow-brutal active:translate-y-0.5 transition"
+            className="hidden lg:flex p-2 border border-neutral-200 bg-white hover:bg-neutral-100 transition-colors"
             aria-label="Toggle sidebar"
+            aria-expanded={sidebarOpen}
           >
             {sidebarOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
           </button>
@@ -133,8 +137,8 @@ export default function DashboardLayout() {
             <span className="text-brutal-green">Vel</span>oce
           </Link>
 
-          {/* Workspace switcher */}
-          <div className="hidden md:flex items-center gap-2 ml-2 px-3 py-1 border-2 border-brutal-fg bg-brutal-bg cursor-pointer hover:bg-brutal-yellow transition-colors">
+          {/* Current workspace */}
+          <div className="hidden md:flex items-center gap-2 ml-2 px-3 py-1 border border-neutral-200 bg-white">
             <Globe size={12} className="text-brutal-muted" />
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider truncate max-w-[120px]" title={email}>
               {email?.split('@')[0] || 'Workspace'}
@@ -145,7 +149,7 @@ export default function DashboardLayout() {
         <div className="flex items-center gap-2 sm:gap-3">
           <button
             onClick={() => window.dispatchEvent(new CustomEvent('toggle-command-palette'))}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-brutal-fg/50 hover:text-brutal-fg transition-colors"
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-600 hover:text-brutal-fg transition-colors"
           >
             <Search size={14} />
             <span className="hidden lg:inline">Search</span>
@@ -159,10 +163,11 @@ export default function DashboardLayout() {
           </button>
           <button
             onClick={handleLogout}
-            className="flex items-center gap-1.5 px-3 py-1.5 border-3 border-brutal-fg bg-brutal-red text-white font-bold text-[10px] uppercase tracking-wider hover:shadow-brutal active:translate-y-0.5 transition"
+            aria-label="Sign out"
+            className="flex items-center gap-1.5 px-3 py-1.5 border border-neutral-200 bg-white text-neutral-700 font-medium text-xs hover:bg-neutral-100 transition-colors"
           >
             <LogOut size={14} />
-            <span className="hidden sm:inline">Exit</span>
+            <span className="hidden sm:inline">Sign out</span>
           </button>
         </div>
       </header>
@@ -178,25 +183,25 @@ export default function DashboardLayout() {
 
         {/* Mobile sidebar drawer */}
         <aside
-          className="fixed inset-y-0 left-0 z-50 w-64 border-r-3 border-brutal-fg bg-white flex flex-col shadow-brutal lg:hidden"
-          style={{ transform: mobileOpen ? 'translateX(0)' : 'translateX(-100%)', transition: 'transform 300ms ease-out' }}
+          className="fixed inset-y-0 left-0 z-50 w-64 border-r border-neutral-200 bg-white flex flex-col shadow-lg lg:hidden"
+          style={{ visibility: mobileOpen ? 'visible' : 'hidden' }}
         >
           {/* Close button for mobile drawer */}
-          <div className="flex justify-end p-2 border-b-3 border-brutal-fg">
+          <div className="flex justify-end p-2 border-b border-neutral-200">
             <button
               onClick={closeMobile}
-              className="p-1.5 border-3 border-brutal-fg bg-brutal-bg hover:bg-brutal-yellow transition"
+              className="p-2 border border-neutral-200 bg-white hover:bg-neutral-100 transition-colors"
               aria-label="Close menu"
             >
               <X size={16} />
             </button>
           </div>
-          {sidebarContent}
+          {sidebarContent(true)}
         </aside>
 
         {/* Desktop sidebar */}
         <aside
-          className={`hidden lg:flex border-r-3 border-brutal-fg bg-white transition-all duration-300 ease-out z-30 flex-col ${
+          className={`hidden lg:flex border-r border-neutral-200 bg-white transition-all duration-300 ease-out z-30 flex-col ${
             sidebarOpen ? 'w-56' : 'w-16'
           } shrink-0`}
         >
@@ -221,7 +226,7 @@ export default function DashboardLayout() {
           own an overflow-x-auto (the campaigns table, the settings tabs) scroll
           themselves, which is the behaviour they were always written for.
         */}
-        <main className="flex-1 min-w-0 bg-brutal-bg overflow-x-hidden">
+        <main className="flex-1 min-w-0 bg-white overflow-x-hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 sm:py-10">
             <div className="animate-fade-up">
               <Outlet />

@@ -24,6 +24,15 @@
  */
 export const CHANGELOG = [
     {
+      date: 'December 13, 2026',
+      items: [
+        {
+          title: 'Clearer errors in Settings',
+          body: 'Settings now tells you when team members or audit logs could not be loaded instead of silently leaving the previous view on screen.',
+        },
+      ],
+    },
+    {
       date: 'September 20, 2026',
       items: [
         {

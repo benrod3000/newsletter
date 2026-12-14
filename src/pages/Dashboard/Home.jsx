@@ -7,7 +7,7 @@ import { fmt, fmtPct, NOT_MEASURED } from '../../lib/format'
 import { LoadingState } from '../../components/ux'
 import MetricCard from '../../components/ui/MetricCard'
 import Panel from '../../components/ui/Panel'
-import { Mail, Upload, Zap, Globe } from 'lucide-react'
+import { Mail, Upload, Zap, Globe, AlertTriangle } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import { relativeTime } from '../../lib/time'
 import { describeAudit, SENSITIVE_ACTIONS } from '../../lib/audit'
@@ -25,7 +25,7 @@ function deltaProps(current, previous, format) {
   // No baseline: report the raw figure if the caller wants it shown, with no
   // direction implied.
   if (typeof previous !== 'number') {
-    return current > 0 && format ? { change: format(current), trendUp: true } : {}
+    return current > 0 && format ? { change: format(current) } : {}
   }
 
   const diff = current - previous
@@ -62,7 +62,7 @@ function Sparkline({ points }) {
         <path d={area} fill="#2b7657" opacity="0.12" />
         <path d={line} fill="none" stroke="#2b7657" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[10px] font-bold uppercase tracking-wider text-brutal-muted">
+      <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs font-medium text-neutral-600">
         <span>{points[0]?.date}</span>
         <span className="text-brutal-fg">{fmt(total)} total · peak {fmt(peak.count)}</span>
         <span>{points[points.length - 1]?.date}</span>
@@ -79,7 +79,7 @@ export default function DashboardHome() {
   const [loading, setLoading] = useState(true)
   const [activityLoading, setActivityLoading] = useState(true)
   const [error, setError] = useState(null)
-  // A failed load used to render "Your audience is growing" and "Nothing sent
+  // A failed load used to render "No recent activity" and "Nothing sent
   // yet" - positive factual claims manufactured by an outage.
   const [activityError, setActivityError] = useState(null)
   const [securityError, setSecurityError] = useState(null)
@@ -337,10 +337,10 @@ export default function DashboardHome() {
     <div ref={ref} className="space-y-8">
       {/* Greeting */}
       <div className="space-y-2">
-        <p className="text-3xl sm:text-4xl font-heading uppercase tracking-tight leading-none">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight">
           {greeting()}, <span className="text-brutal-green">{email?.split('@')[0] || 'there'}</span>.
-        </p>
-        <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">
+        </h1>
+        <p className="text-sm text-neutral-600">
           {/* Signup asks for a workspace name, so the first screen after it
               should show that the answer was kept. Sessions predating this, and
               OAuth sign-ins, have no name stored and fall back. */}
@@ -352,8 +352,8 @@ export default function DashboardHome() {
 
       {/* Error */}
       {error && (
-        <div className="border-3 border-brutal-fg bg-brutal-red/10 p-4">
-          <p className="text-xs font-bold uppercase tracking-wide">⚠ {error}</p>
+        <div className="border border-neutral-200 bg-brutal-red/10 p-4">
+          <p className="text-xs font-bold uppercase tracking-wide"><AlertTriangle size={16} className="inline mr-2" aria-hidden="true" />{error}</p>
           <p className="text-[10px] text-brutal-muted mt-1">
             Figures below are unavailable, not zero. Reload to try again.
           </p>
@@ -367,12 +367,12 @@ export default function DashboardHome() {
           {attention.map((item) => (
             <div
               key={item.key}
-              className={`border-3 border-brutal-fg p-4 flex flex-col sm:flex-row sm:items-center gap-3 ${
+              className={`border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-center gap-3 ${
                 item.level === 'error' ? 'bg-brutal-red/10' : 'bg-brutal-bg'
               }`}
             >
               <span
-                className={`shrink-0 w-7 h-7 border-2 border-brutal-fg flex items-center justify-center text-xs font-heading ${
+                className={`shrink-0 w-7 h-7 border border-neutral-200 flex items-center justify-center text-xs font-heading ${
                   item.level === 'error' ? 'bg-brutal-red text-white' : 'bg-brutal-yellow'
                 }`}
                 aria-hidden="true"
@@ -385,7 +385,7 @@ export default function DashboardHome() {
               </div>
               <Link
                 to={item.to}
-                className="shrink-0 px-3 py-1.5 border-3 border-brutal-fg bg-white font-bold text-[10px] uppercase tracking-wider hover:shadow-brutal transition text-center"
+                className="shrink-0 px-3 py-1.5 border border-neutral-200 bg-white font-bold text-[10px] uppercase tracking-wider hover:border-neutral-400 transition text-center"
               >
                 {item.action}
               </Link>
@@ -405,7 +405,7 @@ export default function DashboardHome() {
           endpoint has always returned and this page has never read.
         */
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link to="/dashboard/subscribers" className="cursor-pointer hover:-translate-y-0.5 transition">
+          <Link to="/dashboard/subscribers" className="block min-w-0">
             <MetricCard
               label="Audience"
               value={fmt(stats?.total_subscribers)}
@@ -413,7 +413,7 @@ export default function DashboardHome() {
               {...deltaProps(stats?.new_subscribers, null, (n) => `+${fmt(n)} in ${periodDays}d`)}
             />
           </Link>
-          <Link to="/dashboard/subscribers" className="cursor-pointer hover:-translate-y-0.5 transition">
+          <Link to="/dashboard/subscribers" className="block min-w-0">
             <MetricCard
               label={`New in ${periodDays} days`}
               value={fmt(stats?.new_subscribers)}
@@ -427,7 +427,7 @@ export default function DashboardHome() {
             payload and shown only on Analytics, so the homepage reported two
             campaign rates of zero and omitted the thing that was working.
           */}
-          <Link to="/dashboard/widgets" className="cursor-pointer hover:-translate-y-0.5 transition">
+          <Link to="/dashboard/widgets" className="block min-w-0">
             <MetricCard
               label="Form signups"
               value={fmt(stats?.lead_magnet?.submissions)}
@@ -441,7 +441,7 @@ export default function DashboardHome() {
             unknown, and printing 0.0% next to "Avg Open Rate" states a result
             that was never measured.
           */}
-          <Link to="/dashboard/analytics" className="cursor-pointer hover:-translate-y-0.5 transition">
+          <Link to="/dashboard/analytics" className="block min-w-0">
             <MetricCard
               label={stats?.campaigns_sent ? `Open rate · ${stats.campaigns_sent} sent` : 'Open rate'}
               value={stats?.campaigns_sent ? fmtPct(stats?.avg_open_rate) : NOT_MEASURED}
@@ -461,16 +461,16 @@ export default function DashboardHome() {
 
       {/* Next Best Action // shown when user has activity but hasn't sent recently */}
       {stats && stats.total_subscribers > 0 && stats.campaigns_sent === 0 && (
-        <Card padding="p-6" className="flex items-start gap-4 shadow-brutal">
-          <div className="w-10 h-10 border-3 border-brutal-fg bg-brutal-yellow flex items-center justify-center shrink-0">
+        <Card padding="p-6" className="flex items-start gap-4">
+          <div className="w-10 h-10 border border-neutral-200 bg-brutal-yellow flex items-center justify-center shrink-0">
             <span className="text-lg font-heading">→</span>
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold">You have contacts but no broadcasts yet</p>
-            <p className="text-xs text-brutal-muted mt-1">Your people are waiting. Create your first broadcast to start engaging your audience.</p>
+            <p className="text-xs text-brutal-muted mt-1">Create a broadcast when you are ready to reach your opted-in audience.</p>
             {/* Router navigation, not window.location - a full reload here
                 re-downloads the app in the middle of onboarding. */}
-            <Link to="/dashboard/campaigns" className="inline-block mt-3 px-4 py-2 border-3 border-brutal-fg bg-brutal-yellow font-bold text-xs uppercase tracking-wider hover:shadow-brutal active:translate-y-0.5 transition">
+            <Link to="/dashboard/campaigns" className="inline-block mt-3 px-4 py-2 border border-neutral-200 bg-brutal-yellow font-bold text-xs uppercase tracking-wider hover:border-neutral-400 active:translate-y-0.5 transition">
               Write Your First Broadcast →
             </Link>
           </div>
@@ -479,14 +479,14 @@ export default function DashboardHome() {
 
       {/* Next Best Action // no subscribers yet */}
       {stats && stats.total_subscribers === 0 && (
-        <Card padding="p-6" className="flex items-start gap-4 shadow-brutal">
-          <div className="w-10 h-10 border-3 border-brutal-fg bg-brutal-green flex items-center justify-center shrink-0">
+        <Card padding="p-6" className="flex items-start gap-4">
+          <div className="w-10 h-10 border border-neutral-200 bg-brutal-green flex items-center justify-center shrink-0">
             <span className="text-lg font-heading text-white">1</span>
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold">Start building your audience</p>
             <p className="text-xs text-brutal-muted mt-1">Set up a signup widget and start collecting subscribers. Embed it on your website in under a minute.</p>
-            <Link to="/dashboard/widgets" className="inline-block mt-3 px-4 py-2 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal active:translate-y-0.5 transition">
+            <Link to="/dashboard/widgets" className="inline-block mt-3 px-4 py-2 border border-neutral-200 bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:border-neutral-400 active:translate-y-0.5 transition">
               Create a Widget →
             </Link>
           </div>
@@ -501,17 +501,17 @@ export default function DashboardHome() {
       {/* Onboarding Checklist // show when workspace is empty */}
       {stats && stats.total_subscribers === 0 && stats.campaigns_sent === 0 && (
         <Card padding="p-6" className="shadow-brutal">
-          <h3 className="font-heading text-xl uppercase tracking-wide mb-4">🚀 Get Started in 3 Steps</h3>
+          <h3 className="font-heading text-xl uppercase tracking-wide mb-4">Get started in three steps</h3>
           <div className="space-y-3">
             {[
               { step: 1, label: 'Create a widget', desc: 'Embed a signup form on your website to start collecting subscribers.', to: '/dashboard/widgets' },
               { step: 2, label: 'Import or add subscribers', desc: 'Upload a CSV or manually add your first subscribers.', to: '/dashboard/subscribers' },
               { step: 3, label: 'Send your first newsletter', desc: 'Write and send your first email to your audience.', to: '/dashboard/campaigns' },
             ].map((item) => (
-              <Link key={item.step} to={item.to} className="flex items-center gap-4 p-4 border-3 border-brutal-fg/20 hover:border-brutal-fg hover:shadow-brutal transition">
-                <span className="w-8 h-8 border-3 border-brutal-fg bg-brutal-yellow flex items-center justify-center font-heading text-lg shrink-0">{item.step}</span>
+              <Link key={item.step} to={item.to} className="flex items-center gap-4 p-4 border border-neutral-200/20 hover:border-brutal-fg hover:border-neutral-400 transition">
+                <span className="w-8 h-8 border border-neutral-200 bg-brutal-yellow flex items-center justify-center font-heading text-lg shrink-0">{item.step}</span>
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider">{item.label}</p>
+                  <p className="text-sm font-medium">{item.label}</p>
                   <p className="text-[10px] text-brutal-muted mt-0.5">{item.desc}</p>
                 </div>
               </Link>
@@ -525,21 +525,21 @@ export default function DashboardHome() {
         {/* Quick Actions */}
         <Panel title="Start something">
           <div className="grid grid-cols-2 gap-3">
-            <Link to="/dashboard/campaigns" className="border-3 border-brutal-fg bg-brutal-bg p-4 hover:shadow-brutal hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
+            <Link to="/dashboard/campaigns" className="border border-neutral-200 bg-brutal-bg p-4 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
               <Mail size={18} className="text-brutal-green shrink-0" />
-              <span className="text-xs font-bold uppercase tracking-wider">Write Newsletter</span>
+              <span className="text-sm font-medium">Write Newsletter</span>
             </Link>
-            <Link to="/dashboard/subscribers" className="border-3 border-brutal-fg bg-brutal-bg p-4 hover:shadow-brutal hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
+            <Link to="/dashboard/subscribers" className="border border-neutral-200 bg-brutal-bg p-4 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
               <Upload size={18} className="text-brutal-green shrink-0" />
-              <span className="text-xs font-bold uppercase tracking-wider">Import Audience</span>
+              <span className="text-sm font-medium">Import Audience</span>
             </Link>
-            <Link to="/dashboard/settings" className="border-3 border-brutal-fg bg-brutal-bg p-4 hover:shadow-brutal hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
+            <Link to="/dashboard/settings" className="border border-neutral-200 bg-brutal-bg p-4 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
               <Zap size={18} className="text-brutal-green shrink-0" />
-              <span className="text-xs font-bold uppercase tracking-wider">Automation</span>
+              <span className="text-sm font-medium">Automation</span>
             </Link>
-            <Link to="/dashboard/widgets" className="border-3 border-brutal-fg bg-brutal-bg p-4 hover:shadow-brutal hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
+            <Link to="/dashboard/widgets" className="border border-neutral-200 bg-brutal-bg p-4 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
               <Globe size={18} className="text-brutal-green shrink-0" />
-              <span className="text-xs font-bold uppercase tracking-wider">Widget</span>
+              <span className="text-sm font-medium">Widget</span>
             </Link>
           </div>
         </Panel>
@@ -553,19 +553,19 @@ export default function DashboardHome() {
           `top_campaigns` has been returning unread all along.
         */}
         {lastBroadcast ? (
-          <Panel title="Last broadcast">
+          <Panel title="Recent top-performing broadcast">
             <div className="space-y-3">
               <p className="text-sm font-bold truncate" title={lastBroadcast.name}>{lastBroadcast.name}</p>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">
+              <p className="text-xs font-medium text-neutral-600">
                 {relativeTime(lastBroadcast.sent_at)} · {fmt(lastBroadcast.sent)} recipient{lastBroadcast.sent === 1 ? '' : 's'}
               </p>
               <div className="grid grid-cols-2 gap-3">
-                <div className="border-2 border-brutal-fg p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Opened</p>
+                <div className="border border-neutral-200 p-3">
+                  <p className="text-xs font-medium text-neutral-600">Opened</p>
                   <p className="font-heading text-2xl leading-none mt-1">{fmtPct(lastBroadcast.open_rate)}</p>
                 </div>
-                <div className="border-2 border-brutal-fg p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Clicked</p>
+                <div className="border border-neutral-200 p-3">
+                  <p className="text-xs font-medium text-neutral-600">Clicked</p>
                   <p className="font-heading text-2xl leading-none mt-1">{fmtPct(lastBroadcast.click_rate)}</p>
                 </div>
               </div>
@@ -584,8 +584,8 @@ export default function DashboardHome() {
                 </>
               ) : (
                 <>
-                  <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Nothing sent yet</p>
-                  <p className="text-[10px] text-brutal-muted mt-1">Results will appear here after your first broadcast.</p>
+                  <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">No broadcast results available</p>
+                  <p className="text-[10px] text-brutal-muted mt-1">Results will appear when campaign data is available.</p>
                 </>
               )}
             </div>
@@ -660,7 +660,7 @@ export default function DashboardHome() {
               })}
               <Link
                 to="/dashboard/settings"
-                className="block pt-2 text-[10px] font-bold uppercase tracking-wider text-brutal-muted hover:text-brutal-fg transition"
+                className="block pt-2 text-xs font-medium text-neutral-600 hover:text-brutal-fg transition"
               >
                 View all in Settings →
               </Link>

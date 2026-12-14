@@ -1,4 +1,4 @@
-import { useCallback, useState, useRef, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Link from '@tiptap/extension-link'
@@ -34,7 +34,9 @@ const ToolbarButton = ({ active, onClick, children, title }) => (
     type="button"
     onClick={onClick}
     title={title}
-    className={`px-2 py-1 text-xs font-bold uppercase tracking-wider border-2 transition ${
+    aria-label={title}
+    aria-pressed={active}
+    className={`px-2 py-1 text-xs font-medium border-2 transition ${
       active
         ? 'border-brutal-fg bg-brutal-yellow text-brutal-fg'
         : 'border-transparent text-brutal-fg/50 hover:text-brutal-fg hover:border-brutal-fg'
@@ -44,7 +46,7 @@ const ToolbarButton = ({ active, onClick, children, title }) => (
   </button>
 )
 
-export default function EmailEditor({ content, onChange, onSave, saving }) {
+export default function EmailEditor({ content, onChange, onSave, saving, readOnly = false }) {
   const [showTags, setShowTags] = useState(false)
   const [linkPromptOpen, setLinkPromptOpen] = useState(false)
   const [imagePromptOpen, setImagePromptOpen] = useState(false)
@@ -66,8 +68,6 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
   const [previewHtml, setPreviewHtml] = useState('')
   const [htmlMode, setHtmlMode] = useState(false)
   const [htmlValue, setHtmlValue] = useState('')
-  const [saveStatus, setSaveStatus] = useState('idle') // 'idle' | 'unsaved' | 'saving' | 'saved'
-  const saveTimer = useRef(null)
 
   const editor = useEditor({
     extensions: [
@@ -79,22 +79,21 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
     content: content || '',
     editorProps: {
       attributes: {
-        class: 'prose prose-sm max-w-none min-h-[300px] px-4 py-3 focus:outline-none text-sm leading-relaxed',
+        class: 'prose prose-sm max-w-none min-h-[300px] px-4 py-3 focus-visible:outline-2 text-sm leading-relaxed',
       },
     },
     onUpdate: ({ editor }) => {
       const html = editor.getHTML()
       onChange?.(html)
       setPreviewHtml(html)
-      setSaveStatus('unsaved')
-      if (saveTimer.current) clearTimeout(saveTimer.current)
-      saveTimer.current = setTimeout(() => {
-        setSaveStatus('saving')
-        onSave?.()
-      }, 1500)
+
     },
     autofocus: false,
   })
+
+  useEffect(() => {
+    editor?.setEditable(!readOnly)
+  }, [editor, readOnly])
 
   const insertMergeTag = useCallback((tag) => {
     if (!editor) return
@@ -120,8 +119,9 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
       setPreviewMode(null)
     } else {
       // Exiting HTML mode // apply HTML back to editor
-      editor.commands.setContent(htmlValue)
-      onChange?.(htmlValue)
+      editor.commands.setContent(DOMPurify.sanitize(htmlValue))
+      onChange?.(editor.getHTML())
+      setPreviewHtml(editor.getHTML())
     }
     setHtmlMode(!htmlMode)
   }, [editor, htmlMode, htmlValue, onChange])
@@ -142,6 +142,7 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ html }),
       })
+      if (!res.ok) throw new Error('Link validation failed')
       const data = await res.json()
       setLinkResults({
         total: data.links?.length || 0,
@@ -157,43 +158,22 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
     }
   }, [editor])
 
-  // Sync save status with parent saving state
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!saving && saveStatus === 'saving') setSaveStatus('saved')
-    if (saving) setSaveStatus('saving')
-  }, [saving, saveStatus])
-
   if (!editor) return null
 
-  const statusBadge = {
-    idle: null,
-    unsaved: { text: 'Unsaved', cls: 'bg-brutal-red text-white' },
-    saving: { text: 'Saving...', cls: 'bg-brutal-yellow text-brutal-fg' },
-    saved: { text: 'Saved ✓', cls: 'bg-brutal-green text-white' },
-  }[saveStatus]
-
   return (
-    <div className="border-3 border-brutal-fg bg-white">
+    <div className="border border-neutral-200 bg-white" aria-busy={saving}>
       {/* Toolbar */}
-      <div className="border-b-3 border-brutal-fg bg-brutal-bg px-3 py-2 flex flex-wrap items-center gap-1">
+      <div className="border-b border-neutral-200 bg-brutal-bg px-3 py-2 flex flex-wrap items-center gap-1">
         <ToolbarButton active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold">B</ToolbarButton>
         <ToolbarButton active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic">I</ToolbarButton>
         <ToolbarButton active={editor.isActive('heading', { level: 1 })} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} title="Heading 1">H1</ToolbarButton>
         <ToolbarButton active={editor.isActive('heading', { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} title="Heading 2">H2</ToolbarButton>
         <ToolbarButton active={editor.isActive('bulletList')} onClick={() => editor.chain().focus().toggleBulletList().run()} title="Bullet List">• List</ToolbarButton>
         <ToolbarButton active={editor.isActive('orderedList')} onClick={() => editor.chain().focus().toggleOrderedList().run()} title="Numbered List">1. List</ToolbarButton>
-        <ToolbarButton active={editor.isActive('link')} onClick={() => setLinkPromptOpen(true)} title="Add Link">🔗</ToolbarButton>
-        <ToolbarButton active={false} onClick={() => setImagePromptOpen(true)} title="Add Image">🖼</ToolbarButton>
+        <ToolbarButton active={editor.isActive('link')} onClick={() => setLinkPromptOpen(true)} title="Add Link">Link</ToolbarButton>
+        <ToolbarButton active={false} onClick={() => setImagePromptOpen(true)} title="Add Image">Image</ToolbarButton>
 
         <span className="flex-1" />
-
-        {/* Save status badge */}
-        {statusBadge && (
-          <span className={`text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider border-2 border-brutal-fg ${statusBadge.cls}`}>
-            {statusBadge.text}
-          </span>
-        )}
 
         <span className="w-px h-5 bg-brutal-fg/20 mx-1" />
 
@@ -202,7 +182,7 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
           <button
             type="button"
             onClick={() => setShowTags(!showTags)}
-            className={`px-2 py-1 text-xs font-bold uppercase tracking-wider border-2 transition ${
+            className={`px-2 py-1 text-xs font-medium border-2 transition ${
               showTags
                 ? 'border-brutal-fg bg-brutal-green text-white'
                 : 'border-transparent text-brutal-fg/50 hover:text-brutal-fg hover:border-brutal-fg'
@@ -212,7 +192,7 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
           </button>
 
           {showTags && (
-            <div className="absolute top-full left-0 mt-1 border-3 border-brutal-fg bg-white shadow-brutal z-10 min-w-[180px]">
+            <div className="absolute top-full left-0 mt-1 border border-neutral-200 bg-white shadow-sm z-10 min-w-[180px]">
               {MERGE_TAGS.map((mt) => (
                 <button
                   key={mt.tag}
@@ -232,10 +212,10 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
         <button
           type="button"
           onClick={checkLinks}
-          disabled={checkingLinks}
-          className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider border-2 border-transparent hover:border-brutal-fg transition text-brutal-fg/50 hover:text-brutal-fg disabled:opacity-40"
+          disabled={checkingLinks || htmlMode}
+          className="px-2 py-1 text-xs font-medium border-2 border-transparent hover:border-brutal-fg transition text-brutal-fg/50 hover:text-brutal-fg disabled:opacity-40"
         >
-          {checkingLinks ? '🔍 Checking...' : '🔗 Check Links'}
+          {checkingLinks ? 'Checking...' : 'Check links'}
         </button>
 
         {/* Save + Preview */}
@@ -251,6 +231,7 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
         </button>
         <button
           type="button"
+          disabled={htmlMode}
           onClick={() => {
             // Seed the preview from the document as it stands. Without this, opening
             // split mode on a campaign loaded from the server - or on anything not
@@ -265,22 +246,23 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
             splitMode ? 'border-brutal-fg bg-brutal-yellow text-brutal-fg' : 'border-transparent text-brutal-fg/50 hover:text-brutal-fg hover:border-brutal-fg'
           }`}
         >
-          {splitMode ? '✕ Split' : '◧ Split'}
+          {splitMode ? 'Close split' : 'Split'}
         </button>
         <button
           type="button"
-          onClick={() => setPreviewMode(previewMode ? null : 'mobile')}
+          disabled={htmlMode}
+          onClick={() => { setSplitMode(false); setPreviewMode(previewMode ? null : 'mobile') }}
           className={`px-3 py-1 border-3 font-bold text-[10px] uppercase tracking-wider transition ${
             previewMode ? 'border-brutal-fg bg-brutal-yellow text-brutal-fg' : 'border-transparent text-brutal-fg/50 hover:text-brutal-fg hover:border-brutal-fg'
           }`}
         >
-          {previewMode ? '✏️ Edit' : '📱 Preview'}
+          {previewMode ? 'Edit' : 'Preview'}
         </button>
         <button
           type="button"
           onClick={onSave}
           disabled={saving}
-          className="px-3 py-1 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-[10px] uppercase tracking-wider hover:shadow-brutal active:translate-y-0.5 disabled:opacity-50 transition"
+          className="px-3 py-1 border border-neutral-200 bg-brutal-green text-white font-bold text-[10px] uppercase tracking-wider hover:shadow-sm active:translate-y-0.5 disabled:opacity-50 transition"
         >
           {saving ? 'Saving...' : 'Save Draft'}
         </button>
@@ -288,9 +270,9 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
 
       {/* Link Checker Results */}
       {linkResults && (
-        <div className="border-b-3 border-brutal-fg bg-brutal-bg px-4 py-3 space-y-2">
+        <div className="border-b border-neutral-200 bg-brutal-bg px-4 py-3 space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-wider">
+            <p className="text-xs font-medium">
               🔗 Link Check: {linkResults.total} total,{' '}
               <span className="text-brutal-green">{linkResults.valid} valid</span>
               {linkResults.broken > 0 && (
@@ -310,7 +292,7 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
             </div>
           ))}
           {linkResults.error && <p className="text-[10px] text-brutal-red font-bold">⚠️ {linkResults.error}</p>}
-          {linkResults.broken === 0 && !linkResults.missingUnsub && (
+          {!linkResults.error && linkResults.broken === 0 && !linkResults.missingUnsub && (
             <p className="text-[10px] text-brutal-green font-bold">✓ All links look good</p>
           )}
         </div>
@@ -323,9 +305,10 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
             Paste or edit raw HTML. Switch back to visual mode when done.
           </p>
           <textarea
+            disabled={readOnly}
             value={htmlValue}
-            onChange={e => setHtmlValue(e.target.value)}
-            className="w-full min-h-[300px] px-4 py-3 bg-brutal-bg border-3 border-brutal-fg font-mono text-sm leading-relaxed focus:outline-none focus:bg-brutal-yellow/10 resize-y"
+            onChange={e => { setHtmlValue(e.target.value); onChange?.(DOMPurify.sanitize(e.target.value)) }}
+            className="w-full min-h-[300px] px-4 py-3 bg-brutal-bg border border-neutral-200 font-mono text-sm leading-relaxed focus-visible:outline-2 focus:bg-brutal-yellow/10 resize-y"
             spellCheck={false}
           />
         </div>
@@ -334,14 +317,14 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
           {/* Left: Editor */}
           <div className="flex-1">
             <div className="border-b-2 border-brutal-fg/20 bg-brutal-surface px-3 py-1">
-              <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">✏️ Editor</span>
+              <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">Editor</span>
             </div>
             <EditorContent editor={editor} />
           </div>
           {/* Right: Rendered Preview */}
           <div className="flex-1 bg-white">
             <div className="border-b-2 border-brutal-fg/20 bg-brutal-surface px-3 py-1">
-              <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">📱 Preview</span>
+              <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">Preview</span>
             </div>
             <div className="p-4 prose prose-sm max-w-none text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(previewHtml) }} />
           </div>
