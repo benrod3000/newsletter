@@ -453,6 +453,7 @@ export default function SubscribersPage() {
       const data = await res.json()
       if (res.ok && data.ok) {
         toast.addToast(`Newly tagged ${data.tagged} subscribers with "${tag}"`, 'success')
+        setSelectedIds(new Set())
       } else {
         toast.addToast(data.partial ? `Tagged ${data.tagged} subscribers before failing. Retry to apply the remaining tags.` : data.error || 'Failed to tag subscribers', 'error')
       }
@@ -460,7 +461,6 @@ export default function SubscribersPage() {
       toast.addToast('Failed to tag subscribers', 'error')
     } finally {
       setBulkTagging(false)
-      setSelectedIds(new Set())
     }
   }
 
@@ -1417,7 +1417,12 @@ export default function SubscribersPage() {
       )}
 
       <SubscriberDetailPanel
+        key={selectedSubscriber?.id ?? 'closed'}
         subscriber={selectedSubscriber}
+        onNameSaved={(id, fields) => {
+          setSubscribers(prev => prev.map(s => s.id === id ? { ...s, ...fields } : s))
+          setSelectedSubscriber(prev => prev?.id === id ? { ...prev, ...fields } : prev)
+        }}
         onClose={() => setSelectedSubscriber(null)}
         onRemove={(id) => setConfirmRemoveId(id)}
       />
