@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Link from '@tiptap/extension-link'
@@ -46,7 +46,7 @@ const ToolbarButton = ({ active, onClick, children, title }) => (
   </button>
 )
 
-export default function EmailEditor({ content, onChange, onSave, saving }) {
+export default function EmailEditor({ content, onChange, onSave, saving, readOnly = false }) {
   const [showTags, setShowTags] = useState(false)
   const [linkPromptOpen, setLinkPromptOpen] = useState(false)
   const [imagePromptOpen, setImagePromptOpen] = useState(false)
@@ -90,6 +90,10 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
     },
     autofocus: false,
   })
+
+  useEffect(() => {
+    editor?.setEditable(!readOnly)
+  }, [editor, readOnly])
 
   const insertMergeTag = useCallback((tag) => {
     if (!editor) return
@@ -157,7 +161,7 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
   if (!editor) return null
 
   return (
-    <div className="border border-neutral-200 bg-white">
+    <div className="border border-neutral-200 bg-white" aria-busy={saving}>
       {/* Toolbar */}
       <div className="border-b border-neutral-200 bg-brutal-bg px-3 py-2 flex flex-wrap items-center gap-1">
         <ToolbarButton active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold">B</ToolbarButton>
@@ -301,6 +305,7 @@ export default function EmailEditor({ content, onChange, onSave, saving }) {
             Paste or edit raw HTML. Switch back to visual mode when done.
           </p>
           <textarea
+            disabled={readOnly}
             value={htmlValue}
             onChange={e => { setHtmlValue(e.target.value); onChange?.(DOMPurify.sanitize(e.target.value)) }}
             className="w-full min-h-[300px] px-4 py-3 bg-brutal-bg border border-neutral-200 font-mono text-sm leading-relaxed focus-visible:outline-2 focus:bg-brutal-yellow/10 resize-y"
