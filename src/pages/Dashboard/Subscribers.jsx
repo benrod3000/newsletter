@@ -616,9 +616,14 @@ export default function SubscribersPage() {
       setImportCsvText('')
       toast.addToast(`Added ${totals.processed.toLocaleString()} new contact(s); ${totals.existing.toLocaleString()} existing unchanged`, 'success')
     } catch (err) {
-      const apiErr = err?.response?.data?.error
+      const failure = err?.response?.data
+      // A failed request can still have committed earlier 500-row batches.
+      // Include the server-confirmed partial count, never the requested count.
+      totals.processed += Number(failure?.processed) || 0
+      totals.existing += Number(failure?.existing) || 0
+      const apiErr = failure?.error
       const msg = typeof apiErr === 'object' ? apiErr?.message : apiErr
-      // Earlier chunks already committed, so say what landed rather than
+      // Earlier chunks and earlier batches can already be committed, so say what landed rather than
       // implying the whole file failed.
       setImportResult(totals)
       toast.addToast(
