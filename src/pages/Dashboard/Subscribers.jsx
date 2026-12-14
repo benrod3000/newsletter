@@ -468,10 +468,11 @@ export default function SubscribersPage() {
     try {
       const res = await subscribersAPI.bulkRemove(workspaceId, Array.from(selectedIds))
       // Trust the server's count: ids the workspace doesn't own are filtered out.
-      const removed = res?.data?.deleted ?? selectedIds.size
-      setSubscribers((prev) => prev.filter((s) => !selectedIds.has(s.id)))
-      setTotal((prev) => Math.max(0, prev - removed))
-      toast.addToast(`Removed ${removed} from your audience.`, 'success')
+      const removed = res?.data?.deleted ?? 0
+      const remaining = selectedIds.size - removed
+      setSelectedIds(new Set())
+      await loadSubscribers()
+      toast.addToast(`Removed ${removed} contacts.${remaining > 0 ? ` ${remaining} not removed (protected or unavailable).` : ''}`, remaining > 0 ? 'warning' : 'success')
     } catch (err) {
       const apiErr = err?.response?.data?.error
       toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Bulk delete failed', 'error')
@@ -1297,8 +1298,8 @@ export default function SubscribersPage() {
                     <td className="p-3 text-brutal-muted hidden sm:table-cell" title={name || undefined}>{name || 'None'}</td>
                     <td className="p-3 hidden sm:table-cell" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center gap-2">
-                        <span className={`text-xs font-bold px-2 py-1 border border-brutal-fg ${s.confirmed ? 'bg-brutal-green text-white' : 'bg-brutal-yellow text-brutal-fg'}`}>
-                          {s.confirmed ? 'confirmed' : 'pending'}
+                        <span className={`text-xs font-bold px-2 py-1 border border-brutal-fg ${s.suppressed ? 'bg-brutal-bg text-brutal-fg' : s.confirmed ? 'bg-brutal-green text-white' : 'bg-brutal-yellow text-brutal-fg'}`}>
+                          {s.suppressed ? (s.suppressed_reason === 'unsubscribe' ? 'unsubscribed' : 'suppressed') : s.confirmed ? 'confirmed' : 'pending'}
                         </span>
                         {s.health_score && HEALTH_STYLES[s.health_score] && (
                           <span className={`text-xs font-bold px-2 py-1 border border-brutal-fg ${HEALTH_STYLES[s.health_score]}`}>
@@ -1343,10 +1344,11 @@ export default function SubscribersPage() {
                     <td className="p-3 text-right" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => setConfirmRemoveId(s.id)}
-                        disabled={removingId === s.id}
+                        disabled={removingId === s.id || s.suppressed}
+                        title={s.suppressed ? 'Protected to preserve opt-out history' : undefined}
                         className="text-xs font-bold text-brutal-red uppercase tracking-wider hover:opacity-70 disabled:opacity-50"
                       >
-                        {removingId === s.id ? 'Removing...' : 'Remove'}
+                        {s.suppressed ? 'Protected' : removingId === s.id ? 'Removing...' : 'Remove'}
                       </button>
                     </td>
                   </tr>
@@ -1422,7 +1424,7 @@ export default function SubscribersPage() {
       <ConfirmModal
         open={confirmBulkRemove}
         title={`Delete ${selectedIds.size} subscriber${selectedIds.size === 1 ? '' : 's'}`}
-        message="They will be permanently removed from your audience. This cannot be undone."
+        message="Eligible contacts will be permanently removed. Suppressed contacts are protected to preserve opt-out history. Deletion cannot be undone."
         confirmLabel={`Delete ${selectedIds.size}`}
         danger
         onConfirm={bulkRemove}
