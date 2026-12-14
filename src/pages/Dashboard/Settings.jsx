@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { brandingAPI, automationsAPI, usersAPI, getAuthToken } from '../../lib/api'
 import { useToast } from '../../components/Toast'
@@ -83,7 +83,12 @@ function ProviderKeyField({ label, hint, placeholder, value, saved, onChange }) 
 }
 
 export default function SettingsPage() {
-  const { workspaceId } = useAuthStore()
+  const { workspaceId, email } = useAuthStore()
+  return <WorkspaceSettings key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} />
+}
+
+function WorkspaceSettings({ workspaceId }) {
+  const saveLock = useRef(false)
   const toast = useToast()
   const [activeTab, setActiveTab] = useState('branding')
   const [team, setTeam] = useState([])
@@ -164,7 +169,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (workspaceId) {
-    document.title = 'Settings | Veloce'
+      document.title = 'Settings | Veloce'
       loadBranding()
       loadProviderStatus()
       loadAutomations()
@@ -294,12 +299,19 @@ export default function SettingsPage() {
   async function loadBranding() {
     try {
       const { data } = await brandingAPI.get(workspaceId)
-      mergeBranding(data?.data)
+      if (!data?.data || typeof data.data !== 'object' || Array.isArray(data.data) ||
+          typeof data.data.email_provider !== 'string') {
+        throw new Error('Settings response was incomplete.')
+      }
+      mergeBranding(data.data)
       setBrandingError(null)
       setBrandingLoaded(true)
+      return true
     } catch (error) {
       console.error('Failed to load branding:', error)
-      setBrandingError(error?.response?.data?.error || 'Could not reach the server.')
+      setBrandingLoaded(false)
+      setBrandingError(error?.response?.data?.error || error.message || 'Could not reach the server.')
+      return false
     } finally {
       setPageLoading(false)
     }
@@ -326,17 +338,19 @@ export default function SettingsPage() {
   async function saveBranding() {
     // Belt as well as braces: the form is hidden while this is set, but a stale
     // render must not be able to PUT the defaults over the stored config.
+    if (saveLock.current || !workspaceId || testSending) return
     if (!brandingLoaded) {
       toast.addToast('Settings never loaded, so saving would overwrite them. Reload first.', 'error')
       return
     }
+    saveLock.current = true
     setLoading(true)
     try {
       await brandingAPI.update(workspaceId, branding)
       // Refetch rather than merge the PUT response: PUT selects READABLE_FIELDS,
       // which deliberately excludes secrets, so it carries no has_* flags at all.
       // Only GET reports whether a key is now stored.
-      await loadBranding()
+      const refreshed = await loadBranding()
       // Secrets are write-only, so the inputs must not keep showing what was just
       // typed - otherwise a saved key looks unsaved, and a cleared field goes on
       // warning that it is about to be removed after it already has been.
@@ -350,13 +364,14 @@ export default function SettingsPage() {
         twilio_auth_token: '',
       }))
       loadProviderStatus()
-      toast.addToast('Branding updated successfully!', 'success')
+      toast.addToast(refreshed ? 'Settings saved.' : 'Settings saved, but could not reload. Retry loading before editing.', refreshed ? 'success' : 'warning')
     } catch (error) {
       console.error('Failed to update branding:', error)
       // Every other page unwraps this; Settings flattened "sender domain not
       // verified" - the most actionable failure on this form - into a generic.
       toast.addToast(error?.response?.data?.error || 'Failed to update branding', 'error')
     } finally {
+      saveLock.current = false
       setLoading(false)
     }
   }
@@ -405,20 +420,23 @@ export default function SettingsPage() {
   const brandingTab = activeTab === 'branding' || (SMS_ENABLED && activeTab === 'sms')
 
   return (
-    <div>
-      <h2 className="text-4xl font-heading uppercase tracking-tight leading-none mb-8">
-        <span className="text-brutal-green">Sett</span>ings
-      </h2>
+    <div className="max-w-6xl mx-auto">
+      <header className="mb-7 border-b border-neutral-200 pb-5">
+        <p className="text-xs font-semibold uppercase tracking-widest text-brutal-muted mb-2">Workspace</p>
+        <h2 className="text-4xl font-heading tracking-tight leading-none">Settings</h2>
+        <p className="text-sm text-brutal-muted mt-2">Manage your identity, sending providers, security and team.</p>
+      </header>
 
       {/* Tabs */}
-      <div className="flex border-3 border-brutal-fg overflow-x-auto mb-8">
+      <nav aria-label="Settings sections" className="flex gap-2 border-b border-neutral-200 overflow-x-auto mb-7">
         {['branding', ...(SMS_ENABLED ? ['sms'] : []), 'automations', 'security', 'team'].map(function(tab) {
-          return <button key={tab} onClick={function() { setActiveTab(tab) }}
-            className={'shrink-0 px-4 sm:px-6 py-3 font-bold text-sm uppercase tracking-wider border-r border-brutal-fg last:border-r-0 transition ' + (activeTab === tab ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg')}>
+          return <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
+            disabled={loading || testSending} onClick={function() { setActiveTab(tab) }}
+            className={'shrink-0 px-3 sm:px-5 py-3 font-semibold text-sm border-b-2 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brutal-green ' + (activeTab === tab ? 'border-brutal-green text-brutal-fg' : 'border-transparent text-brutal-muted hover:text-brutal-fg')}>
             {tab === 'branding' ? 'Branding' : tab === 'sms' ? 'SMS' : tab === 'automations' ? 'Automations' : tab === 'security' ? 'Security' : 'Team'}
           </button>
         })}
-      </div>
+      </nav>
 
       {/* Only Branding and SMS render out of `branding`; the other tabs load
           independently, so a branding failure must not blank them. */}
@@ -432,7 +450,7 @@ export default function SettingsPage() {
             The form stays hidden on purpose. It would show defaults rather than your
             saved values, and saving those would overwrite your sending configuration.
           </p>
-          <Btn variant="primary" size="md" onClick={() => { setPageLoading(true); loadBranding() }}>
+          <Btn variant="primary" size="md" disabled={!workspaceId || pageLoading} onClick={() => { setPageLoading(true); loadBranding() }}>
             Try again
           </Btn>
         </div>
@@ -440,8 +458,8 @@ export default function SettingsPage() {
 
       {/* Branding Tab */}
       {activeTab === 'branding' && brandingLoaded && (
-        <div className="space-y-8">
-          <div className="border-3 border-brutal-fg bg-white p-8">
+        <fieldset disabled={loading || testSending} className="space-y-6 min-w-0">
+          <div className="border border-neutral-200 bg-white p-4 sm:p-7">
             <h3 className="font-heading text-2xl uppercase tracking-wide mb-6">Workspace Branding</h3>
 
             {/* Logo URL */}
@@ -776,7 +794,7 @@ export default function SettingsPage() {
               ))}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Btn
                 variant="primary"
                 size="lg"
@@ -797,14 +815,14 @@ export default function SettingsPage() {
               </Btn>
             </div>
           </div>
-        </div>
+        </fieldset>
       )}
 
       {/* SMS Tab */}
       {SMS_ENABLED && activeTab === 'sms' && brandingLoaded && (
         <div className="space-y-8">
-          <div className="border-3 border-brutal-fg bg-white p-8">
-            <h3 className="font-heading text-2xl uppercase tracking-wide mb-6">📱 SMS Provider</h3>
+          <div className="border border-neutral-200 bg-white p-4 sm:p-7">
+            <h3 className="font-heading text-2xl uppercase tracking-wide mb-6">SMS Provider</h3>
             <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider mb-6">
               Connect a Twilio account to send SMS campaigns. Sending also requires 10DLC
               registration with the carriers, which is done through Twilio.
@@ -1056,7 +1074,7 @@ export default function SettingsPage() {
 
           {/* New Automation Form */}
           {showNewAutomation && (
-            <div className="border-3 border-brutal-fg bg-white p-8 mb-8">
+            <div className="border border-neutral-200 bg-white p-4 sm:p-7 mb-8">
               <h4 className="font-heading text-xl uppercase tracking-wide mb-6">Create New Automation</h4>
               <div className="space-y-5">
                 <div>
@@ -1142,7 +1160,7 @@ export default function SettingsPage() {
           {/* Automations List */}
           <div className="space-y-4">
             {automations.length === 0 ? (
-              <div className="border-3 border-brutal-fg bg-white p-8 text-center">
+              <div className="border border-neutral-200 bg-white p-4 sm:p-7 text-center">
                 <p className="font-bold text-brutal-muted uppercase tracking-wider text-sm">No automations yet. Create one to get started!</p>
               </div>
             ) : (
@@ -1186,7 +1204,7 @@ export default function SettingsPage() {
       {activeTab === 'security' && <div className="space-y-8">
 
         {/* Two-Factor Authentication */}
-        <div className="border-3 border-brutal-fg bg-white p-6">
+        <div className="border border-neutral-200 bg-white p-4 sm:p-6">
           <div className="flex items-center gap-3 mb-4">
             <ShieldCheck size={20} className="text-brutal-green" />
             <h3 className="font-heading text-xl uppercase tracking-wide">Two-Factor Authentication</h3>
@@ -1206,6 +1224,7 @@ export default function SettingsPage() {
                   headers: { Authorization: 'Bearer ' + token },
                 })
                 var data = await res.json()
+                if (!res.ok || !data.secret || !data.uri) throw new Error('Setup failed')
                 setTotpSecret(data.secret)
                 setTotpQrUri(data.uri)
               } catch(e) {
@@ -1245,7 +1264,7 @@ export default function SettingsPage() {
                   className="w-32 bg-white border-3 border-brutal-fg px-4 py-2.5 text-lg font-mono tracking-widest text-center focus:outline-none focus:bg-brutal-yellow/10 transition"
                   placeholder="000000" maxLength={6} />
                 <Btn variant="primary" size="md" loading={totpEnabling}
-                  disabled={totpCode.length < 6}
+                  disabled={!totpSecret || !/^\d{6}$/.test(totpCode)}
                   onClick={async function() {
                     setTotpEnabling(true)
                     try {
@@ -1266,8 +1285,9 @@ export default function SettingsPage() {
                       toast.addToast('Two-factor authentication enabled', 'success')
                     } catch(e) {
                       toast.addToast('Failed to enable 2FA', 'error')
+                    } finally {
+                      setTotpEnabling(false)
                     }
-                    setTotpEnabling(false)
                   }}>Verify and Enable</Btn>
               </div>
             </div>
@@ -1302,7 +1322,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Security Activity */}
-        <div className="border-3 border-brutal-fg bg-white p-6">
+        <div className="border border-neutral-200 bg-white p-4 sm:p-6">
           <div className="flex items-center gap-3 mb-4">
             <ShieldCheck size={20} className="text-brutal-green" />
             <h3 className="font-heading text-xl uppercase tracking-wide">Security Activity</h3>
@@ -1332,8 +1352,8 @@ export default function SettingsPage() {
       {/* Team Tab */}
       {activeTab === 'team' && (
         <div className="space-y-8">
-          <div className="border-3 border-brutal-fg bg-white p-8">
-            <h3 className="font-heading text-2xl uppercase tracking-wide mb-6">👥 Team Members</h3>
+          <div className="border border-neutral-200 bg-white p-4 sm:p-7">
+            <h3 className="font-heading text-2xl uppercase tracking-wide mb-6">Team Members</h3>
             <p className="text-xs text-brutal-muted mb-6">Invite people to manage this workspace. Each member gets their own login.</p>
 
             {teamLoading ? (
@@ -1374,7 +1394,7 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-1">Password</label>
-                  <input type="text" value={invitePassword} onChange={function(e) { setInvitePassword(e.target.value) }}
+                  <input type="password" autoComplete="new-password" value={invitePassword} onChange={function(e) { setInvitePassword(e.target.value) }}
                     placeholder="Set a temporary password"
                     className="w-full px-3 py-2 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10" />
                 </div>
