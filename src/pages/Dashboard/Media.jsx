@@ -7,6 +7,8 @@ import { assetsAPI } from '../../lib/api'
 import { useAuthStore } from '../../stores/authStore'
 import { useToast } from '../../components/Toast'
 import { LoadingState } from '../../components/ux'
+import ConfirmModal from '../../components/ConfirmModal'
+import { settingsError } from './settings-safety'
 import { describeMime, formatBytes, MEDIA_KINDS } from '../../lib/media-kinds'
 
 /**
@@ -47,7 +49,15 @@ async function hashFile(file) {
 }
 
 export default function MediaPage() {
-  const { workspaceId } = useAuthStore()
+  const { workspaceId, email, role } = useAuthStore()
+  return <WorkspaceMedia key={JSON.stringify([workspaceId, email, role])} workspaceId={workspaceId} role={role} />
+}
+
+function WorkspaceMedia({ workspaceId, role }) {
+  const canEdit = role === 'owner' || role === 'editor'
+  const writeLock = useRef(false)
+  const mounted = useRef(false)
+  const xhrRef = useRef(null)
   const toast = useToast()
 
   const [assets, setAssets] = useState([])
@@ -55,20 +65,30 @@ export default function MediaPage() {
   const [egress, setEgress] = useState({ used: 0, quota: 0 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const [search, setSearch] = useState('')
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState(0)
   const [deletingId, setDeletingId] = useState(null)
   const [kindFilter, setKindFilter] = useState(null)
   const inputRef = useRef(null)
 
-  useEffect(() => { document.title = 'Media | Veloce' }, [])
+  useEffect(() => {
+    document.title = 'Media | Veloce'
+    mounted.current = true
+    return () => { mounted.current = false; xhrRef.current?.abort() }
+  }, [])
 
   const load = useCallback(async () => {
-    if (!workspaceId) return
+    if (!workspaceId) { setLoading(false); return }
+    setLoading(true)
+    setLoadFailed(false)
     try {
       const { data } = await assetsAPI.list(workspaceId)
       const payload = data?.data ?? data ?? {}
-      setAssets(payload.assets ?? [])
+      if (!Array.isArray(payload.assets)) throw new Error('Incomplete media response')
+      setAssets(payload.assets)
       setUsage({ used: payload.used_bytes ?? 0, quota: payload.quota_bytes ?? 0 })
       setEgress({
         used: payload.estimated_egress_bytes ?? 0,
@@ -77,7 +97,8 @@ export default function MediaPage() {
       setError(null)
     } catch (err) {
       console.error('Failed to load media:', err)
-      setError('Could not load your media.')
+      setLoadFailed(true)
+      setError('Could not load your media. Retry before making changes.')
     } finally {
       setLoading(false)
     }
@@ -86,7 +107,13 @@ export default function MediaPage() {
   useEffect(() => { load() }, [load])
 
   async function handleFile(file) {
-    if (!file) return
+    if (!file || !workspaceId || !canEdit || loading || loadFailed || writeLock.current) return
+    if (file.size <= 0 || file.size > 10 * 1024 * 1024) {
+      toast.addToast('Choose a nonempty file up to 10 MB.', 'error')
+      if (inputRef.current) inputRef.current.value = ''
+      return
+    }
+    writeLock.current = true
     setError(null)
     setUploading(true)
     setProgress(0)
@@ -97,9 +124,13 @@ export default function MediaPage() {
         bytes: file.size,
       })
       const auth = authData?.data ?? authData
+      if (!mounted.current) return
+      if (!auth?.signed_url || !auth?.storage_path) throw new Error('Upload authorization was incomplete.')
 
       await new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest()
+        xhrRef.current = xhr
+        xhr.timeout = 120000
         xhr.open('PUT', auth.signed_url, true)
         xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream')
         xhr.upload.onprogress = e => {
@@ -109,25 +140,32 @@ export default function MediaPage() {
           ? resolve()
           : reject(new Error(xhr.status === 400 ? 'Storage rejected that file type.' : `Upload failed (${xhr.status}).`)))
         xhr.onerror = () => reject(new Error('Could not reach file storage.'))
+        xhr.onabort = () => reject(new Error('Upload canceled.'))
+        xhr.ontimeout = () => reject(new Error('Upload timed out.'))
         xhr.send(file)
       })
 
+      const sha256 = await hashFile(file)
+      if (!mounted.current) return
       const { data: createData } = await assetsAPI.create(workspaceId, {
         storage_path: auth.storage_path,
         filename: file.name,
-        sha256: await hashFile(file),
+        sha256,
       })
       const created = (createData?.data ?? createData)?.asset
-      if (created) {
-        setAssets(prev => [{ ...created, used_by: [] }, ...prev])
-        setUsage(prev => ({ ...prev, used: prev.used + (created.bytes ?? 0) }))
+      if (!created?.id) throw new Error('The file was uploaded but registration could not be confirmed. Refresh before retrying.')
+      if (mounted.current) {
         toast.addToast(`Uploaded ${created.filename}`, 'success')
+        await load()
       }
     } catch (err) {
-      const msg = err?.response?.data?.error || err?.message || 'Upload failed.'
+      if (!mounted.current) return
+      const msg = settingsError(err, 'Upload failed.')
       setError(msg)
       toast.addToast(msg, 'error')
     } finally {
+      xhrRef.current = null
+      writeLock.current = false
       setUploading(false)
       setProgress(0)
       if (inputRef.current) inputRef.current.value = ''
@@ -135,17 +173,22 @@ export default function MediaPage() {
   }
 
   async function handleDelete(asset) {
+    if (!asset || !workspaceId || !canEdit || loading || loadFailed || writeLock.current || asset.used_by?.length) return
+    writeLock.current = true
+    setConfirmDelete(null)
     setDeletingId(asset.id)
     try {
       await assetsAPI.remove(workspaceId, asset.id)
-      setAssets(prev => prev.filter(a => a.id !== asset.id))
-      setUsage(prev => ({ ...prev, used: Math.max(0, prev.used - (asset.bytes ?? 0)) }))
-      toast.addToast(`Deleted ${asset.filename}`, 'success')
+      if (mounted.current) {
+        toast.addToast(`Deleted ${asset.filename}`, 'success')
+        await load()
+      }
     } catch (err) {
       // A 409 means a giveaway still hands this out, which is the guard doing
       // its job rather than a failure - so the reason is shown, not flattened.
-      toast.addToast(err?.response?.data?.error || 'Could not delete that file.', 'error')
+      if (mounted.current) toast.addToast(settingsError(err, 'Could not delete that file.'), 'error')
     } finally {
+      writeLock.current = false
       setDeletingId(null)
     }
   }
@@ -165,18 +208,19 @@ export default function MediaPage() {
     return acc
   }, {})
 
-  const visible = kindFilter ? assets.filter(a => describeMime(a.mime).kind === kindFilter) : assets
+  const visible = assets.filter(a => (!kindFilter || describeMime(a.mime).kind === kindFilter) && String(a.filename).toLowerCase().includes(search.trim().toLowerCase()))
   const pct = usage.quota ? Math.min(100, Math.round((usage.used / usage.quota) * 100)) : 0
   const egressPct = egress.quota ? Math.min(100, Math.round((egress.used / egress.quota) * 100)) : 0
   const totalClaims = assets.reduce((sum, a) => sum + (a.claims ?? 0), 0)
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-5">
         <div>
-          <h1 className="font-heading text-3xl uppercase">Media</h1>
+          <p className="text-xs font-semibold uppercase tracking-widest text-brutal-muted mb-2">Content</p>
+          <h1 className="font-heading text-4xl tracking-tight">Media Library</h1>
           <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted mt-1">
-            Files you can give away from a capture form
+            Manage files shared through capture forms.
           </p>
         </div>
 
@@ -186,7 +230,7 @@ export default function MediaPage() {
             type="file"
             id="media-upload"
             className="sr-only"
-            disabled={uploading}
+            disabled={!canEdit || loading || loadFailed || uploading || Boolean(deletingId)}
             onChange={e => handleFile(e.target.files?.[0])}
             /*
               The same set the bucket enforces. Narrowing the picker is a
@@ -219,8 +263,8 @@ export default function MediaPage() {
         point: it is the only warning that arrives before the platform starts
         answering 402.
       */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="border-3 border-brutal-fg bg-white p-4">
+      {!loading && !loadFailed && <div className="grid gap-3 sm:grid-cols-2">
+        <div className="border border-neutral-200 bg-white p-4">
           <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider mb-2">
             <span>Storage</span>
             <span className={pct >= 90 ? 'text-brutal-red' : 'text-brutal-muted'}>
@@ -241,9 +285,9 @@ export default function MediaPage() {
           </p>
         </div>
 
-        <div className="border-3 border-brutal-fg bg-white p-4">
+        <div className="border border-neutral-200 bg-white p-4">
           <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider mb-2">
-            <span>Downloads this month</span>
+            <span>Estimated bandwidth this month</span>
             <span className={egressPct >= 80 ? 'text-brutal-red' : 'text-brutal-muted'}>
               {totalClaims.toLocaleString()} {totalClaims === 1 ? 'claim' : 'claims'}
             </span>
@@ -270,9 +314,9 @@ export default function MediaPage() {
               : 'Shared with the rest of Veloce'}
           </p>
         </div>
-      </div>
+      </div>}
 
-      <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted -mt-3">
+      <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">
         PDF, images, audio, epub, zip, Word, text or CSV
       </p>
 
@@ -288,10 +332,15 @@ export default function MediaPage() {
         </p>
       )}
 
+      <p className="text-xs text-brutal-muted">Uploaded files can be accessed by anyone with the link. Do not upload private or sensitive documents.</p>
+      {!canEdit && <p className="text-sm text-brutal-muted">Your role allows viewing files, not uploading or deleting them.</p>}
       {/* Kind filter */}
-      {assets.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+      {!loading && !loadFailed && assets.length > 0 && (
+        <div className="space-y-3">
+          <input type="search" aria-label="Search files" placeholder="Search files by name" value={search} onChange={e => setSearch(e.target.value)} className="w-full sm:max-w-sm border border-neutral-300 bg-white px-3 py-2 text-sm" />
+          <div className="flex flex-wrap gap-2">
           <button
+            aria-pressed={kindFilter === null}
             onClick={() => setKindFilter(null)}
             className={`px-3 py-1.5 border-2 text-[10px] font-bold uppercase tracking-wider transition ${
               kindFilter === null ? 'border-brutal-fg bg-brutal-yellow' : 'border-brutal-fg/30 text-brutal-muted hover:border-brutal-fg'
@@ -302,6 +351,7 @@ export default function MediaPage() {
           {MEDIA_KINDS.filter(k => counts[k]).map(kind => (
             <button
               key={kind}
+              aria-pressed={kindFilter === kind}
               onClick={() => setKindFilter(kind === kindFilter ? null : kind)}
               className={`px-3 py-1.5 border-2 text-[10px] font-bold uppercase tracking-wider transition ${
                 kindFilter === kind ? 'border-brutal-fg bg-brutal-yellow' : 'border-brutal-fg/30 text-brutal-muted hover:border-brutal-fg'
@@ -310,13 +360,21 @@ export default function MediaPage() {
               {KIND_LABELS[kind]} {counts[kind]}
             </button>
           ))}
+          </div>
         </div>
       )}
 
       {loading ? (
         <LoadingState label="Loading media" />
+      ) : loadFailed ? (
+        <div role="alert" className="border border-neutral-200 bg-white p-6">
+          <p>Media could not be loaded.</p>
+          <button type="button" onClick={load} className="mt-3 underline">Retry</button>
+        </div>
+      ) : !workspaceId ? (
+        <p className="text-sm text-brutal-muted">Select a workspace to view its media.</p>
       ) : assets.length === 0 ? (
-        <div className="border-3 border-brutal-fg bg-white p-10 text-center">
+        <div className="border border-neutral-200 bg-white p-10 text-center">
           <Upload size={28} className="mx-auto text-brutal-muted mb-3" />
           <p className="font-heading text-xl uppercase">Nothing uploaded yet</p>
           <p className="text-xs text-brutal-muted mt-2 max-w-md mx-auto">
@@ -324,6 +382,8 @@ export default function MediaPage() {
             You can pick it when you build a capture form.
           </p>
         </div>
+      ) : visible.length === 0 ? (
+        <div className="border border-neutral-200 bg-white p-6 text-sm">No matching files. <button type="button" className="underline" onClick={() => { setSearch(''); setKindFilter(null) }}>Clear filters</button></div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map(asset => {
@@ -331,14 +391,14 @@ export default function MediaPage() {
             const Icon = KIND_ICONS[kind] ?? FileIcon
             const usedBy = asset.used_by ?? []
             return (
-              <div key={asset.id} className="border-3 border-brutal-fg bg-white flex flex-col">
+              <div key={asset.id} className="border border-neutral-200 bg-white flex flex-col">
                 {/*
                   Images preview themselves; everything else gets its type as a
                   badge. A grid of identical file icons is a list with extra
                   steps, and the thumbnail is free - the bucket is public so no
                   signing round trip is needed to show it.
                 */}
-                <div className="border-b-3 border-brutal-fg h-32 flex items-center justify-center bg-brutal-bg overflow-hidden">
+                <div className="border-b border-neutral-200 h-40 flex items-center justify-center bg-brutal-bg overflow-hidden">
                   {kind === 'image' ? (
                     <img src={asset.public_url} alt={asset.filename} className="max-h-full max-w-full object-contain" loading="lazy" />
                   ) : (
@@ -370,8 +430,8 @@ export default function MediaPage() {
                       <LinkIcon size={11} /> Copy link
                     </button>
                     <button
-                      onClick={() => handleDelete(asset)}
-                      disabled={deletingId === asset.id || usedBy.length > 0}
+                      onClick={() => setConfirmDelete(asset)}
+                      disabled={!canEdit || uploading || Boolean(deletingId) || usedBy.length > 0}
                       title={usedBy.length > 0 ? 'A capture form still gives this away' : 'Delete this file'}
                       aria-label={`Delete ${asset.filename}`}
                       className="px-2 py-1.5 border-2 border-brutal-fg text-brutal-red hover:bg-brutal-red/10 disabled:opacity-30 disabled:cursor-not-allowed transition"
@@ -385,6 +445,7 @@ export default function MediaPage() {
           })}
         </div>
       )}
+      <ConfirmModal open={Boolean(confirmDelete)} title="Delete file?" message={confirmDelete ? `Delete ${confirmDelete.filename}? Existing public links may stop working.` : ''} confirmLabel="Delete file" danger onConfirm={() => handleDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)} />
     </div>
   )
 }
