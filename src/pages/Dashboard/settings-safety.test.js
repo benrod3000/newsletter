@@ -1,0 +1,19 @@
+import { describe, it, expect } from 'vitest'
+import { buildBrandingPatch, settingsError } from './settings-safety'
+
+describe('settings write safety', () => {
+  it('never writes when no workspace settings loaded', () => {
+    expect(buildBrandingPatch({ sender_name: 'Example' }, null)).toEqual({})
+  })
+  it('omits unchanged credentials, hidden flags and missing fields', () => {
+    const base = { sender_name: 'Saved', email_provider: 'resend', has_resend_api_key: true, sandbox_mode: false }
+    expect(buildBrandingPatch({ ...base, sandbox_mode: true, resend_api_key: '', ses_region: 'us-east-1' }, base)).toEqual({})
+  })
+  it('sends only edited fields and supports deliberate credential removal', () => {
+    expect(buildBrandingPatch({ sender_name: 'New', resend_api_key: null, sendgrid_api_key: 'replacement' }, { sender_name: 'Old' }))
+      .toEqual({ sender_name: 'New', resend_api_key: null, sendgrid_api_key: 'replacement' })
+  })
+  it('extracts structured API messages rather than rendering an object', () => {
+    expect(settingsError({ response: { data: { error: { code: 'FORBIDDEN', message: 'Owners only' } } } }, 'Failed')).toBe('Owners only')
+  })
+})
