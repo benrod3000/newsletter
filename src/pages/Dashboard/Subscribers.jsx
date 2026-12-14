@@ -598,12 +598,13 @@ export default function SubscribersPage() {
 
     // Totals accumulate across chunks so the panel reports the whole file
     // rather than whichever piece happened to go last.
-    const totals = { processed: 0, duplicates: 0, skipped: 0, skippedDetails: [] }
+    const totals = { processed: 0, existing: 0, duplicates: 0, skipped: 0, skippedDetails: [] }
 
     try {
       for (let i = 0; i < chunks.length; i++) {
         const { data } = await subscribersAPI.importCsv(workspaceId, chunks[i], importConfirmed, importConsent)
         totals.processed += data?.processed || 0
+        totals.existing += data?.existing || 0
         totals.duplicates += data?.duplicates || 0
         totals.skipped += data?.skipped || 0
         if (data?.skippedDetails?.length && totals.skippedDetails.length < 20) {
@@ -613,7 +614,7 @@ export default function SubscribersPage() {
       }
       setImportResult(totals)
       setImportCsvText('')
-      toast.addToast(`Imported ${totals.processed.toLocaleString()} subscriber(s)`, 'success')
+      toast.addToast(`Added ${totals.processed.toLocaleString()} new contact(s); ${totals.existing.toLocaleString()} existing unchanged`, 'success')
     } catch (err) {
       const apiErr = err?.response?.data?.error
       const msg = typeof apiErr === 'object' ? apiErr?.message : apiErr
@@ -621,7 +622,7 @@ export default function SubscribersPage() {
       // implying the whole file failed.
       setImportResult(totals)
       toast.addToast(
-        `${msg || 'Import failed'}${totals.processed ? ` (${totals.processed.toLocaleString()} imported before the failure)` : ''}`,
+        `${msg || 'Import failed'}${totals.processed ? ` (${totals.processed.toLocaleString()} new contacts added before the failure)` : ''}`,
         'error'
       )
     } finally {
@@ -836,7 +837,10 @@ export default function SubscribersPage() {
           )}
           {importResult && (
             <div className="border border-brutal-fg p-3 bg-brutal-bg text-sm">
-              <span className="font-bold">Imported: {importResult.processed.toLocaleString()}</span>
+              <span className="font-bold">New contacts: {importResult.processed.toLocaleString()}</span>
+              {importResult.existing > 0 && (
+                <span className="text-brutal-muted ml-3">Already present (unchanged): {importResult.existing.toLocaleString()}</span>
+              )}
               {importResult.duplicates > 0 && (
                 <span className="text-brutal-muted ml-3">Duplicates merged: {importResult.duplicates.toLocaleString()}</span>
               )}
