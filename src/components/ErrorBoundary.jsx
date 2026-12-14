@@ -1,6 +1,6 @@
 import { Component } from 'react'
 import EmptyState from './ux/EmptyState'
-import { isChunkErrorMessage } from '../lib/chunk-error'
+import { isChunkErrorMessage, recoverChunkOnce } from '../lib/chunk-error'
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -15,9 +15,7 @@ export default class ErrorBoundary extends Component {
   componentDidCatch(error, errorInfo) {
     console.error('ErrorBoundary caught:', error, errorInfo)
     // Auto-recover on stale chunk errors
-    if (isChunkErrorMessage(error)) {
-      window.location.reload()
-    }
+    if (isChunkErrorMessage(error)) recoverChunkOnce()
     this.props.onError?.(error, errorInfo)
   }
 

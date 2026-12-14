@@ -7,6 +7,10 @@ import {
   HelpCircle, LogOut, Globe, Menu, X, Shield, Image
 } from 'lucide-react'
 
+const CommandPalette = lazy(() => import('../components/CommandPalette'))
+const KeyboardShortcuts = lazy(() => import('../components/KeyboardShortcuts'))
+const HelpPanel = lazy(() => import('../components/HelpPanel'))
+
 const navGroups = [
   {
     label: null,
@@ -152,6 +156,11 @@ export default function DashboardLayout() {
   return (
     <div className="min-h-screen bg-white text-brutal-fg flex flex-col font-sans">
       <a href="#dashboard-main" className="sr-only focus:not-sr-only focus:fixed focus:z-[60] focus:top-2 focus:left-2 focus:bg-white focus:p-3">Skip to main content</a>
+      <Suspense fallback={null}>
+        <CommandPalette />
+        <KeyboardShortcuts />
+        <HelpPanel />
+      </Suspense>
       {/* Top Bar */}
       <header ref={headerRef} className="border-b border-neutral-200 bg-white px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-4">
