@@ -1,0 +1,81 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import WidgetsPage from './Widgets'
+
+const m = vi.hoisted(() => ({
+  session: { workspaceId: 'a', email: 'owner@example.invalid' },
+  widgets: vi.fn(), lists: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), toast: vi.fn(),
+}))
+vi.mock('../../stores/authStore', () => ({ useAuthStore: () => m.session }))
+vi.mock('../../lib/api', () => ({
+  widgetsAPI: { list: m.widgets, create: m.create, update: m.update, remove: m.remove },
+  listsAPI: { list: m.lists },
+}))
+vi.mock('../../components/AssetPicker', () => ({ default: () => null }))
+vi.mock('../../components/Toast', () => ({ useToast: () => ({ addToast: m.toast }) }))
+vi.mock('../../lib/features', () => ({ SMS_ENABLED: false }))
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  m.session = { workspaceId: 'a', email: 'owner@example.invalid' }
+  m.widgets.mockResolvedValue({ data: { widgets: [] } })
+  m.lists.mockResolvedValue({ data: { lists: [{ id: 'list-a', name: 'List A' }] } })
+  m.create.mockResolvedValue({ data: { widget: { id: 'fixture' } } })
+})
+afterEach(cleanup)
+
+async function startForm() {
+  await screen.findByRole('button', { name: /new form/i })
+  fireEvent.click(screen.getByRole('button', { name: /new form/i }))
+  fireEvent.change(screen.getByPlaceholderText('My Free Guide'), { target: { value: 'Draft name' } })
+  await screen.findByRole('option', { name: 'List A' })
+  fireEvent.change(screen.getByRole('combobox', { name: 'Target List' }), { target: { value: 'list-a' } })
+}
+
+describe('capture form safety', () => {
+  it('preserves draft values when going back from step two', async () => {
+    render(<WidgetsPage />)
+    await startForm()
+    fireEvent.change(screen.getByPlaceholderText('https://example.com/my-guide.pdf'), { target: { value: 'https://example.invalid/guide.pdf' } })
+    fireEvent.click(screen.getByRole('button', { name: /next.*form content/i }))
+    expect(screen.getByRole('button', { name: /back/i })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /back/i }))
+    expect(screen.getByPlaceholderText('My Free Guide')).toHaveValue('Draft name')
+    expect(screen.getByPlaceholderText('https://example.com/my-guide.pdf')).toHaveValue('https://example.invalid/guide.pdf')
+    expect(screen.getByRole('combobox', { name: 'Target List' })).toHaveValue('list-a')
+    expect(m.create).not.toHaveBeenCalled()
+  })
+
+  it('clears a file URL when changing to a coupon', async () => {
+    render(<WidgetsPage />)
+    await startForm()
+    fireEvent.change(screen.getByPlaceholderText('https://example.com/my-guide.pdf'), { target: { value: 'https://example.invalid/guide.pdf' } })
+    fireEvent.click(screen.getByRole('button', { name: /coupon code/i }))
+    expect(screen.getByPlaceholderText('SAVE20')).toHaveValue('')
+  })
+
+  it('discards unsaved forms on workspace switch', async () => {
+    const view = render(<WidgetsPage />)
+    await startForm()
+    m.session = { ...m.session, workspaceId: 'b' }
+    view.rerender(<WidgetsPage />)
+    await screen.findByRole('button', { name: /new form/i })
+    expect(screen.queryByDisplayValue('Draft name')).not.toBeInTheDocument()
+  })
+
+  it('submits only once and freezes edits while saving', async () => {
+    let finish
+    m.create.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    render(<WidgetsPage />)
+    await startForm()
+    fireEvent.change(screen.getByPlaceholderText('https://example.com/my-guide.pdf'), { target: { value: 'https://example.invalid/guide.pdf' } })
+    fireEvent.click(screen.getByRole('button', { name: /next.*form content/i }))
+    const save = screen.getByRole('button', { name: 'Create Widget' })
+    fireEvent.click(save)
+    fireEvent.click(save)
+    expect(m.create).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: /back/i })).toBeDisabled()
+    await act(async () => { finish({ data: { widget: { id: 'fixture' } } }) })
+    await waitFor(() => expect(screen.getByRole('button', { name: /new form/i })).toBeInTheDocument())
+  })
+})

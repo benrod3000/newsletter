@@ -460,6 +460,7 @@ function WorkspaceWidgets({ workspaceId }) {
             variant="primary"
             size="md"
             onClick={openNew}
+            disabled={Boolean(loadError)}
           >
             + New Form
           </Btn>
@@ -510,10 +511,11 @@ function WorkspaceWidgets({ workspaceId }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                <label htmlFor="widget-target-list" className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
                   Target List
                 </label>
                 <select
+                  id="widget-target-list"
                   value={form.list_id}
                   onChange={e => updateField('list_id', e.target.value)}
                   className={`w-full px-4 py-2.5 bg-white border-3 text-sm focus:outline-none ${errors.list_id ? 'border-brutal-red' : 'border-brutal-fg'}`}
