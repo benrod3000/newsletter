@@ -23,7 +23,6 @@ export default function CampaignsPage() {
   const [lists, setLists] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [showAddForm, setShowAddForm] = useState(false)
   const [busyId, setBusyId] = useState(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
   const [viewMode, setViewMode] = useState('calendar')
@@ -148,7 +147,6 @@ export default function CampaignsPage() {
     setEditContent('')
     setEditSubject('')
     setEditAudience('confirmed')
-    setShowAddForm(false)
   }
 
   /**
@@ -524,7 +522,7 @@ export default function CampaignsPage() {
             </button>
           </div>
 
-          <div className="p-4 sm:p-6 space-y-6">
+          <fieldset disabled={autosaving || !!sendFlowCampaign} className="p-4 sm:p-6 space-y-6 min-w-0">
             {/* Subject + Audience row */}
             <div className="grid sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
@@ -579,6 +577,7 @@ export default function CampaignsPage() {
                   onChange={setEditContent}
                   onSave={saveDraft}
                   saving={autosaving}
+                  readOnly={autosaving || !!sendFlowCampaign}
                 />
               </Suspense>
             </div>
@@ -637,7 +636,7 @@ export default function CampaignsPage() {
                 </Btn>
               </div>
             </div>
-          </div>
+          </fieldset>
         </div>
       )}
 
