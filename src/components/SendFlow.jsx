@@ -3,7 +3,7 @@ import { campaignsAPI } from '../lib/api'
 import { useToast } from './Toast'
 import Btn from './ui/Button'
 import { Eye, Send, Users, CheckCircle, AlertTriangle, Loader2 } from 'lucide-react'
-import { canAdvance, contentFingerprint, describeFilters } from '../lib/send-flow-rules'
+import { canAdvance, contentFingerprint, describeFilters, validRecipientCount, isFutureSchedule } from '../lib/send-flow-rules'
 
 /**
  * The four steps between finishing a draft and mailing an audience.
@@ -149,8 +149,8 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
   }
 
   async function handleSend() {
-    if (sendLock.current || !testValid || !Number.isSafeInteger(recipientCount) || recipientCount <= 0 || estimateError || estimateLoading) return
-    if (when === 'later' && (!scheduleValid || new Date(sendAt).getTime() <= Date.now())) return
+    if (sendLock.current || !testValid || !validRecipientCount(recipientCount) || estimateError || estimateLoading) return
+    if (when === 'later' && (!scheduleValid || !isFutureSchedule(sendAt, Date.now()))) return
     sendLock.current = true
     setSending(true)
     try {
@@ -424,7 +424,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
               variant="primary"
               size="md"
               onClick={handleSend}
-              disabled={sending || !testValid || !recipientCount || !scheduleValid}
+              disabled={sending || !testValid || !validRecipientCount(recipientCount) || !scheduleValid || estimateLoading || !!estimateError}
             >
               {sending
                 ? when === 'later' ? 'Scheduling...' : 'Sending...'
