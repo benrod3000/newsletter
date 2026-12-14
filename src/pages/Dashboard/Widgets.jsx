@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { widgetsAPI, listsAPI } from '../../lib/api'
 import { EmptyState, LoadingState } from '../../components/ux'
@@ -140,7 +140,12 @@ const DOWNLOAD_FIELD_COPY = {
 }
 
 export default function WidgetsPage() {
-  const { workspaceId } = useAuthStore()
+  const { workspaceId, email } = useAuthStore()
+  return <WorkspaceWidgets key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} />
+}
+
+function WorkspaceWidgets({ workspaceId }) {
+  const writeLock = useRef(false)
   const toast = useToast()
   const [widgets, setWidgets] = useState([])
   const [lists, setLists] = useState([])
@@ -151,6 +156,7 @@ export default function WidgetsPage() {
   // blocked on "Select a list" with nothing on screen explaining why.
   const [loadError, setLoadError] = useState(null)
   const [listsError, setListsError] = useState(null)
+  const [listsLoading, setListsLoading] = useState(true)
   const [step, setStep] = useState(0) // 0=list, 1=details, 2=content
   const [editingId, setEditingId] = useState(null)
   const [removingId, setRemovingId] = useState(null)
@@ -164,7 +170,7 @@ export default function WidgetsPage() {
 
   useEffect(() => {
     if (workspaceId) {
-    document.title = 'Capture Forms | Veloce'
+      document.title = 'Capture Forms | Veloce'
       loadWidgets()
       loadLists()
     }
@@ -176,22 +182,26 @@ export default function WidgetsPage() {
     setLoadError(null)
     try {
       const { data } = await widgetsAPI.list(workspaceId)
-      setWidgets(data.widgets || [])
+      if (!Array.isArray(data?.widgets)) throw new Error('Incomplete capture forms response')
+      setWidgets(data.widgets)
     } catch (err) {
       console.error('Failed to load widgets:', err)
-      setLoadError(err?.response?.data?.error || 'Could not load capture forms. Is the API running?')
+      const apiError = err?.response?.data?.error
+      setLoadError(typeof apiError === 'string' ? apiError : apiError?.message || 'Could not load capture forms. Try again.')
     } finally { setLoading(false) }
   }
 
   async function loadLists() {
+    setListsLoading(true)
     setListsError(null)
     try {
       const { data } = await listsAPI.list(workspaceId)
-      setLists(data.lists || [])
+      if (!Array.isArray(data?.lists)) throw new Error('Incomplete lists response')
+      setLists(data.lists)
     } catch (err) {
       console.error('Failed to load lists:', err)
-      setListsError('Could not load your lists, so this picker is empty. Retry before saving.')
-    }
+      setListsError('Could not load your lists. Retry before saving.')
+    } finally { setListsLoading(false) }
   }
 
   function resetForm() {
@@ -255,7 +265,7 @@ export default function WidgetsPage() {
       // The column is shared but the meaning is not - a file URL left over from
       // Lead Magnet is not a coupon code, and showing it under the new label
       // would present stale input as if it had been entered for this type.
-      download_url: TYPES_WITH_DOWNLOAD.includes(value) ? prev.download_url : '',
+      download_url: prev.type === value ? prev.download_url : '',
       // Only a lead magnet gives away a library file. A coupon stores a discount
       // code in download_url and prints it on screen, so carrying an asset over
       // to one would offer the subscriber a URL where a code should be - and the
@@ -286,7 +296,8 @@ export default function WidgetsPage() {
     if (stepNum === 1) {
       if (!form.name.trim()) errs.name = 'Required'
       if (!form.slug.trim()) errs.slug = 'Required'
-      if (!form.list_id) errs.list_id = 'Select a list'
+      if (listsLoading || listsError) errs.list_id = 'Wait for your lists to load, or retry.'
+      else if (!form.list_id || !lists.some(list => list.id === form.list_id)) errs.list_id = 'Select a list'
       // Either source counts. A lead magnet can give away a library file
       // instead of a link, and requiring the URL regardless would make the
       // uploaded file impossible to use.
@@ -304,7 +315,8 @@ export default function WidgetsPage() {
 
   async function saveWidget(e) {
     e?.preventDefault()
-    if (!validateStep(1)) return
+    if (!workspaceId || writeLock.current || !validateStep(1)) return
+    writeLock.current = true
     setSaving(true)
     try {
       if (editingId) {
@@ -320,10 +332,12 @@ export default function WidgetsPage() {
     } catch (err) {
       const apiErr = err?.response?.data?.error
       toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Failed to save widget', 'error')
-    } finally { setSaving(false) }
+    } finally { writeLock.current = false; setSaving(false) }
   }
 
   async function removeWidget(id) {
+    if (!workspaceId || writeLock.current) return
+    writeLock.current = true
     setRemovingId(id)
     try {
       await widgetsAPI.remove(workspaceId, id)
@@ -332,7 +346,7 @@ export default function WidgetsPage() {
     } catch (err) {
       const apiErr = err?.response?.data?.error
       toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Failed to delete', 'error')
-    } finally { setRemovingId(null) }
+    } finally { writeLock.current = false; setRemovingId(null) }
   }
 
   // Keyed by widget id, not slug. Slug is unique per workspace
@@ -429,29 +443,33 @@ export default function WidgetsPage() {
 
   const listName = (id) => lists.find(l => l.id === id)?.name || 'Unknown'
 
+  if (!workspaceId) return <EmptyState title="Select a workspace" description="Choose a workspace to manage capture forms." />
   if (loading) return <LoadingState />
 
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-4xl font-heading uppercase tracking-tight leading-none">
-          <span className="text-brutal-green">Capture</span> Forms
-        </h2>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-5">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-brutal-muted mb-2">Audience</p>
+          <h2 className="text-4xl font-heading tracking-tight leading-none">Capture Forms</h2>
+          <p className="text-sm text-brutal-muted mt-2">Create, customize and embed signup forms for your audience.</p>
+        </div>
         {step === 0 && (
           <Btn
             variant="primary"
             size="md"
             onClick={openNew}
+            disabled={Boolean(loadError)}
           >
-            + New Widget
+            + New Form
           </Btn>
         )}
       </div>
 
       {/* ======== WIZARD: Step 1 // Widget Details ======== */}
       {step === 1 && (
-        <div className="border-3 border-brutal-fg bg-white">
+        <div className="border border-neutral-200 bg-white">
           {/* Wizard progress bar */}
           <div className="flex border-b-3 border-brutal-fg">
             <div className="flex-1 px-5 py-3 bg-brutal-yellow">
@@ -464,7 +482,7 @@ export default function WidgetsPage() {
             </div>
           </div>
 
-          <div className="p-8 space-y-6">
+          <div className="p-4 sm:p-7 space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
@@ -493,10 +511,11 @@ export default function WidgetsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                <label htmlFor="widget-target-list" className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
                   Target List
                 </label>
                 <select
+                  id="widget-target-list"
                   value={form.list_id}
                   onChange={e => updateField('list_id', e.target.value)}
                   className={`w-full px-4 py-2.5 bg-white border-3 text-sm focus:outline-none ${errors.list_id ? 'border-brutal-red' : 'border-brutal-fg'}`}
@@ -738,7 +757,7 @@ export default function WidgetsPage() {
               </div>
             </div>
 
-            <div className="flex gap-3 pt-2">
+            <div className="flex flex-wrap gap-3 pt-2">
               <button
                 onClick={nextStep}
                 className="px-6 py-2.5 border-3 border-brutal-fg bg-brutal-fg text-white font-bold text-sm uppercase tracking-wider hover:shadow-brutal transition"
@@ -759,7 +778,7 @@ export default function WidgetsPage() {
 
       {/* ======== WIZARD: Step 2 // Form Content + Preview ======== */}
       {step === 2 && (
-        <div className="border-3 border-brutal-fg bg-white">
+        <fieldset disabled={saving} className="border border-neutral-200 bg-white min-w-0">
           <div className="flex border-b-3 border-brutal-fg">
             <div className="flex-1 px-5 py-3 bg-brutal-surface">
               <span className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Step 1 ✓</span>
@@ -771,7 +790,7 @@ export default function WidgetsPage() {
             </div>
           </div>
 
-          <div className="p-8">
+          <div className="p-4 sm:p-7">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Left: Content fields */}
               <div className="space-y-4">
@@ -922,9 +941,9 @@ export default function WidgetsPage() {
                   <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Quick Themes</label>
                   <div className="flex flex-wrap gap-2">
                     {[
-                      { label: '🎨 Veloce', s: { primary_color: '#f5e642', bg_color: '#f5f5f0', text_color: '#0a0a0a', border_color: '#0a0a0a', button_text_color: '#0a0a0a' } },
-                      { label: '☀️ Clean', s: { primary_color: '#2563eb', bg_color: '#ffffff', text_color: '#1a1a1a', border_color: '#e5e7eb', button_text_color: '#ffffff' } },
-                      { label: '🌙 Midnight', s: { primary_color: '#6366f1', bg_color: '#1a1a1a', text_color: '#f5f5f5', border_color: '#333333', button_text_color: '#ffffff' } },
+                      { label: 'Veloce', s: { primary_color: '#f5e642', bg_color: '#f5f5f0', text_color: '#0a0a0a', border_color: '#0a0a0a', button_text_color: '#0a0a0a' } },
+                      { label: 'Clean', s: { primary_color: '#2563eb', bg_color: '#ffffff', text_color: '#1a1a1a', border_color: '#e5e7eb', button_text_color: '#ffffff' } },
+                      { label: 'Midnight', s: { primary_color: '#6366f1', bg_color: '#1a1a1a', text_color: '#f5f5f5', border_color: '#333333', button_text_color: '#ffffff' } },
                     ].map(t => (
                       <button key={t.label} type="button"
                         onClick={() => updateField('styles', t.s)}
@@ -935,7 +954,7 @@ export default function WidgetsPage() {
                   </div>
                 </div>
 
-                <div className="flex gap-3 pt-2">
+                <div className="flex flex-wrap gap-3 pt-2">
                   <button
                     onClick={saveWidget}
                     disabled={saving}
@@ -945,7 +964,7 @@ export default function WidgetsPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => { if (isDirty) setConfirmDiscard('back'); else setStep(1) }}
+                    onClick={() => setStep(1)}
                     className="px-4 py-2.5 border-3 border-brutal-fg bg-white text-brutal-fg font-bold text-sm uppercase tracking-wider hover:bg-brutal-yellow transition"
                   >
                     ← Back
@@ -1026,7 +1045,7 @@ export default function WidgetsPage() {
               </div>
             </div>
           </div>
-        </div>
+        </fieldset>
       )}
 
       {/* ======== WIDGET LIST ======== */}
@@ -1047,7 +1066,7 @@ export default function WidgetsPage() {
           ) : (
             <div className="space-y-4">
               {widgets.map(w => (
-                <div key={w.id} className="border-3 border-brutal-fg bg-white hover:shadow-brutal transition">
+                <div key={w.id} className="border border-neutral-200 bg-white transition">
                   <div className="p-6">
                     {/*
                       Stacks on mobile. The action row is four buttons at
@@ -1073,7 +1092,7 @@ export default function WidgetsPage() {
                         </p>
                         {w.collect_location !== false && (
                           <p className="text-[10px] font-bold text-brutal-green uppercase tracking-wider mt-1">
-                            📍 Location data collected for geo-targeting
+                            Location data collected for geo-targeting
                           </p>
                         )}
                       </div>
@@ -1143,9 +1162,9 @@ export default function WidgetsPage() {
                       <p className="text-[10px] font-bold text-brutal-muted uppercase">
                         Paste this anywhere on your site. The frame resizes itself to fit the form.
                       </p>
-                      <p className="text-[10px] font-bold text-brutal-green uppercase">
-                        📍 This widget collects location data so you can target campaigns by radius.
-                      </p>
+                      {w.collect_location !== false && <p className="text-[10px] font-bold text-brutal-green uppercase">
+                        Location collection is enabled for this form.
+                      </p>}
                     </div>
                   )}
                 </div>
@@ -1163,8 +1182,7 @@ export default function WidgetsPage() {
         confirmLabel="Discard"
         cancelLabel="Keep Editing"
         onConfirm={() => {
-          if (confirmDiscard === 'back') { setStep(1); resetForm() }
-          else { setStep(0); resetForm() }
+          resetForm()
           setConfirmDiscard(null)
         }}
         onCancel={() => setConfirmDiscard(null)}
