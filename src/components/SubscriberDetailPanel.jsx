@@ -11,6 +11,10 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
   const [tags, setTags] = useState([])
   const [timeline, setTimeline] = useState([])
   const [timelineLoading, setTimelineLoading] = useState(false)
+  const [timelineError, setTimelineError] = useState(false)
+  const [notesError, setNotesError] = useState(false)
+  const [savedName, setSavedName] = useState(null)
+  const [savingName, setSavingName] = useState(false)
   const [newNote, setNewNote] = useState('')
   const [newTag, setNewTag] = useState('')
   const [editingName, setEditingName] = useState(false)
@@ -27,14 +31,25 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!subscriber?.id || !workspaceId) return
+    let cancelled = false
+    setNotes([])
+    setTags([])
+    setTimeline([])
+    setTimelineError(false)
+    setNotesError(false)
+    setSavedName(null)
+    setEditingName(false)
+    setNewNote('')
+    setNewTag('')
     const token = getAuthToken()
     notesAPI.get(workspaceId, subscriber.id)
-      .then(({ data }) => { setNotes(data?.notes || []); setTags(data?.tags || []) })
-      .catch(() => {})
+      .then(({ data }) => { if (!cancelled) { setNotes(data?.notes || []); setTags(data?.tags || []) } })
+      .catch(() => { if (!cancelled) setNotesError(true) })
     setTimelineLoading(true)
     fetch(`${import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'}/api/clients/${workspaceId}/subscribers/${subscriber.id}/timeline`, {
       headers: { Authorization: `Bearer ${token}` }
-    }).then(r => r.json()).then(d => { setTimeline(d.timeline || []) }).catch(() => setTimeline([])).finally(() => setTimelineLoading(false))
+    }).then(r => { if (!r.ok) throw new Error('Timeline unavailable'); return r.json() }).then(d => { if (!cancelled) setTimeline(d.timeline || []) }).catch(() => { if (!cancelled) setTimelineError(true) }).finally(() => { if (!cancelled) setTimelineLoading(false) })
+    return () => { cancelled = true }
   }, [subscriber?.id, workspaceId])
   /* eslint-enable */
 
@@ -55,7 +70,7 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
       }
       if (e.key !== 'Tab' || !panelRef.current) return
       const focusable = panelRef.current.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
       )
       if (!focusable.length) return
       const first = focusable[0]
@@ -83,7 +98,7 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
 
   if (!subscriber) return null
 
-  const name = [subscriber.first_name, subscriber.last_name].filter(Boolean).join(' ')
+  const name = [savedName?.first ?? subscriber.first_name, savedName?.last ?? subscriber.last_name].filter(Boolean).join(' ')
   const location = [subscriber.city, subscriber.region, subscriber.country].filter(Boolean).join(', ')
 
   async function addNote() {
@@ -115,14 +130,22 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
   }
 
   async function saveName() {
-    const token = getAuthToken()
-    await fetch(`${import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'}/api/clients/${workspaceId}/subscribers/${subscriber.id}`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ first_name: editFirst, last_name: editLast })
-    })
-    subscriber.first_name = editFirst // eslint-disable-line
-    subscriber.last_name = editLast
-    setEditingName(false)
+    if (savingName) return
+    setSavingName(true)
+    try {
+      const token = getAuthToken()
+      const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'}/api/clients/${workspaceId}/subscribers/${subscriber.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ first_name: editFirst, last_name: editLast })
+      })
+      if (!response.ok) throw new Error('Name update failed')
+      setSavedName({ first: editFirst, last: editLast })
+      setEditingName(false)
+    } catch {
+      toast.addToast('Could not save contact name', 'error')
+    } finally {
+      setSavingName(false)
+    }
   }
 
   return (
@@ -134,30 +157,30 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
         aria-modal="true"
         aria-labelledby="subscriber-panel-title"
         tabIndex={-1}
-        className="relative w-full max-w-md bg-brutal-bg border-l-3 border-brutal-fg overflow-y-auto shadow-brutal animate-slide-in focus:outline-none"
+        className="relative w-full max-w-md bg-white border-l border-neutral-200 overflow-y-auto shadow-lg animate-slide-in focus-visible:outline-2"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="border-b-3 border-brutal-fg bg-brutal-yellow p-6">
+        <div className="border-b border-neutral-200 bg-white p-6">
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <p className="text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1">Subscriber</p>
-              <h2 id="subscriber-panel-title" className="font-heading text-2xl uppercase tracking-wide leading-none break-all">{subscriber.email}</h2>
+              <h2 id="subscriber-panel-title" className="text-xl font-semibold tracking-tight break-all">{subscriber.email}</h2>
               {name && !editingName && (
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-bold mt-1">{name}</p>
-                  <button onClick={() => { setEditingName(true); setEditFirst(subscriber.first_name || ''); setEditLast(subscriber.last_name || '') }} className="text-[10px] font-bold text-brutal-muted hover:text-brutal-fg uppercase tracking-wider">Edit</button>
+                  <button onClick={() => { setEditingName(true); setEditFirst(savedName?.first ?? subscriber.first_name ?? ''); setEditLast(savedName?.last ?? subscriber.last_name ?? '') }} className="text-[10px] font-bold text-brutal-muted hover:text-brutal-fg uppercase tracking-wider">Edit</button>
                 </div>
               )}
               {editingName && (
                 <div className="mt-2 space-y-2">
                   <div className="flex gap-2">
-                    <input value={editFirst} onChange={e => setEditFirst(e.target.value)} placeholder="First name" className="flex-1 px-3 py-1.5 bg-white border-2 border-brutal-fg text-xs focus:outline-none" />
-                    <input value={editLast} onChange={e => setEditLast(e.target.value)} placeholder="Last name" className="flex-1 px-3 py-1.5 bg-white border-2 border-brutal-fg text-xs focus:outline-none" />
+                    <input value={editFirst} onChange={e => setEditFirst(e.target.value)} aria-label="First name" placeholder="First name" className="flex-1 px-3 py-1.5 bg-white border border-neutral-200 text-xs focus-visible:outline-2" />
+                    <input value={editLast} onChange={e => setEditLast(e.target.value)} aria-label="Last name" placeholder="Last name" className="flex-1 px-3 py-1.5 bg-white border border-neutral-200 text-xs focus-visible:outline-2" />
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={saveName} className="px-3 py-1 border-2 border-brutal-fg bg-brutal-yellow text-brutal-fg text-[10px] font-bold uppercase tracking-wider">Save</button>
-                    <button onClick={() => setEditingName(false)} className="px-3 py-1 border-2 border-brutal-fg bg-white text-brutal-fg text-[10px] font-bold uppercase tracking-wider">Cancel</button>
+                    <button onClick={saveName} disabled={savingName} className="px-3 py-1 border border-neutral-200 bg-brutal-yellow text-brutal-fg text-[10px] font-bold uppercase tracking-wider">Save</button>
+                    <button onClick={() => setEditingName(false)} disabled={savingName} className="px-3 py-1 border border-neutral-200 bg-white text-brutal-fg text-[10px] font-bold uppercase tracking-wider">Cancel</button>
                   </div>
                 </div>
               )}
@@ -165,7 +188,7 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
                 <button onClick={() => { setEditingName(true); setEditFirst(''); setEditLast('') }} className="text-xs font-bold text-brutal-muted hover:text-brutal-fg mt-1 uppercase tracking-wider">+ Add name</button>
               )}
             </div>
-            <button onClick={onClose} aria-label="Close subscriber details" className="px-2 py-1 border-3 border-brutal-fg bg-white text-brutal-fg font-bold text-lg leading-none hover:opacity-80">×</button>
+            <button onClick={onClose} aria-label="Close subscriber details" className="px-2 py-1 border border-neutral-200 bg-white text-brutal-fg font-bold text-lg leading-none hover:opacity-80">×</button>
           </div>
           <span className={`inline-block mt-3 text-xs font-bold px-2 py-1 border border-brutal-fg ${
             subscriber.suppressed ? 'bg-brutal-bg text-brutal-fg' : subscriber.confirmed ? 'bg-brutal-green text-white' : 'bg-brutal-yellow text-brutal-fg'
@@ -175,10 +198,10 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
           {subscriber.health_score && (
             <span className={`inline-block ml-2 mt-3 text-xs font-bold px-2 py-1 border border-brutal-fg ${
               subscriber.health_score === 'active' ? 'bg-brutal-green/10 text-brutal-green' :
-              subscriber.health_score === 'at_risk' ? 'bg-brutal-yellow/10 text-brutal-yellow-800' :
+              subscriber.health_score === 'at_risk' ? 'bg-brutal-yellow/10 text-brutal-yellow-text' :
               'bg-brutal-red/10 text-brutal-red'
             }`}>
-              {subscriber.health_score === 'active' ? '🟢' : subscriber.health_score === 'at_risk' ? '🟡' : '🔴'} {subscriber.health_score}
+              {subscriber.health_score}
             </span>
           )}
         </div>
@@ -187,7 +210,7 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
         <div className="p-6 space-y-6">
           <Section title="Profile">
             {(subscriber.phone || subscriber.phone_number) && <Row label="Phone" value={subscriber.phone || subscriber.phone_number} />}
-            {subscriber.sms_consent && <Row label="SMS Consent" value="✅ Yes" />}
+            {subscriber.sms_consent && <Row label="SMS Consent" value="Yes" />}
             {subscriber.date_of_birth && <Row label="Date of Birth" value={subscriber.date_of_birth} />}
             {location && <Row label="Location" value={location} />}
             {subscriber.postal_code && <Row label="ZIP / Postal" value={subscriber.postal_code} />}
@@ -200,7 +223,7 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
                   rel="noopener"
                   className="text-xs font-bold text-brutal-green hover:underline flex items-center gap-1"
                 >
-                  📍 View on map →
+                  View on map
                 </a>
               </div>
             )}
@@ -212,6 +235,8 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
           <Section title="Journey">
             {timelineLoading ? (
               <p className="text-xs text-brutal-muted">Loading timeline...</p>
+            ) : timelineError ? (
+              <p className="text-xs text-brutal-red">Timeline unavailable. Reopen to retry.</p>
             ) : timeline.length === 0 ? (
               <p className="text-xs text-brutal-muted">No activity recorded yet.</p>
             ) : (
@@ -219,7 +244,7 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
                 <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-brutal-fg/10" />
                 {timeline.map((event, i) => (
                   <div key={i} className="flex gap-3 py-1.5 relative">
-                    <span className="shrink-0 text-xs z-10">{event.icon}</span>
+                    <span className="shrink-0 text-xs z-10"><span className="inline-block w-2 h-2 bg-brutal-green" aria-hidden="true" /></span>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold">{event.label}</p>
                       {event.detail && <p className="text-[10px] text-brutal-muted mt-0.5">{event.detail}</p>}
@@ -247,13 +272,14 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
 
           {/* Tags */}
           <Section title="Tags">
+            {notesError && <p className="text-xs text-brutal-red">Tags and notes could not be loaded.</p>}
             <div className="flex flex-wrap gap-1.5">
               {tags.map(t => (
-                <span key={t} className="px-2 py-0.5 border-2 border-brutal-fg bg-brutal-yellow text-[10px] font-bold uppercase">{t}</span>
+                <span key={t} className="px-2 py-0.5 border border-neutral-200 bg-brutal-yellow text-[10px] font-bold uppercase">{t}</span>
               ))}
               <input value={newTag} onChange={e => setNewTag(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && addTag()}
-                placeholder="+ tag" className="w-24 px-2 py-0.5 border-2 border-brutal-fg text-[10px] focus:outline-none" />
+                aria-label="New tag" placeholder="+ tag" className="w-24 px-2 py-0.5 border border-neutral-200 text-[10px] focus-visible:outline-2" />
             </div>
           </Section>
 
@@ -262,11 +288,11 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
             <div className="flex gap-2 mb-2">
               <input value={newNote} onChange={e => setNewNote(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && addNote()}
-                placeholder="Add a note..." className="flex-1 px-3 py-1.5 border-2 border-brutal-fg text-xs focus:outline-none" />
-              <button onClick={addNote} className="px-3 py-1.5 border-2 border-brutal-fg bg-brutal-yellow text-xs font-bold uppercase hover:shadow-brutal transition">Add</button>
+                aria-label="New note" placeholder="Add a note..." className="flex-1 px-3 py-1.5 border border-neutral-200 text-xs focus-visible:outline-2" />
+              <button onClick={addNote} className="px-3 py-1.5 border border-neutral-200 bg-brutal-yellow text-xs font-bold uppercase hover:shadow-lg transition">Add</button>
             </div>
             {notes.map(n => (
-              <div key={n.id} className="border-l-3 border-brutal-fg pl-3 py-1 mb-1">
+              <div key={n.id} className="border-l border-neutral-200 pl-3 py-1 mb-1">
                 <p className="text-xs">{n.note}</p>
                 <p className="text-[9px] text-brutal-muted mt-0.5">{new Date(n.created_at).toLocaleDateString()}</p>
               </div>
@@ -275,18 +301,18 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
         </div>
 
         {/* Actions */}
-        <div className="border-t-3 border-brutal-fg p-6 space-y-3 bg-white">
+        <div className="border-t border-neutral-200 p-6 space-y-3 bg-white">
           <button
             onClick={() => onRemove(subscriber.id)}
             disabled={subscriber.suppressed}
             title={subscriber.suppressed ? 'Protected to preserve opt-out history' : undefined}
-            className="w-full px-4 py-3 border-3 border-brutal-fg bg-brutal-red text-white font-bold text-xs uppercase tracking-wider hover:opacity-80 disabled:opacity-50"
+            className="w-full px-4 py-3 border border-neutral-200 bg-brutal-red text-white font-bold text-xs uppercase tracking-wider hover:opacity-80 disabled:opacity-50"
           >
             {subscriber.suppressed ? 'Protected contact' : 'Remove Subscriber'}
           </button>
           <button
             onClick={onClose}
-            className="w-full px-4 py-3 border-3 border-brutal-fg bg-white text-brutal-fg font-bold text-xs uppercase tracking-wider hover:opacity-80"
+            className="w-full px-4 py-3 border border-neutral-200 bg-white text-brutal-fg font-bold text-xs uppercase tracking-wider hover:opacity-80"
           >
             Close
           </button>
