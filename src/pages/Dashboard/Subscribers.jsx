@@ -49,6 +49,8 @@ export default function SubscribersPage() {
   const [importConsent, setImportConsent] = useState(false)
   const [importConfirmed, setImportConfirmed] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [readingCsv, setReadingCsv] = useState(false)
+  const csvReadVersion = useRef(0)
   const [importResult, setImportResult] = useState(null)
   const [importProgress, setImportProgress] = useState(null)
   const [dragActive, setDragActive] = useState(false)
@@ -582,6 +584,7 @@ export default function SubscribersPage() {
   const IMPORT_CHUNK_ROWS = 5000
 
   async function importSubscribers() {
+    if (importing || readingCsv) return
     if (!importCsvText.trim()) { toast.addToast('Paste CSV data first', 'warning'); return }
 
     let chunks, rowCount
@@ -616,6 +619,8 @@ export default function SubscribersPage() {
       }
       setImportResult(totals)
       setImportCsvText('')
+      setImportConsent(false)
+      setImportConfirmed(false)
       toast.addToast(`Added ${totals.processed.toLocaleString()} new contact(s); ${totals.existing.toLocaleString()} existing unchanged`, 'success')
     } catch (err) {
       const failure = err?.response?.data
@@ -638,13 +643,34 @@ export default function SubscribersPage() {
     }
   }
 
+  function replaceCsvText(value) {
+    csvReadVersion.current += 1
+    setReadingCsv(false)
+    setImportCsvText(value)
+    setImportConsent(false)
+    setImportConfirmed(false)
+    setImportResult(null)
+  }
+
   function handleFileDrop(e) {
     e.preventDefault()
+    if (importing) return
     const file = e.dataTransfer?.files?.[0] || e.target?.files?.[0]
     if (!file) return
+    replaceCsvText('')
+    const version = csvReadVersion.current
+    setReadingCsv(true)
     const reader = new FileReader()
-    reader.onload = (ev) => setImportCsvText(ev.target.result)
+    reader.onload = (ev) => {
+      if (version === csvReadVersion.current) replaceCsvText(String(ev.target.result ?? ''))
+    }
+    reader.onerror = () => {
+      if (version !== csvReadVersion.current) return
+      setReadingCsv(false)
+      toast.addToast('Could not read CSV file', 'error')
+    }
     reader.readAsText(file)
+    if (e.target?.type === 'file') e.target.value = ''
   }
 
   return (
@@ -777,6 +803,7 @@ export default function SubscribersPage() {
           >
             <input
               type="file"
+              disabled={importing}
               accept=".csv"
               onChange={handleFileDrop}
               className="hidden"
@@ -784,13 +811,14 @@ export default function SubscribersPage() {
             />
             <label htmlFor="csv-file-input" className="cursor-pointer">
               <p className="text-sm font-bold uppercase tracking-wider text-brutal-muted">
-                {importCsvText ? 'File loaded ✓' : 'Drop CSV file here or click to browse'}
+                {readingCsv ? 'Reading file...' : importCsvText ? 'CSV ready' : 'Drop CSV file here or click to browse'}
               </p>
             </label>
           </div>
           <textarea
             value={importCsvText}
-            onChange={(e) => setImportCsvText(e.target.value)}
+            disabled={importing}
+            onChange={(e) => replaceCsvText(e.target.value)}
             rows={6}
             placeholder="Or paste CSV here...&#10;email,first_name,last_name&#10;jane@example.com,Jane,Doe"
             className="w-full px-4 py-3 bg-brutal-bg border border-neutral-200 text-sm font-mono focus-visible:outline-2 resize-y placeholder:text-brutal-muted"
@@ -798,6 +826,7 @@ export default function SubscribersPage() {
           <div className="flex items-center gap-2">
             <input
               type="checkbox"
+              disabled={importing || readingCsv}
               checked={importConfirmed}
               onChange={(e) => setImportConfirmed(e.target.checked)}
               id="import-confirmed"
@@ -817,6 +846,7 @@ export default function SubscribersPage() {
           <div className="flex items-start gap-2">
             <input
               type="checkbox"
+              disabled={importing || readingCsv}
               checked={importConsent}
               onChange={(e) => setImportConsent(e.target.checked)}
               id="import-consent"
@@ -860,7 +890,7 @@ export default function SubscribersPage() {
             variant="primary"
             size="md"
             onClick={importSubscribers}
-            disabled={importing || !importCsvText.trim()}
+            disabled={importing || readingCsv || !importCsvText.trim()}
             loading={importing}
           >
             {importing
