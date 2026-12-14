@@ -56,6 +56,8 @@ export default function MediaPage() {
 function WorkspaceMedia({ workspaceId, role }) {
   const canEdit = role === 'owner' || role === 'editor'
   const writeLock = useRef(false)
+  const mounted = useRef(false)
+  const xhrRef = useRef(null)
   const toast = useToast()
 
   const [assets, setAssets] = useState([])
@@ -72,7 +74,11 @@ function WorkspaceMedia({ workspaceId, role }) {
   const [kindFilter, setKindFilter] = useState(null)
   const inputRef = useRef(null)
 
-  useEffect(() => { document.title = 'Media | Veloce' }, [])
+  useEffect(() => {
+    document.title = 'Media | Veloce'
+    mounted.current = true
+    return () => { mounted.current = false; xhrRef.current?.abort() }
+  }, [])
 
   const load = useCallback(async () => {
     if (!workspaceId) { setLoading(false); return }
@@ -118,10 +124,13 @@ function WorkspaceMedia({ workspaceId, role }) {
         bytes: file.size,
       })
       const auth = authData?.data ?? authData
+      if (!mounted.current) return
       if (!auth?.signed_url || !auth?.storage_path) throw new Error('Upload authorization was incomplete.')
 
       await new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest()
+        xhrRef.current = xhr
+        xhr.timeout = 120000
         xhr.open('PUT', auth.signed_url, true)
         xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream')
         xhr.upload.onprogress = e => {
@@ -131,23 +140,31 @@ function WorkspaceMedia({ workspaceId, role }) {
           ? resolve()
           : reject(new Error(xhr.status === 400 ? 'Storage rejected that file type.' : `Upload failed (${xhr.status}).`)))
         xhr.onerror = () => reject(new Error('Could not reach file storage.'))
+        xhr.onabort = () => reject(new Error('Upload canceled.'))
+        xhr.ontimeout = () => reject(new Error('Upload timed out.'))
         xhr.send(file)
       })
 
+      const sha256 = await hashFile(file)
+      if (!mounted.current) return
       const { data: createData } = await assetsAPI.create(workspaceId, {
         storage_path: auth.storage_path,
         filename: file.name,
-        sha256: await hashFile(file),
+        sha256,
       })
       const created = (createData?.data ?? createData)?.asset
       if (!created?.id) throw new Error('The file was uploaded but registration could not be confirmed. Refresh before retrying.')
-      toast.addToast(`Uploaded ${created.filename}`, 'success')
-      await load()
+      if (mounted.current) {
+        toast.addToast(`Uploaded ${created.filename}`, 'success')
+        await load()
+      }
     } catch (err) {
+      if (!mounted.current) return
       const msg = settingsError(err, 'Upload failed.')
       setError(msg)
       toast.addToast(msg, 'error')
     } finally {
+      xhrRef.current = null
       writeLock.current = false
       setUploading(false)
       setProgress(0)
@@ -162,12 +179,14 @@ function WorkspaceMedia({ workspaceId, role }) {
     setDeletingId(asset.id)
     try {
       await assetsAPI.remove(workspaceId, asset.id)
-      toast.addToast(`Deleted ${asset.filename}`, 'success')
-      await load()
+      if (mounted.current) {
+        toast.addToast(`Deleted ${asset.filename}`, 'success')
+        await load()
+      }
     } catch (err) {
       // A 409 means a giveaway still hands this out, which is the guard doing
       // its job rather than a failure - so the reason is shown, not flattened.
-      toast.addToast(settingsError(err, 'Could not delete that file.'), 'error')
+      if (mounted.current) toast.addToast(settingsError(err, 'Could not delete that file.'), 'error')
     } finally {
       writeLock.current = false
       setDeletingId(null)
