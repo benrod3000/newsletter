@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, lazy, Suspense } from 'react'
+import { useEffect, useState, useRef, useCallback, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuthStore } from '../../stores/authStore'
 import { campaignsAPI, listsAPI, getAuthToken } from '../../lib/api'
@@ -260,10 +260,10 @@ export default function CampaignsPage() {
   }
 
   // Explicit saves serialize writes and persist the complete draft before review.
-  async function saveDraft() {
+  const saveDraft = useCallback(async ({ automatic = false } = {}) => {
     if (!editingId || !workspaceId || saveLock.current) return null
     if (!editSubject.trim()) {
-      toast.addToast('Please enter a subject line', 'warning')
+      if (!automatic) toast.addToast('Please enter a subject line', 'warning')
       return null
     }
     saveLock.current = true
@@ -280,18 +280,28 @@ export default function CampaignsPage() {
       }
       await campaignsAPI.update(workspaceId, id, fields)
       setEditCampaign(prev => ({ ...prev, ...fields, id }))
-      toast.addToast('Draft saved', 'success')
-      await loadCampaigns()
+      if (!automatic) toast.addToast('Draft saved', 'success')
+      if (!automatic) await loadCampaigns()
       return id
     } catch {
       setAutosaveFailed(true)
-      toast.addToast('Failed to save draft. Your changes remain in the editor.', 'error')
+      if (!automatic) toast.addToast('Failed to save draft. Your changes remain in the editor.', 'error')
       return null
     } finally {
       saveLock.current = false
       setAutosaving(false)
     }
-  }
+  // loadCampaigns is only used for explicit saves; workspaceId scopes that request.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingId, workspaceId, editContent, editSubject, editAudience, toast])
+
+  // Existing drafts only: never create a campaign merely because someone typed.
+  // A failed background save waits for explicit retry instead of looping.
+  useEffect(() => {
+    if (!editingId || editingId === 'new' || !dirty || autosaving || autosaveFailed || sendFlowCampaign || !editSubject.trim()) return
+    const timer = setTimeout(() => { saveDraft({ automatic: true }) }, 2000)
+    return () => clearTimeout(timer)
+  }, [editingId, dirty, autosaving, autosaveFailed, sendFlowCampaign, editSubject, saveDraft])
 
   return (
     <div className="space-y-8">
@@ -575,7 +585,7 @@ export default function CampaignsPage() {
                 <EmailEditor
                   content={editContent}
                   onChange={setEditContent}
-                  onSave={saveDraft}
+                  onSave={() => saveDraft()}
                   saving={autosaving}
                   readOnly={autosaving || !!sendFlowCampaign}
                 />
