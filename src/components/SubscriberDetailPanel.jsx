@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { notesAPI, getAuthToken } from '../lib/api'
 import { useToast } from './Toast'
 
-export default function SubscriberDetailPanel({ subscriber, onClose, onRemove }) {
+export default function SubscriberDetailPanel({ subscriber, onClose, onRemove, onNameSaved }) {
   const toast = useToast()
   const panelRef = useRef(null)
   const restoreFocusTo = useRef(null)
@@ -140,6 +140,7 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove })
       })
       if (!response.ok) throw new Error('Name update failed')
       setSavedName({ first: editFirst, last: editLast })
+      onNameSaved?.(subscriber.id, { first_name: editFirst, last_name: editLast })
       setEditingName(false)
     } catch {
       toast.addToast('Could not save contact name', 'error')
