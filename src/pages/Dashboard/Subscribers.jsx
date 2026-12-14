@@ -133,7 +133,7 @@ export default function SubscribersPage() {
     fetch(`${import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'}/api/clients/${workspaceId}/subscriber-lists`, {
       headers: { Authorization: `Bearer ${token}` }
     }).then(r => r.json()).then(d => setSubscriberLists(d.lists || d || []))
-      // Swallowed, this left "Move to List" showing only "+ New list from
+      // Swallowed, this left "Add to List" showing only "+ New list from
       // selection", which reads as "this workspace has no lists".
       .catch((err) => console.error('Failed to load subscriber lists:', err))
     // Through the API client so an expired session redirects to sign in rather
@@ -413,7 +413,7 @@ export default function SubscribersPage() {
         added += body?.added ?? 0
         setSubscriberLists((prev) => [...prev, list])
         toast.addToast(
-          `Created "${name}" with ${added} of ${ids.length} contacts before failing. Add the rest with Move to List.`,
+          `Created "${name}" with ${added} of ${ids.length} contacts before failing. Add the rest with Add to List.`,
           'error'
         )
         return
@@ -650,7 +650,7 @@ export default function SubscribersPage() {
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="text-4xl font-heading uppercase tracking-tight leading-none"><span className="text-brutal-green">Contacts</span></h2>
+        <h2 className="text-3xl font-semibold tracking-tight leading-tight"><span className="text-brutal-green">Contacts</span></h2>
         <div className="flex gap-3">
           {/*
             Export sits beside Import, where someone looking for it would look.
@@ -700,13 +700,13 @@ export default function SubscribersPage() {
 
       {/* CSV Import */}
       {showImport && (
-        <div className="border-3 border-brutal-fg bg-white p-8 space-y-6">
-          <h4 className="font-heading text-xl uppercase tracking-wide">Import Contacts (CSV)</h4>
+        <div className="border border-neutral-200 bg-white p-4 sm:p-6 space-y-6">
+          <h4 className="text-xl font-semibold tracking-tight">Import Contacts (CSV)</h4>
 
           {/* Visual CSV template */}
-          <div className="border-2 border-brutal-fg/20 bg-brutal-bg overflow-hidden">
+          <div className="border border-neutral-200/20 bg-brutal-bg overflow-hidden">
             <div className="flex items-center justify-between px-4 py-2 border-b-2 border-brutal-fg/20 bg-brutal-surface">
-              <p className="text-[9px] font-bold uppercase tracking-wider">📄 template.csv</p>
+              <p className="text-xs font-medium">template.csv</p>
               <button
                 onClick={() => {
                   // latitude/longitude are optional but are what make radius
@@ -719,7 +719,7 @@ export default function SubscribersPage() {
                   a.href = url; a.download = 'subscribers-template.csv'; a.click()
                   URL.revokeObjectURL(url)
                 }}
-                className="text-[9px] font-bold uppercase tracking-wider px-2 py-1 border border-brutal-fg bg-white hover:bg-brutal-yellow/20 transition"
+                className="text-xs font-medium px-2 py-1 border border-brutal-fg bg-white hover:bg-brutal-yellow/20 transition"
               >
                 ⬇ Download Template
               </button>
@@ -793,7 +793,7 @@ export default function SubscribersPage() {
             onChange={(e) => setImportCsvText(e.target.value)}
             rows={6}
             placeholder="Or paste CSV here...&#10;email,first_name,last_name&#10;jane@example.com,Jane,Doe"
-            className="w-full px-4 py-3 bg-brutal-bg border-3 border-brutal-fg text-sm font-mono focus:outline-none resize-y placeholder:text-brutal-muted"
+            className="w-full px-4 py-3 bg-brutal-bg border border-neutral-200 text-sm font-mono focus-visible:outline-2 resize-y placeholder:text-brutal-muted"
           />
           <div className="flex items-center gap-2">
             <input
@@ -831,11 +831,11 @@ export default function SubscribersPage() {
           </div>
           {importProgress && importProgress.total > 1 && (
             <div className="border border-brutal-fg p-3 bg-brutal-bg text-sm space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider">
+              <div className="flex items-center justify-between text-xs font-medium">
                 <span>Uploading {importProgress.rows.toLocaleString()} rows</span>
                 <span className="text-brutal-muted">Part {importProgress.done} of {importProgress.total}</span>
               </div>
-              <div className="h-2 border-2 border-brutal-fg bg-white" role="progressbar"
+              <div className="h-2 border border-neutral-200 bg-white" role="progressbar"
                 aria-valuenow={importProgress.done} aria-valuemin={0} aria-valuemax={importProgress.total}>
                 <div className="h-full bg-brutal-green transition-all"
                   style={{ width: `${Math.round((importProgress.done / importProgress.total) * 100)}%` }} />
@@ -874,12 +874,12 @@ export default function SubscribersPage() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex border-3 border-brutal-fg overflow-x-auto">
+        <div className="flex max-w-full border border-neutral-200 overflow-x-auto">
           {STATUS_FILTERS.map((f) => (
             <button
               key={f.value}
               onClick={() => setStatusFilter(f.value)}
-              className={`shrink-0 px-4 py-2 text-xs font-bold uppercase tracking-wider border-r border-brutal-fg last:border-r-0 transition ${
+              className={`shrink-0 px-4 py-2 text-xs font-medium border-r border-brutal-fg last:border-r-0 transition ${
                 statusFilter === f.value
                   ? 'bg-brutal-yellow text-brutal-fg'
                   : 'bg-white text-brutal-muted hover:text-brutal-fg'
@@ -897,19 +897,19 @@ export default function SubscribersPage() {
         */}
         <div className="flex items-end gap-2">
           <label className="flex flex-col gap-1">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">Joined after</span>
+            <span className="text-xs font-medium text-brutal-muted">Joined after</span>
             <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
-              className="px-3 py-2 bg-white border-3 border-brutal-fg text-xs font-bold focus:outline-none" />
+              className="px-3 py-2 bg-white border border-neutral-200 text-xs font-bold focus-visible:outline-2" />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">Joined before</span>
+            <span className="text-xs font-medium text-brutal-muted">Joined before</span>
             <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
-              className="px-3 py-2 bg-white border-3 border-brutal-fg text-xs font-bold focus:outline-none" />
+              className="px-3 py-2 bg-white border border-neutral-200 text-xs font-bold focus-visible:outline-2" />
           </label>
           {(dateFrom || dateTo) && (
             <button
               onClick={() => { setDateFrom(''); setDateTo('') }}
-              className="px-2 py-2 border-3 border-brutal-fg bg-white text-[9px] font-bold uppercase tracking-wider text-brutal-red hover:bg-brutal-red/10 transition"
+              className="px-2 py-2 border border-neutral-200 bg-white text-xs font-medium text-brutal-red hover:bg-brutal-red/10 transition"
             >
               Clear
             </button>
@@ -920,7 +920,7 @@ export default function SubscribersPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by email or name..."
-          className="flex-1 max-w-sm px-4 py-2.5 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+          className="flex-1 max-w-sm px-4 py-2.5 bg-white border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
         />
         {!loading && !error && (
           <span className="text-xs font-bold text-brutal-muted uppercase tracking-wider ml-auto">
@@ -972,21 +972,21 @@ export default function SubscribersPage() {
         offer to make a list of every contact in the workspace by default.
       */}
       {filterActive && !loading && total > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-3 border-brutal-fg bg-brutal-yellow/20 px-4 py-3">
-          <span className="text-xs font-bold uppercase tracking-wider">
+        <div className="flex flex-wrap items-center gap-2 border border-neutral-200 bg-brutal-yellow/20 px-4 py-3">
+          <span className="text-xs font-medium">
             {total.toLocaleString()} contact{total === 1 ? '' : 's'} match this filter
           </span>
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             <button
               onClick={() => setFilterListPromptOpen(true)}
               disabled={bulkMoving}
-              className="px-3 py-1.5 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-[10px] uppercase tracking-wider hover:shadow-brutal transition disabled:opacity-50"
+              className="px-3 py-1.5 border border-neutral-200 bg-brutal-green text-white font-bold text-[10px] uppercase tracking-wider hover:border-neutral-400 transition disabled:opacity-50"
             >
               {bulkMoving ? 'Working...' : 'Create list from these'}
             </button>
             <button
               onClick={() => exportCsv()}
-              className="px-3 py-1.5 border-3 border-brutal-fg bg-white font-bold text-[10px] uppercase tracking-wider hover:shadow-brutal transition"
+              className="px-3 py-1.5 border border-neutral-200 bg-white font-bold text-[10px] uppercase tracking-wider hover:border-neutral-400 transition"
             >
               Export these {total.toLocaleString()}
             </button>
@@ -1003,12 +1003,12 @@ export default function SubscribersPage() {
             onChange={e => setSegmentName(e.target.value)}
             placeholder="Name this filter..."
             maxLength={60}
-            className="flex-1 max-w-xs px-3 py-1.5 bg-white border-3 border-brutal-fg text-xs focus:outline-none focus:bg-brutal-yellow/10"
+            className="flex-1 max-w-xs px-3 py-1.5 bg-white border border-neutral-200 text-xs focus-visible:outline-2 focus:bg-brutal-yellow/10"
           />
           <button
             onClick={saveSegment}
             disabled={!segmentName.trim() || savingSegment}
-            className="px-3 py-1.5 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-[10px] uppercase tracking-wider hover:shadow-brutal disabled:opacity-40 transition"
+            className="px-3 py-1.5 border border-neutral-200 bg-brutal-green text-white font-bold text-[10px] uppercase tracking-wider hover:border-neutral-400 disabled:opacity-40 transition"
           >
             {savingSegment ? 'Saving...' : '💾 Save Filter'}
           </button>
@@ -1028,12 +1028,12 @@ export default function SubscribersPage() {
       {segmentsLoading ? (
         <div className="flex gap-2">
           {[1, 2, 3].map(i => (
-            <div key={i} className="w-20 h-6 border-2 border-brutal-fg/10 bg-brutal-surface/50 animate-pulse" />
+            <div key={i} className="w-20 h-6 border border-neutral-200/10 bg-brutal-surface/50 animate-pulse" />
           ))}
         </div>
       ) : segments.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">
+          <p className="text-xs font-medium text-brutal-muted">
             Saved filters {'·'} click to apply
           </p>
           <div className="flex flex-wrap gap-2 items-center">
@@ -1042,7 +1042,7 @@ export default function SubscribersPage() {
               return (
                 <span
                   key={s.id}
-                  className={`inline-flex items-center border-2 border-brutal-fg text-[9px] font-bold uppercase tracking-wider transition ${
+                  className={`inline-flex items-center border border-neutral-200 text-xs font-medium transition ${
                     active ? 'bg-brutal-yellow' : 'bg-white hover:bg-brutal-yellow/20'
                   }`}
                 >
@@ -1067,7 +1067,7 @@ export default function SubscribersPage() {
             {activeSegmentId && (
               <button
                 onClick={clearSegment}
-                className="px-2.5 py-1 border-2 border-dashed border-brutal-fg/50 text-[9px] font-bold uppercase tracking-wider text-brutal-muted hover:border-brutal-fg hover:text-brutal-fg transition"
+                className="px-2.5 py-1 border-2 border-dashed border-brutal-fg/50 text-xs font-medium text-brutal-muted hover:border-brutal-fg hover:text-brutal-fg transition"
               >
                 Clear filter
               </button>
@@ -1078,7 +1078,7 @@ export default function SubscribersPage() {
 
       {/* Bulk action bar */}
       {selectedIds.size > 0 && (
-        <div className="sticky top-[57px] z-30 border-3 border-brutal-fg bg-brutal-yellow p-4 flex items-center gap-4 flex-wrap">
+        <div className="sticky top-[57px] z-30 border border-neutral-200 bg-neutral-100 p-4 flex items-center gap-4 flex-wrap">
           <span className="text-sm font-bold uppercase tracking-wider">
             {selectedIds.size} selected
           </span>
@@ -1094,12 +1094,12 @@ export default function SubscribersPage() {
             <button
               onClick={() => setShowListPicker(!showListPicker)}
               disabled={bulkMoving}
-              className="px-4 py-2 bg-white border-3 border-brutal-fg font-bold text-xs uppercase tracking-wider hover:shadow-brutal transition disabled:opacity-50"
+              className="px-4 py-2 bg-white border border-neutral-200 font-bold text-xs uppercase tracking-wider hover:border-neutral-400 transition disabled:opacity-50"
             >
-              {bulkMoving ? 'Moving...' : 'Move to List'}
+              {bulkMoving ? 'Adding...' : 'Add to List'}
             </button>
             {showListPicker && (
-              <div className="absolute top-full right-0 mt-1 border-3 border-brutal-fg bg-white shadow-brutal z-40 min-w-[180px]">
+              <div className="absolute top-full right-0 mt-1 border border-neutral-200 bg-white shadow-lg z-40 min-w-[180px]">
                 <div className="border-b-2 border-brutal-fg bg-brutal-yellow px-3 py-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider">Select List</span>
                 </div>
@@ -1155,20 +1155,20 @@ export default function SubscribersPage() {
           <button
             onClick={() => setTagPromptOpen(true)}
             disabled={bulkTagging}
-            className="px-4 py-2 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal transition disabled:opacity-50"
+            className="px-4 py-2 border border-neutral-200 bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:border-neutral-400 transition disabled:opacity-50"
           >
             {bulkTagging ? 'Tagging...' : 'Tag Selected'}
           </button>
           <button
             onClick={() => setConfirmBulkRemove(true)}
             disabled={bulkRemoving}
-            className="px-4 py-2 bg-white border-3 border-brutal-fg font-bold text-xs uppercase tracking-wider hover:opacity-80 disabled:opacity-50"
+            className="px-4 py-2 bg-white border border-neutral-200 font-bold text-xs uppercase tracking-wider hover:opacity-80 disabled:opacity-50"
           >
             {bulkRemoving ? 'Deleting...' : `Delete ${selectedIds.size}`}
           </button>
           <button
             onClick={() => setSelectedIds(new Set())}
-            className="text-xs font-bold uppercase tracking-wider hover:opacity-70"
+            className="text-xs font-medium hover:opacity-70"
           >
             Clear
           </button>
@@ -1177,38 +1177,38 @@ export default function SubscribersPage() {
 
       {/* Add form */}
       {showAddForm && (
-        <div className="border-3 border-brutal-fg bg-white p-8 space-y-6">
-          <h4 className="font-heading text-xl uppercase tracking-wide">New Contact</h4>
+        <div className="border border-neutral-200 bg-white p-8 space-y-6">
+          <h4 className="text-xl font-semibold tracking-tight">New Contact</h4>
           <div className="grid sm:grid-cols-3 gap-5">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Email</label>
+              <label className="block text-xs font-medium text-brutal-fg/60 mb-1.5">Email</label>
               <input
                 type="email"
                 value={newSubscriber.email}
                 onChange={(e) => setNewSubscriber({ ...newSubscriber, email: e.target.value })}
                 placeholder="subscriber@example.com"
-                className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
                 autoFocus
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">First name</label>
+              <label className="block text-xs font-medium text-brutal-fg/60 mb-1.5">First name</label>
               <input
                 type="text"
                 value={newSubscriber.first_name}
                 onChange={(e) => setNewSubscriber({ ...newSubscriber, first_name: e.target.value })}
                 placeholder="Jane"
-                className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Last name</label>
+              <label className="block text-xs font-medium text-brutal-fg/60 mb-1.5">Last name</label>
               <input
                 type="text"
                 value={newSubscriber.last_name}
                 onChange={(e) => setNewSubscriber({ ...newSubscriber, last_name: e.target.value })}
                 placeholder="Doe"
-                className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
               />
             </div>
           </div>
@@ -1257,10 +1257,10 @@ export default function SubscribersPage() {
           action={!search ? { label: '+ Add Subscriber', onClick: () => setShowAddForm(true) } : undefined}
         />
       ) : (
-        <div className="border-3 border-brutal-fg overflow-x-auto bg-white">
+        <div className="border border-neutral-200 overflow-x-auto bg-white">
           <table className="w-full text-sm border-collapse">
             <thead>
-              <tr className="border-b-3 border-brutal-fg bg-brutal-bg">
+              <tr className="border-b border-neutral-200 bg-brutal-bg">
                 <th className="w-10 p-3 hidden md:table-cell">
                   <input
                     type="checkbox"
@@ -1273,8 +1273,8 @@ export default function SubscribersPage() {
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider">Email</th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden sm:table-cell">Name</th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden sm:table-cell">Status</th>
-                <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden lg:table-cell"><span aria-hidden="true">📍</span> Location</th>
-                <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden md:table-cell"><span aria-hidden="true">📱</span> Phone</th>
+                <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden lg:table-cell">Location</th>
+                <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden md:table-cell">Phone</th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden md:table-cell">Joined</th>
                 {geoFilter && <th className="text-right p-3 font-bold text-xs uppercase tracking-wider">Distance</th>}
                 <th className="text-right p-3"></th>
@@ -1284,7 +1284,7 @@ export default function SubscribersPage() {
               {subscribers.map((s) => {
                 const name = [s.first_name, s.last_name].filter(Boolean).join(' ')
                 return (
-                  <tr key={s.id} className="border-t border-brutal-fg hover:bg-brutal-yellow/10 cursor-pointer transition" onClick={() => setSelectedSubscriber(s)}>
+                  <tr key={s.id} className="border-t border-neutral-200 hover:bg-neutral-50 cursor-pointer transition" onClick={() => setSelectedSubscriber(s)}>
                     <td className="p-3 hidden md:table-cell" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
@@ -1294,7 +1294,7 @@ export default function SubscribersPage() {
                         className="w-4 h-4 accent-brutal-fg cursor-pointer"
                       />
                     </td>
-                    <td className="p-3 font-bold" title={s.email}>{s.email}</td>
+                    <td className="p-3 font-medium" title={s.email}><button type="button" className="text-left hover:underline" onClick={(e) => { e.stopPropagation(); setSelectedSubscriber(s) }}>{s.email}</button></td>
                     <td className="p-3 text-brutal-muted hidden sm:table-cell" title={name || undefined}>{name || 'None'}</td>
                     <td className="p-3 hidden sm:table-cell" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center gap-2">
@@ -1358,7 +1358,7 @@ export default function SubscribersPage() {
           </table>
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="border-t-3 border-brutal-fg bg-brutal-bg px-4 py-3 flex items-center justify-between">
+            <div className="border-t border-neutral-200 bg-brutal-bg px-4 py-3 flex items-center justify-between">
               <span className="text-[10px] font-bold text-brutal-muted uppercase tracking-wider">
                 Page {page} of {totalPages}
               </span>
@@ -1366,7 +1366,7 @@ export default function SubscribersPage() {
                 <button
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page <= 1}
-                  className="px-3 py-1.5 border-2 border-brutal-fg bg-white text-[10px] font-bold uppercase tracking-wider hover:shadow-brutal transition disabled:opacity-30 disabled:hover:shadow-none"
+                  className="px-3 py-1.5 border border-neutral-200 bg-white text-[10px] font-bold uppercase tracking-wider hover:border-neutral-400 transition disabled:opacity-30 disabled:hover:shadow-none"
                 >
                   ← Previous
                 </button>
@@ -1376,7 +1376,7 @@ export default function SubscribersPage() {
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page >= totalPages}
-                  className="px-3 py-1.5 border-2 border-brutal-fg bg-white text-[10px] font-bold uppercase tracking-wider hover:shadow-brutal transition disabled:opacity-30 disabled:hover:shadow-none"
+                  className="px-3 py-1.5 border border-neutral-200 bg-white text-[10px] font-bold uppercase tracking-wider hover:border-neutral-400 transition disabled:opacity-30 disabled:hover:shadow-none"
                 >
                   Next →
                 </button>
