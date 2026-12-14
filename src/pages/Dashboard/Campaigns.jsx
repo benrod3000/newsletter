@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback, lazy, Suspense } from 'react'
+import { useEffect, useState, useRef, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuthStore } from '../../stores/authStore'
 import { campaignsAPI, listsAPI, getAuthToken } from '../../lib/api'
@@ -39,7 +39,8 @@ export default function CampaignsPage() {
   // The indicator was driven purely by "is a request in flight", so a failed
   // save rendered a green "Saved" over unsaved newsletter copy.
   const [autosaveFailed, setAutosaveFailed] = useState(false)
-  const autosaveTimer = useRef(null)
+  const saveLock = useRef(false)
+  const dirty = editingId === 'new' || editContent !== (editCampaign?.editor_html || '') || editSubject !== (editCampaign?.subject || '') || editAudience !== (editCampaign?.audience || 'confirmed')
   const [testEmailId, setTestEmailId] = useState(null)
   const [testEmail, setTestEmail] = useState('')
   const [testSending, setTestSending] = useState(false)
@@ -139,25 +140,9 @@ export default function CampaignsPage() {
     finally { setLoading(false) }
   }
 
-  async function createCampaign() {
-    // Called from startNewCampaign when user clicks Save/Send for the first time
-    // Creates a draft with the current editor state, returns the new ID
-    if (!editSubject.trim()) {
-      toast.addToast('Please enter a subject line', 'warning'); return null
-    }
-    setAutosaving(true)
-    try {
-      const { data } = await campaignsAPI.create(workspaceId, { title: editSubject.slice(0, 60), subject: editSubject, audience: editAudience })
-      await loadCampaigns()
-      return data?.campaign?.id || null
-    } catch (err) {
-      const apiErr = err?.response?.data?.error
-      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Failed to create', 'error')
-      return null
-    } finally { setAutosaving(false) }
-  }
-
   async function startNewCampaign() {
+    if (editingId || saveLock.current) return
+    setAutosaveFailed(false)
     setEditingId('new')
     setEditCampaign({ name: '', title: '', subject: '', audience: 'confirmed' })
     setEditContent('')
@@ -177,11 +162,11 @@ export default function CampaignsPage() {
    * test send, and a real count from the same SQL predicate the send uses.
    */
   async function sendNow(id) {
-    if (id === 'new') {
-      const newId = await createCampaign()
-      if (!newId) return
-      setEditingId(newId)
-      id = newId
+    if (saveLock.current) return
+    if (editingId) {
+      if (id !== editingId) { toast.addToast('Close the current editor before reviewing another broadcast', 'warning'); return }
+      id = await saveDraft()
+      if (!id) return
     }
     // Read from the freshly saved draft, not from `campaigns`, which may be a
     // render behind the editor after an autosave.
@@ -248,6 +233,8 @@ export default function CampaignsPage() {
 
   // ---- Edit draft flow ----
   function openEditor(c) {
+    if (editingId || saveLock.current) return
+    setAutosaveFailed(false)
     setEditingId(c.id)
     setEditCampaign(c)
     setEditContent(c.editor_html || '')
@@ -256,7 +243,8 @@ export default function CampaignsPage() {
   }
 
   function closeEditor() {
-    if (editContent && editContent !== (editCampaign?.editor_html || '')) {
+    if (saveLock.current) return
+    if (dirty) {
       setConfirmDiscard(true)
       return
     }
@@ -264,6 +252,7 @@ export default function CampaignsPage() {
   }
 
   function discardAndClose() {
+    if (saveLock.current) return
     setConfirmDiscard(false)
     setEditingId(null)
     setEditCampaign(null)
@@ -272,49 +261,36 @@ export default function CampaignsPage() {
     setEditAudience('confirmed')
   }
 
-  // Autosave with debounce
-  const autosave = useCallback((html) => {
-    if (!editingId || !workspaceId) return
-    setEditContent(html)
-    if (autosaveTimer.current) clearTimeout(autosaveTimer.current)
-    autosaveTimer.current = setTimeout(async () => {
-      setAutosaving(true)
-      try {
-        await campaignsAPI.update(workspaceId, editingId, { editor_html: html })
-        setAutosaveFailed(false)
-      } catch (err) {
-        console.error('Autosave failed:', err)
-        setAutosaveFailed(true)
-      } finally {
-        setAutosaving(false)
-      }
-    }, 1500)
-  }, [editingId, workspaceId])
-
+  // Explicit saves serialize writes and persist the complete draft before review.
   async function saveDraft() {
-    if (editingId === 'new') {
-      const newId = await createCampaign()
-      if (!newId) return
-      setEditingId(newId)
-      if (editContent) {
-        await campaignsAPI.update(workspaceId, newId, { editor_html: editContent, subject: editSubject, audience: editAudience })
-      }
-      await loadCampaigns()
-      return
+    if (!editingId || !workspaceId || saveLock.current) return null
+    if (!editSubject.trim()) {
+      toast.addToast('Please enter a subject line', 'warning')
+      return null
     }
-    if (!editingId || !workspaceId) return
+    saveLock.current = true
     setAutosaving(true)
+    setAutosaveFailed(false)
+    const fields = { editor_html: editContent, subject: editSubject, audience: editAudience }
+    let id = editingId
     try {
-      await campaignsAPI.update(workspaceId, editingId, {
-        editor_html: editContent,
-        subject: editSubject,
-        audience: editAudience,
-      })
-      toast.addToast('Saved. Your newsletter is ready when you are.', 'success')
+      if (id === 'new') {
+        const { data } = await campaignsAPI.create(workspaceId, { title: editSubject.slice(0, 60), subject: editSubject, audience: editAudience })
+        id = data?.campaign?.id
+        if (!id) throw new Error('Draft ID missing')
+        setEditingId(id)
+      }
+      await campaignsAPI.update(workspaceId, id, fields)
+      setEditCampaign(prev => ({ ...prev, ...fields, id }))
+      toast.addToast('Draft saved', 'success')
       await loadCampaigns()
-    } catch (err) {
-      toast.addToast('Failed to save draft', 'error')
+      return id
+    } catch {
+      setAutosaveFailed(true)
+      toast.addToast('Failed to save draft. Your changes remain in the editor.', 'error')
+      return null
     } finally {
+      saveLock.current = false
       setAutosaving(false)
     }
   }
@@ -382,7 +358,8 @@ export default function CampaignsPage() {
                   const token = getAuthToken()
                   const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'}/api/clients/${workspaceId}/campaigns/sms`, { headers: { Authorization: `Bearer ${token}` } })
                   const data = await res.json()
-                  setSmsCount(data.reachable || 0)
+                  if (!res.ok || typeof data.reachable !== 'number') throw new Error('Audience unavailable')
+                  setSmsCount(data.reachable)
                 } catch {
                   // Left null rather than set to 0. Showing "0 contacts" for a
                   // failed count is the same class of lie as reporting a send
@@ -526,10 +503,10 @@ export default function CampaignsPage() {
                   onCancel: () => setConfirmAction(null),
                 })
               }}
-              disabled={smsSending || !smsMessage.trim() || smsInfo.segments > MAX_SMS_SEGMENTS}
+              disabled={smsSending || smsCount === null || !smsMessage.trim() || smsInfo.segments > MAX_SMS_SEGMENTS}
               className="px-5 py-2 border border-neutral-200 bg-brutal-green text-white font-medium text-xs hover:border-neutral-400 transition disabled:opacity-50"
             >
-              {smsSending ? 'Sending...' : `Send to ${smsCount ?? 0} // $${smsCost.toFixed(2)}`}
+              {smsSending ? 'Sending...' : smsCount === null ? 'Audience count unavailable' : `Send to ${smsCount} // ${smsCost.toFixed(2)}`}
             </button>
           </div>
         </div>
@@ -542,7 +519,7 @@ export default function CampaignsPage() {
               <span className="text-xl font-semibold tracking-tight">{editingId === 'new' ? 'New Broadcast' : 'Edit Broadcast'}</span>
               {editCampaign?.name && <span className="text-[10px] font-mono font-bold bg-brutal-fg text-brutal-yellow px-2 py-0.5">{editCampaign.name}</span>}
             </div>
-            <button onClick={closeEditor} className="px-3 py-1 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:border-neutral-400 transition">
+            <button onClick={closeEditor} disabled={autosaving} className="px-3 py-1 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:border-neutral-400 transition">
               Close
             </button>
           </div>
@@ -551,20 +528,22 @@ export default function CampaignsPage() {
             {/* Subject + Audience row */}
             <div className="grid sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-brutal-muted mb-1">Subject Line</label>
+                <label htmlFor="broadcast-subject" className="block text-xs font-medium text-brutal-muted mb-1">Subject Line</label>
                 <div className="flex gap-2">
                   <input
                     type="text"
+                    id="broadcast-subject"
                     value={editSubject}
                     onChange={(e) => setEditSubject(e.target.value)}
                     className="flex-1 px-4 py-2.5 bg-white border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
-                    placeholder="Summer Sale Starts Now ☀️"
+                    placeholder="Enter a subject line"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-brutal-muted mb-1">Audience</label>
+                <label htmlFor="broadcast-audience" className="block text-xs font-medium text-brutal-muted mb-1">Audience</label>
                 <select
+                  id="broadcast-audience"
                   value={editAudience}
                   onChange={(e) => setEditAudience(e.target.value)}
                   className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-bold focus-visible:outline-2"
@@ -597,7 +576,7 @@ export default function CampaignsPage() {
               <Suspense fallback={<div className="border border-neutral-200 bg-white p-8 text-xs font-medium text-brutal-muted" role="status">Loading editor…</div>}>
                 <EmailEditor
                   content={editContent}
-                  onChange={autosave}
+                  onChange={setEditContent}
                   onSave={saveDraft}
                   saving={autosaving}
                 />
@@ -609,9 +588,9 @@ export default function CampaignsPage() {
               <div className="flex items-center gap-3">
                 <span
                   role="status"
-                  className={`text-xs font-medium ${autosaving ? 'text-brutal-yellow-text' : autosaveFailed ? 'text-brutal-red' : 'text-brutal-green'}`}
+                  className={`text-xs font-medium ${autosaving ? 'text-brutal-yellow-text' : autosaveFailed ? 'text-brutal-red' : dirty ? 'text-neutral-600' : 'text-brutal-green'}`}
                 >
-                  {autosaving ? '● Saving...' : autosaveFailed ? '● Not saved - check your connection' : '● Saved'}
+                  {autosaving ? '● Saving...' : autosaveFailed ? 'Not saved - retry' : dirty ? 'Unsaved changes' : 'Saved'}
                 </span>
               </div>
               <div className="flex gap-2">
@@ -654,7 +633,7 @@ export default function CampaignsPage() {
                     labels name a process rather than promising an immediate
                     send, which is the point of the flow existing.
                   */}
-                  {editingId === 'new' ? 'Write & Send' : 'Review & Send'}
+                  {'Review & Send'}
                 </Btn>
               </div>
             </div>
