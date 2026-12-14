@@ -407,7 +407,9 @@ export default function SubscribersPage() {
       const addRes = await fetch(`${base}/api/clients/${workspaceId}/subscriber-lists/${list.id}/members`, {
         method: 'POST', headers, body: JSON.stringify({ subscriber_ids: ids.slice(i, i + CHUNK) }),
       })
+      const body = await addRes.json().catch(() => null)
       if (!addRes.ok) {
+        added += body?.added ?? 0
         setSubscriberLists((prev) => [...prev, list])
         toast.addToast(
           `Created "${name}" with ${added} of ${ids.length} contacts before failing. Add the rest with Move to List.`,
@@ -415,8 +417,7 @@ export default function SubscribersPage() {
         )
         return
       }
-      const body = await addRes.json().catch(() => null)
-      added += body?.added ?? Math.min(CHUNK, ids.length - i)
+      added += body?.added ?? 0
     }
 
     setSubscriberLists((prev) => [...prev, list])
@@ -447,10 +448,10 @@ export default function SubscribersPage() {
         body: JSON.stringify({ subscriberIds: Array.from(selectedIds), tag }),
       })
       const data = await res.json()
-      if (data.ok) {
-        toast.addToast(`Tagged ${data.tagged} subscribers with "${tag}"`, 'success')
+      if (res.ok && data.ok) {
+        toast.addToast(`Newly tagged ${data.tagged} subscribers with "${tag}"`, 'success')
       } else {
-        toast.addToast(data.error || 'Failed to tag subscribers', 'error')
+        toast.addToast(data.partial ? `Tagged ${data.tagged} subscribers before failing. Retry to apply the remaining tags.` : data.error || 'Failed to tag subscribers', 'error')
       }
     } catch {
       toast.addToast('Failed to tag subscribers', 'error')
@@ -1120,10 +1121,13 @@ export default function SubscribersPage() {
                         // fetch only rejects on network failure, so without this a
                         // 403 or 500 still reported success. Reachable now that the
                         // endpoint requires the editor role.
-                        if (!res.ok) throw new Error(`HTTP ${res.status}`)
                         const body = await res.json().catch(() => null)
-                        const added = body?.added ?? selectedIds.size
-                        toast.addToast(`Moved ${added} subscribers to "${list.name}"`, 'success')
+                        if (!res.ok) {
+                          toast.addToast(body?.partial ? `Added ${body.added} subscribers before failing. Retry to add the rest.` : 'Failed to add subscribers', 'error')
+                          return
+                        }
+                        const added = body?.added ?? 0
+                        toast.addToast(`Added ${added} new subscribers to "${list.name}"`, 'success')
                         setSelectedIds(new Set())
                       } catch {
                         toast.addToast('Failed to move subscribers', 'error')
