@@ -9,6 +9,7 @@ import Btn from './ui/Button'
  */
 export default function ConfirmModal({ open, title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', onConfirm, onCancel, danger = false }) {
   const confirmRef = useRef(null)
+  const cancelRef = useRef(null)
   const panelRef = useRef(null)
   const restoreFocusTo = useRef(null)
 
@@ -16,7 +17,8 @@ export default function ConfirmModal({ open, title, message, confirmLabel = 'Con
     if (!open) return
 
     restoreFocusTo.current = document.activeElement
-    confirmRef.current?.focus()
+    if (danger) cancelRef.current?.focus()
+    else confirmRef.current?.focus()
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -47,7 +49,7 @@ export default function ConfirmModal({ open, title, message, confirmLabel = 'Con
       document.removeEventListener('keydown', onKeyDown)
       restoreFocusTo.current?.focus?.()
     }
-  }, [open, onCancel])
+  }, [open, onCancel, danger])
 
   if (!open) return null
 
@@ -58,7 +60,7 @@ export default function ConfirmModal({ open, title, message, confirmLabel = 'Con
         <h3 className="font-heading text-xl uppercase tracking-wide mb-2">{title}</h3>
         <p className="text-xs text-brutal-fg/70 leading-relaxed mb-5">{message}</p>
         <div className="flex gap-3 justify-end">
-          <Btn variant="secondary" size="md" onClick={onCancel}>
+          <Btn ref={cancelRef} variant="secondary" size="md" onClick={onCancel}>
             {cancelLabel}
           </Btn>
           <Btn ref={confirmRef} variant={danger ? 'danger' : 'primary'} size="md" onClick={onConfirm}>

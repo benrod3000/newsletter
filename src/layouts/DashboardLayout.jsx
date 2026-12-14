@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
 import {
@@ -58,12 +58,53 @@ export default function DashboardLayout() {
     navigate('/')
   }
 
-  const closeMobile = () => setMobileOpen(false)
+  const drawerRef = useRef(null)
+  const mobileToggleRef = useRef(null)
+  const closeButtonRef = useRef(null)
+  const headerRef = useRef(null)
+  const mainRef = useRef(null)
+  const desktopRef = useRef(null)
+  const closeMobile = useCallback(() => setMobileOpen(false), [])
+
+  useEffect(() => {
+    if (!mobileOpen) return
+    const drawer = drawerRef.current
+    const restore = mobileToggleRef.current
+    const background = [headerRef.current, mainRef.current, desktopRef.current].filter(Boolean)
+    const previous = background.map(node => node.inert)
+    const overflow = document.body.style.overflow
+    closeButtonRef.current?.focus()
+    background.forEach(node => { node.inert = true })
+    document.body.style.overflow = 'hidden'
+    const keydown = e => {
+      if (e.key === 'Escape') { e.preventDefault(); closeMobile(); return }
+      if (e.key !== 'Tab' || !drawer) return
+      const items = [...drawer.querySelectorAll('button:not(:disabled), a[href]')]
+      const first = items[0], last = items.at(-1)
+      if (!first) return
+      if (!drawer.contains(document.activeElement) || (e.shiftKey && document.activeElement === first)) {
+        e.preventDefault(); (e.shiftKey ? last : first).focus()
+      } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+    const breakpoint = window.matchMedia?.('(min-width: 1024px)')
+    const onResize = e => { if (e.matches) closeMobile() }
+    breakpoint?.addEventListener?.('change', onResize)
+    document.addEventListener('keydown', keydown)
+    return () => {
+      background.forEach((node, i) => { node.inert = previous[i] })
+      document.body.style.overflow = overflow
+      breakpoint?.removeEventListener?.('change', onResize)
+      document.removeEventListener('keydown', keydown)
+      if (restore?.isConnected && !breakpoint?.matches) restore.focus()
+    }
+  }, [mobileOpen, closeMobile])
+
+  useEffect(() => { closeMobile() }, [location.pathname, closeMobile])
   const navLinkClick = () => { closeMobile() }
 
   const sidebarContent = (expanded) => (
     <>
-      <nav className="flex-1 p-3 space-y-4 overflow-y-auto">
+      <nav aria-label="Dashboard navigation" className="flex-1 p-3 space-y-4 overflow-y-auto">
         {navGroups.map((group) => (
           <div key={group.label || 'overview'} className="space-y-1">
             {group.label && expanded && (
@@ -110,14 +151,18 @@ export default function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-white text-brutal-fg flex flex-col font-sans">
+      <a href="#dashboard-main" className="sr-only focus:not-sr-only focus:fixed focus:z-[60] focus:top-2 focus:left-2 focus:bg-white focus:p-3">Skip to main content</a>
       {/* Top Bar */}
-      <header className="border-b border-neutral-200 bg-white px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-40">
+      <header ref={headerRef} className="border-b border-neutral-200 bg-white px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-4">
           {/* Mobile hamburger // visible on screens < lg */}
           <button
+            ref={mobileToggleRef}
             onClick={() => setMobileOpen(!mobileOpen)}
             className="lg:hidden p-2 border border-neutral-200 bg-white hover:bg-neutral-100 transition-colors"
-            aria-label="Toggle menu"
+            aria-label="Open navigation menu"
+            aria-controls="mobile-dashboard-nav"
+            aria-haspopup="dialog"
             aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X size={18} /> : <Menu size={18} />}
@@ -127,7 +172,8 @@ export default function DashboardLayout() {
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             className="hidden lg:flex p-2 border border-neutral-200 bg-white hover:bg-neutral-100 transition-colors"
-            aria-label="Toggle sidebar"
+            aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            aria-controls="desktop-dashboard-nav"
             aria-expanded={sidebarOpen}
           >
             {sidebarOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
@@ -148,6 +194,7 @@ export default function DashboardLayout() {
 
         <div className="flex items-center gap-2 sm:gap-3">
           <button
+            aria-label="Search"
             onClick={() => window.dispatchEvent(new CustomEvent('toggle-command-palette'))}
             className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-600 hover:text-brutal-fg transition-colors"
           >
@@ -155,6 +202,7 @@ export default function DashboardLayout() {
             <span className="hidden lg:inline">Search</span>
           </button>
           <button
+            aria-label="Help"
             onClick={() => window.dispatchEvent(new CustomEvent('toggle-help-panel'))}
             className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-brutal-fg/50 hover:text-brutal-fg transition-colors"
           >
@@ -177,18 +225,24 @@ export default function DashboardLayout() {
         {mobileOpen && (
           <div
             className="fixed inset-0 z-40 bg-brutal-fg/30 lg:hidden"
+            aria-hidden="true"
             onClick={closeMobile}
           />
         )}
 
         {/* Mobile sidebar drawer */}
-        <aside
-          className="fixed inset-y-0 left-0 z-50 w-64 border-r border-neutral-200 bg-white flex flex-col shadow-lg lg:hidden"
-          style={{ visibility: mobileOpen ? 'visible' : 'hidden' }}
+        {mobileOpen && <aside
+          ref={drawerRef}
+          id="mobile-dashboard-nav"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          className="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] border-r border-neutral-200 bg-white flex flex-col shadow-lg lg:hidden"
         >
           {/* Close button for mobile drawer */}
           <div className="flex justify-end p-2 border-b border-neutral-200">
             <button
+              ref={closeButtonRef}
               onClick={closeMobile}
               className="p-2 border border-neutral-200 bg-white hover:bg-neutral-100 transition-colors"
               aria-label="Close menu"
@@ -197,15 +251,17 @@ export default function DashboardLayout() {
             </button>
           </div>
           {sidebarContent(true)}
-        </aside>
+        </aside>}
 
         {/* Desktop sidebar */}
         <aside
+          ref={desktopRef}
+          id="desktop-dashboard-nav"
           className={`hidden lg:flex border-r border-neutral-200 bg-white transition-all duration-300 ease-out z-30 flex-col ${
             sidebarOpen ? 'w-56' : 'w-16'
           } shrink-0`}
         >
-          {sidebarContent}
+          {sidebarContent(sidebarOpen)}
         </aside>
 
         {/* Main Content */}
@@ -226,7 +282,7 @@ export default function DashboardLayout() {
           own an overflow-x-auto (the campaigns table, the settings tabs) scroll
           themselves, which is the behaviour they were always written for.
         */}
-        <main className="flex-1 min-w-0 bg-white overflow-x-hidden">
+        <main id="dashboard-main" ref={mainRef} tabIndex={-1} className="flex-1 min-w-0 bg-white overflow-x-hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 sm:py-10">
             <div className="animate-fade-up">
               <Outlet />
