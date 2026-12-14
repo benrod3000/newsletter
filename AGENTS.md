@@ -20,19 +20,17 @@ Brutalist: `#f5f5f0` background, 3px black borders, no rounded corners. Bebas Ne
 - API calls: always use helpers from `../../lib/api`, never raw fetch
 - State: Zustand for auth, local useState for page state
 
+## Release documentation is part of shipping
 
-## Shipping a user-visible change
+Public release notes live in `src/data/changelog.js`; coordinate with `benrod3000/newsletter-core/CHANGELOG.md` for backend changes.
 
-Add a `src/data/changelog.js` entry in the same commit as the change.
+For each meaningful release:
 
-It was a literal array inside `Changelog.jsx` until August 2026, so updating it
-meant editing a React component and it only happened when someone remembered -
-it sat eight days stale while four rounds of user-facing work shipped. Moving it
-to data removes the excuse, not the discipline.
+1. Implement the change and add regression tests where practical.
+2. Add a concise dated changelog entry in the same PR. Describe the intended user-visible behavior in the public notes; describe technical changes and rollout constraints in backend notes. Preserve existing entries and group same-day changes. Never include secrets, customer data, exploit instructions or unverified performance claims.
+3. If release notes must wait for a coordinated deployment, link an existing follow-up PR or issue in the PR body using `Changelog: follow-up https://github.com/benrod3000/newsletter/pull/123 - reason` (either repository is allowed). Update the linked item after verification. For genuinely internal changes with no release-note value, use `Changelog: not needed - specific reason`. Tests-only and docs-only changes do not need a new entry.
+4. Run CI, merge only approved changes, and confirm the exact production deployment SHA and READY status on Vercel. Do not describe a pending deployment as live. If deployment fails, record the failure and correct the release note status.
+5. Before finishing a development session, compare all newly deployed commits across both repositories against both changelogs. Update missing notes, verify the public changelog deployment, and report pending items or blockers explicitly. If unable to verify deployment, do not claim it shipped.
+6. Keep the weekly reminder as a safety net, not a substitute for the release checklist.
 
-- Write for someone using Veloce, not someone who built it. "You can now see how
-  many people a broadcast will reach before sending it", not the function name.
-- Never edit or delete a past entry to reflect a later change. Add a new one. The
-  July 25 entry still announces a template picker that August 4 records removing;
-  that is the correct behaviour for a changelog.
-- Bug fixes count as user-visible when the user could see the bug.
+The Changelog check flags runtime changes without a note or a documented exception. Passing it is not proof that a release was deployed or that the note is accurate; review the content and production status separately.
