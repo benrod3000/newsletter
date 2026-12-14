@@ -2,9 +2,11 @@ export const STATUS_FILTERS = [
   { value: '', label: 'All' },
   { value: 'confirmed', label: 'Confirmed' },
   { value: 'pending', label: 'Pending' },
-  { value: 'active', label: '🟢 Active' },
-  { value: 'at_risk', label: '🟡 At Risk' },
-  { value: 'cold', label: '🔴 Cold' },
+  { value: 'unsubscribed', label: 'Unsubscribed' },
+  { value: 'suppressed', label: 'All suppressed' },
+  { value: 'active', label: 'Active' },
+  { value: 'at_risk', label: 'At Risk' },
+  { value: 'cold', label: 'Cold' },
 ]
 
 export const HEALTH_STYLES = {
