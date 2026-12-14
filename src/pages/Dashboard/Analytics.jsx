@@ -60,7 +60,7 @@ function AnimatedStatCard({ label, value, delay = 0, current, previous, unit, pe
   }, [numVal, delay, value])
 
   return (
-    <div ref={ref} className="border-3 border-brutal-fg bg-white p-6 border-t-[6px] border-t-brutal-yellow hover:shadow-brutal transition">
+    <div ref={ref} className="border border-neutral-200 bg-white p-6 border-t-[6px] border-t-brutal-yellow hover:shadow-sm transition">
       <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted">{label}</p>
       <p className="text-3xl font-bold mt-2 text-brutal-fg font-heading tracking-tight">
         {typeof value === 'number' ? shown.toLocaleString() : value}
@@ -89,13 +89,14 @@ function AnimatedGrowthChart({ points, height = 40 }) {
     return { bars: weeks, bucketed: true }
   }, [points])
 
-  const max = Math.max(...bars.map((b) => b.total), 1)
+  const peak = Math.max(...bars.map((b) => b.total), 0)
+  const max = Math.max(peak, 1)
   const total = points.reduce((s, p) => s + (p.count ?? 0), 0)
   const labelEvery = Math.ceil(bars.length / 8) // keep ~8 axis labels max
   const barAvg = bars.length ? total / bars.length : 0
   const avgLinePct = Math.min((barAvg / max) * 100, 100)
 
-  const range = selection ? [Math.min(selection.start, selection.end), Math.max(selection.start, selection.end)] : null
+  const range = selection && selection.start < bars.length && selection.end < bars.length ? [Math.min(selection.start, selection.end), Math.max(selection.start, selection.end)] : null
   const rangeBars = range ? bars.slice(range[0], range[1] + 1) : []
   const rangeTotal = rangeBars.reduce((s, b) => s + b.total, 0)
   const rangeAvg = rangeBars.length ? rangeTotal / rangeBars.length : 0
@@ -128,11 +129,11 @@ function AnimatedGrowthChart({ points, height = 40 }) {
   }, [bars])
 
   return (
-    <div className="border-3 border-brutal-fg bg-white p-6 shadow-brutal">
+    <div className="border border-neutral-200 bg-white p-6 shadow-sm">
       <div className="flex items-baseline justify-between mb-1 flex-wrap gap-2">
-        <h3 className="font-heading text-xl uppercase tracking-wide">Subscriber Growth</h3>
+        <h3 className="text-lg font-semibold tracking-tight">Subscriber Growth</h3>
         <span className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">
-          +{total.toLocaleString()} total{bucketed ? ' · weekly' : ' · daily'} · peak {max.toLocaleString()}
+          +{total.toLocaleString()} total{bucketed ? ' · weekly' : ' · daily'} · peak {peak.toLocaleString()}
         </span>
       </div>
       <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted mb-5">
@@ -157,16 +158,16 @@ function AnimatedGrowthChart({ points, height = 40 }) {
           return (
             <div
               key={i}
-              className="flex-1 flex flex-col items-center gap-2 min-w-0"
+              className="flex-1 flex flex-col items-center justify-end gap-2 min-w-0 h-full"
               onMouseDown={() => { setSelection(null); setDragStart(i); setDragging(true) }}
               onMouseEnter={() => { if (dragging) setSelection({ start: dragStart, end: i }) }}
               onMouseUp={() => finishDrag(i)}
             >
               <div
-                className={`growth-bar w-full border-2 border-brutal-fg transition cursor-pointer ${
+                className={`growth-bar w-full border border-neutral-200 transition cursor-pointer ${
                   inRange ? 'bg-brutal-fg' : 'bg-brutal-yellow hover:bg-brutal-yellow-dark'
                 }`}
-                style={{ height: `${Math.max((b.total / max) * 100, 2)}%` }}
+                style={{ height: `${(b.total / max) * 100}%` }}
                 title={`${b.total.toLocaleString()} ${bucketed ? 'in week of' : 'on'} ${new Date(b.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} (${vsAvgLabel})`}
               />
               <span className="text-[10px] font-bold text-brutal-muted whitespace-nowrap h-3">
@@ -177,7 +178,7 @@ function AnimatedGrowthChart({ points, height = 40 }) {
         })}
       </div>
       {range && (
-        <div className="mt-4 border-2 border-brutal-fg bg-brutal-yellow/20 px-3 py-2 flex items-center gap-3 flex-wrap">
+        <div className="mt-4 border border-neutral-200 bg-brutal-yellow/20 px-3 py-2 flex items-center gap-3 flex-wrap">
           <span className="text-[10px] font-bold uppercase tracking-wider">
             {new Date(bars[range[0]].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
             {range[1] > range[0] && ` to ${new Date(bars[range[1]].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`}
@@ -192,7 +193,7 @@ function AnimatedGrowthChart({ points, height = 40 }) {
           <button
             type="button"
             onClick={() => setSelection(null)}
-            className="ml-auto px-2 py-0.5 border-2 border-brutal-fg bg-white text-[9px] font-bold uppercase tracking-wider hover:bg-brutal-red/10 transition"
+            className="ml-auto px-2 py-0.5 border border-neutral-200 bg-white text-[9px] font-bold uppercase tracking-wider hover:bg-brutal-red/10 transition"
           >
             Clear ✕
           </button>
@@ -219,7 +220,7 @@ function RateBar({ label, rate, average, colorClass }) {
           <span className="text-brutal-muted"> · avg {avgPct.toFixed(1)}%</span>
         </span>
       </div>
-      <div className="relative h-4 border-2 border-brutal-fg bg-brutal-surface overflow-hidden">
+      <div className="relative h-4 border border-neutral-200 bg-brutal-surface overflow-hidden">
         <div className={`absolute inset-y-0 left-0 ${colorClass} transition-all`} style={{ width: `${pct}%` }} />
         {avgPct > 0 && (
           <div
@@ -246,8 +247,8 @@ function CampaignPerformance({ campaigns, onFocus, focusedId, avgOpen, avgClick 
   }, [campaigns])
 
   return (
-    <div ref={ref} className="border-3 border-brutal-fg bg-white p-6 shadow-brutal">
-      <h3 className="font-heading text-xl uppercase tracking-wide mb-1">Campaign Performance</h3>
+    <div ref={ref} className="border border-neutral-200 bg-white p-6 shadow-sm">
+      <h3 className="text-lg font-semibold tracking-tight mb-1">Campaign Performance</h3>
       <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-5">
         Bars are 0 to 100%. The vertical line marks your average.
       </p>
@@ -301,19 +302,19 @@ function OpenTimeHeatmap({ heatmap, loading, error, days }) {
   const selectedHourTotal = useMemo(() => dayBreakdown.reduce((s, d) => s + d.count, 0), [dayBreakdown])
 
   if (loading) {
-    return <div className="border-3 border-brutal-fg bg-white p-6"><p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Loading open times…</p></div>
+    return <div className="border border-neutral-200 bg-white p-6"><p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Loading open times…</p></div>
   }
   if (error) {
-    return <div className="border-3 border-brutal-fg bg-white p-6"><p className="text-xs font-bold text-brutal-red uppercase tracking-wider">Couldn't load open times</p></div>
+    return <div className="border border-neutral-200 bg-white p-6"><p className="text-xs font-bold text-brutal-red uppercase tracking-wider">Couldn't load open times</p></div>
   }
   // Explain the section instead of vanishing when there's nothing to show yet.
   if (!heatmap || !heatmap.totalOpens) {
     return (
-      <div className="border-3 border-brutal-fg bg-white p-6 shadow-brutal">
-        <h3 className="font-heading text-xl uppercase tracking-wide mb-2">When They Open</h3>
+      <div className="border border-neutral-200 bg-white p-6 shadow-sm">
+        <h3 className="text-lg font-semibold tracking-tight mb-2">When They Open</h3>
         <p className="text-sm text-brutal-muted leading-relaxed">
           Once your broadcasts collect opens in this window, this shows the hours and days
-          your audience is most active - so you know when to hit send.
+          recorded opens cluster. This does not establish the best sending time.
         </p>
       </div>
     )
@@ -324,9 +325,9 @@ function OpenTimeHeatmap({ heatmap, loading, error, days }) {
   })()
 
   return (
-    <div className="border-3 border-brutal-fg bg-white p-6 shadow-brutal">
+    <div className="border border-neutral-200 bg-white p-6 shadow-sm">
       <div className="flex items-baseline justify-between gap-2 mb-3">
-        <h3 className="font-heading text-xl uppercase tracking-wide">When They Open</h3>
+        <h3 className="text-lg font-semibold tracking-tight">When They Open</h3>
         <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted shrink-0">
           {heatmap.totalOpens.toLocaleString()} opens · {days}d
         </span>
@@ -335,7 +336,7 @@ function OpenTimeHeatmap({ heatmap, loading, error, days }) {
       {/* Recommendation, phrased as an action */}
       <div className="border-2 border-brutal-green bg-brutal-green/5 px-3 py-2 mb-5">
         <p className="text-xs font-bold">
-          <span className="text-brutal-green">Best time to send:</span>{' '}
+          <span className="text-brutal-green">Most observed opens:</span>{' '}
           {DAY_NAMES[heatmap.bestDay]} around {fmtHour(heatmap.bestHour)}
         </p>
         {tzName && <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted mt-0.5">Times shown in {tzName}</p>}
@@ -384,7 +385,7 @@ function OpenTimeHeatmap({ heatmap, loading, error, days }) {
             <button
               type="button"
               onClick={() => setSelectedHour(null)}
-              className="px-2 py-0.5 border-2 border-brutal-fg bg-brutal-yellow/20 text-[9px] font-bold uppercase tracking-wider hover:bg-brutal-red/10 transition"
+              className="px-2 py-0.5 border border-neutral-200 bg-brutal-yellow/20 text-[9px] font-bold uppercase tracking-wider hover:bg-brutal-red/10 transition"
             >
               Clear ✕
             </button>
@@ -467,24 +468,24 @@ function CampaignDetailModal({ campaign, workspaceId, onClose }) {
         aria-modal="true"
         aria-labelledby="campaign-detail-title"
         tabIndex={-1}
-        className="relative border-3 border-brutal-fg bg-white shadow-brutal p-6 max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto focus:outline-none"
+        className="relative border border-neutral-200 bg-white shadow-sm p-6 max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto focus:outline-none"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 id="campaign-detail-title" className="font-heading text-xl uppercase tracking-wide truncate">{campaign.name}</h3>
-          <button onClick={onClose} aria-label="Close campaign details" className="p-1 border-2 border-brutal-fg hover:bg-brutal-red/10 transition font-bold text-lg leading-none">✕</button>
+          <h3 id="campaign-detail-title" className="text-lg font-semibold tracking-tight truncate">{campaign.name}</h3>
+          <button onClick={onClose} aria-label="Close campaign details" className="p-1 border border-neutral-200 hover:bg-brutal-red/10 transition font-bold text-lg leading-none">✕</button>
         </div>
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-3">
-            <div className="border-2 border-brutal-fg p-3 text-center">
+            <div className="border border-neutral-200 p-3 text-center">
               <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">Sent</p>
               <p className="text-xl font-heading text-brutal-fg">{fmt(campaign.sent)}</p>
             </div>
-            <div className="border-2 border-brutal-fg p-3 text-center">
+            <div className="border border-neutral-200 p-3 text-center">
               <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">Opens</p>
               <p className="text-xl font-heading text-brutal-green">{fmtPct(openRate)}</p>
             </div>
-            <div className="border-2 border-brutal-fg p-3 text-center">
+            <div className="border border-neutral-200 p-3 text-center">
               <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">Clicks</p>
               <p className="text-xl font-heading text-brutal-yellow-dark">{fmtPct(clickRate)}</p>
             </div>
@@ -494,7 +495,7 @@ function CampaignDetailModal({ campaign, workspaceId, onClose }) {
             <div className="flex justify-between text-[10px] font-bold mb-1">
               <span>Open Rate</span><span>{openRate.toFixed(1)}%</span>
             </div>
-            <div className="h-6 border-2 border-brutal-fg bg-brutal-surface overflow-hidden">
+            <div className="h-6 border border-neutral-200 bg-brutal-surface overflow-hidden">
               <div className="h-full bg-brutal-green transition-all" style={{ width: `${Math.min(openRate, 100)}%` }} />
             </div>
           </div>
@@ -503,7 +504,7 @@ function CampaignDetailModal({ campaign, workspaceId, onClose }) {
             <div className="flex justify-between text-[10px] font-bold mb-1">
               <span>Click Rate</span><span>{clickRate.toFixed(1)}%</span>
             </div>
-            <div className="h-6 border-2 border-brutal-fg bg-brutal-surface overflow-hidden">
+            <div className="h-6 border border-neutral-200 bg-brutal-surface overflow-hidden">
               <div className="h-full bg-brutal-yellow transition-all" style={{ width: `${Math.min(clickRate, 100)}%` }} />
             </div>
           </div>
@@ -520,15 +521,15 @@ function SubscriberGeoSummary({ overview }) {
   const totalOpens = overview.top_campaigns.reduce((sum, c) => sum + ((c.sent ?? 0) * (c.open_rate ?? 0) / 100), 0)
 
   return (
-    <div className="border-3 border-brutal-fg bg-white p-6 shadow-brutal">
-      <h3 className="font-heading text-xl uppercase tracking-wide mb-4">🌍 Audience Reach</h3>
+    <div className="border border-neutral-200 bg-white p-6 shadow-sm">
+      <h3 className="text-lg font-semibold tracking-tight mb-4">Top broadcast reach</h3>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Total Sent</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Sent across listed broadcasts</p>
           <p className="text-2xl font-heading text-brutal-fg">{fmt(totalSent)}</p>
         </div>
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Est. Opens</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Estimated opens across listed broadcasts</p>
           <p className="text-2xl font-heading text-brutal-green">{fmt(Math.round(totalOpens))}</p>
         </div>
       </div>
@@ -585,8 +586,8 @@ function LivePulse({ workspaceId }) {
   if (events.length === 0) return null
 
   return (
-    <div ref={ref} className="border-3 border-brutal-fg bg-white p-5 shadow-brutal">
-      <h3 className="font-heading text-lg uppercase tracking-wide mb-3 flex items-center gap-2">
+    <div ref={ref} className="border border-neutral-200 bg-white p-5 shadow-sm">
+      <h3 className="text-lg font-semibold tracking-tight mb-3 flex items-center gap-2">
         <span className="inline-block w-2 h-2 bg-brutal-green rounded-full animate-pulse" />
         Just Happened
       </h3>
@@ -609,6 +610,10 @@ function LivePulse({ workspaceId }) {
 
 export default function AnalyticsPage() {
   const { workspaceId } = useAuthStore()
+  return <WorkspaceAnalytics key={workspaceId} workspaceId={workspaceId} />
+}
+
+function WorkspaceAnalytics({ workspaceId }) {
   const [overview, setOverview] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -683,7 +688,6 @@ export default function AnalyticsPage() {
       }
     }
 
-    if (!SMS_ENABLED) return
     // SMS is an optional channel - the panel stays hidden unless it's set up
     // and has reach, so there's no separate loading/error surface to track.
     async function loadSms() {
@@ -694,7 +698,7 @@ export default function AnalyticsPage() {
     }
 
     loadHeatmap()
-    loadSms()
+    if (SMS_ENABLED) loadSms()
     return () => { cancelled = true }
   }, [workspaceId, days])
 
@@ -736,17 +740,18 @@ export default function AnalyticsPage() {
     <div className="space-y-8">
       {/* Header with period selector + refresh */}
       <div className="flex items-center justify-between flex-wrap gap-4">
-        <h2 className="text-4xl font-heading uppercase tracking-tight leading-none">
-          <span className="text-brutal-green">Analyt</span>ics
+        <h2 className="text-3xl font-semibold tracking-tight leading-tight">
+          Analytics
           {!loading && overview && (
             <span className="inline-block ml-3 w-2.5 h-2.5 bg-brutal-green animate-pulse align-middle" title="Auto-refreshing" />
           )}
         </h2>
         <div className="flex items-center gap-3">
-          <div className="flex border-3 border-brutal-fg overflow-x-auto">
+          <div className="flex border border-neutral-200 overflow-x-auto">
             {[7, 14, 30, 90].map((d) => (
               <button
                 key={d}
+                aria-pressed={days === d}
                 onClick={() => setDays(d)}
                 className={`shrink-0 px-4 py-1.5 text-xs font-bold uppercase tracking-wider border-r border-brutal-fg last:border-r-0 transition ${
                   days === d ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'
@@ -759,8 +764,9 @@ export default function AnalyticsPage() {
           <button
             onClick={() => loadOverview(true)}
             disabled={refreshing}
-            className="p-2 border-3 border-brutal-fg bg-white hover:bg-brutal-yellow/20 transition disabled:opacity-50"
+            className="p-2 border border-neutral-200 bg-white hover:bg-brutal-yellow/20 transition disabled:opacity-50"
             title="Refresh data"
+            aria-label="Refresh data"
           >
             <span className={`text-sm font-bold ${refreshing ? 'animate-spin inline-block' : ''}`}>⟳</span>
           </button>
@@ -779,7 +785,7 @@ export default function AnalyticsPage() {
         <div className="space-y-8">
           {/* Active cross-filter */}
           {focused && (
-            <div className="border-3 border-brutal-fg bg-brutal-yellow px-4 py-2.5 flex items-center gap-3 flex-wrap">
+            <div className="border border-neutral-200 bg-brutal-yellow px-4 py-2.5 flex items-center gap-3 flex-wrap">
               <span className="text-[10px] font-bold uppercase tracking-wider">Focused on</span>
               <span className="text-xs font-bold truncate">{focused.name}</span>
               <span className="text-[10px] font-bold uppercase tracking-wider text-brutal-fg/70">
@@ -788,13 +794,13 @@ export default function AnalyticsPage() {
               <div className="ml-auto flex items-center gap-2">
                 <button
                   onClick={() => setDetailCampaign(focused)}
-                  className="px-3 py-1.5 border-2 border-brutal-fg bg-white text-[10px] font-bold uppercase tracking-wider hover:shadow-brutal transition"
+                  className="px-3 py-1.5 border border-neutral-200 bg-white text-[10px] font-bold uppercase tracking-wider hover:shadow-sm transition"
                 >
                   View details
                 </button>
                 <button
                   onClick={() => setFocusedCampaignId(null)}
-                  className="px-3 py-1.5 border-2 border-brutal-fg bg-white text-[10px] font-bold uppercase tracking-wider hover:bg-brutal-red/10 transition"
+                  className="px-3 py-1.5 border border-neutral-200 bg-white text-[10px] font-bold uppercase tracking-wider hover:bg-brutal-red/10 transition"
                 >
                   Clear filter ✕
                 </button>
@@ -806,7 +812,7 @@ export default function AnalyticsPage() {
           <ErrorBoundary><LivePulse workspaceId={workspaceId} /></ErrorBoundary>
 
           {/* STAT CARDS */}
-          <div className="grid md:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <AnimatedStatCard
               label="Contacts"
               value={overview?.total_subscribers ?? 0}
@@ -861,9 +867,9 @@ export default function AnalyticsPage() {
             missing one.
           */}
           {(overview?.lead_magnet?.submissions > 0 || overview?.lead_magnet?.clicks > 0) && (
-            <div className="border-3 border-brutal-fg bg-white">
-              <div className="border-b-3 border-brutal-fg bg-brutal-surface px-4 py-2 flex items-baseline gap-2">
-                <h3 className="font-heading text-lg uppercase tracking-wide">Capture Forms</h3>
+            <div className="border border-neutral-200 bg-white">
+              <div className="border-b border-neutral-200 bg-brutal-surface px-4 py-2 flex items-baseline gap-2">
+                <h3 className="text-lg font-semibold tracking-tight">Capture Forms</h3>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">
                   Last {days}d · not counted in broadcast rates
                 </span>
@@ -898,7 +904,7 @@ export default function AnalyticsPage() {
 
           {/* GROWTH CHART */}
           {growth.length > 0 ? (
-            <AnimatedGrowthChart key={days} points={growth} />
+            <AnimatedGrowthChart key={`${days}-${growth.length}`} points={growth} />
           ) : (
             <EmptyState
               title="No growth data yet"
@@ -934,12 +940,12 @@ export default function AnalyticsPage() {
 
           {/* SMS - collapsible, most users don't need it */}
           {SMS_ENABLED && smsStats && smsStats.reachable > 0 && (
-            <div className="border-3 border-brutal-fg bg-white shadow-brutal">
+            <div className="border border-neutral-200 bg-white shadow-sm">
               <button
                 onClick={() => setShowSms(!showSms)}
                 className="w-full flex items-center justify-between p-4 hover:bg-brutal-yellow/5 transition text-left"
               >
-                <h3 className="font-heading text-lg uppercase tracking-wide">📱 SMS Stats</h3>
+                <h3 className="text-lg font-semibold tracking-tight">SMS statistics</h3>
                 <span className={`text-sm font-bold transition-transform ${showSms ? 'rotate-180' : ''}`}>▼</span>
               </button>
               {showSms && (
@@ -960,9 +966,9 @@ export default function AnalyticsPage() {
           )}
 
           {/* Top Campaigns Table */}
-          <div className="border-3 border-brutal-fg overflow-x-auto bg-white shadow-brutal">
-            <div className="px-4 py-3 border-b-3 border-brutal-fg bg-brutal-bg">
-              <h3 className="font-heading text-lg uppercase tracking-wide">All Broadcasts</h3>
+          <div className="border border-neutral-200 overflow-x-auto bg-white shadow-sm">
+            <div className="px-4 py-3 border-b border-neutral-200 bg-brutal-bg">
+              <h3 className="text-lg font-semibold tracking-tight">Top broadcasts</h3>
             </div>
             {topCampaigns.length === 0 ? (
               <div className="p-6 text-center text-sm font-bold text-brutal-muted">
@@ -971,7 +977,7 @@ export default function AnalyticsPage() {
             ) : (
               <table className="w-full text-sm border-collapse">
                 <thead>
-                  <tr className="border-b-3 border-brutal-fg bg-brutal-bg">
+                  <tr className="border-b border-neutral-200 bg-brutal-bg">
                     {[
                       { key: 'name', label: 'Broadcast', align: 'left' },
                       { key: 'sent', label: 'Sent', align: 'right' },
