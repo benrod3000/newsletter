@@ -160,7 +160,9 @@ function WorkspaceSettings({ workspaceId, role }) {
   // inside this URI never leaves the browser.
   const totpQrDataUrl = useMemo(() => toQrDataUrl(totpQrUri), [totpQrUri])
   const [totpSettingUp, setTotpSettingUp] = useState(false)
-  const [totpEnabled, setTotpEnabled] = useState(false)
+  const [totpEnabled, setTotpEnabled] = useState(null)
+  const [totpStatusLoading, setTotpStatusLoading] = useState(false)
+  const [totpStatusError, setTotpStatusError] = useState('')
   const [totpCode, setTotpCode] = useState('')
   const [totpEnabling, setTotpEnabling] = useState(false)
   const [totpRecoveryCodes, setTotpRecoveryCodes] = useState([])
@@ -184,6 +186,27 @@ function WorkspaceSettings({ workspaceId, role }) {
       }
     }
   }, [workspaceId])
+
+  async function loadTotpStatus() {
+    setTotpStatusLoading(true)
+    setTotpStatusError('')
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'}/api/auth/totp/setup`, {
+        headers: { Authorization: `Bearer ${getAuthToken()}` },
+        cache: 'no-store',
+      })
+      const data = await res.json()
+      if (!res.ok || typeof data.enabled !== 'boolean') throw new Error('Could not verify account security status.')
+      setTotpEnabled(data.enabled)
+    } catch {
+      setTotpEnabled(null)
+      setTotpStatusError('Could not verify account security status. Try again.')
+    } finally { setTotpStatusLoading(false) }
+  }
+
+  useEffect(() => {
+    if (activeTab === 'security' && workspaceId) loadTotpStatus()
+  }, [activeTab, workspaceId])
 
   async function loadSmartTagHistory() {
     setSmartTagsLoading(true)
@@ -1227,7 +1250,11 @@ function WorkspaceSettings({ workspaceId, role }) {
             <h3 className="font-heading text-xl uppercase tracking-wide">Two-Factor Authentication</h3>
           </div>
 
-          {!totpSettingUp && !totpEnabled && <div>
+          {totpEnabled === null && <div role="status" className="text-sm text-brutal-muted">
+            {totpStatusLoading ? 'Checking account security…' : totpStatusError || 'Account security status not yet loaded.'}
+            {!totpStatusLoading && <Btn variant="secondary" size="sm" className="ml-3" onClick={loadTotpStatus}>Check status</Btn>}
+          </div>}
+          {!totpSettingUp && totpEnabled === false && <div>
             <p className="text-xs text-brutal-fg/70 leading-relaxed mb-4">
               Add an extra layer of security to your account. Once enabled, you will need a code from your authenticator app to sign in.
             </p>
@@ -1241,7 +1268,10 @@ function WorkspaceSettings({ workspaceId, role }) {
                   headers: { Authorization: 'Bearer ' + token },
                 })
                 var data = await res.json()
-                if (!res.ok || !data.secret || !data.uri) throw new Error('Setup failed')
+                if (!res.ok || !data.secret || !data.uri) {
+                  if (res.status === 409) await loadTotpStatus()
+                  throw new Error('Setup failed')
+                }
                 setTotpSecret(data.secret)
                 setTotpQrUri(data.uri)
               } catch(e) {
@@ -1251,7 +1281,7 @@ function WorkspaceSettings({ workspaceId, role }) {
             }}>Set Up Two-Factor Auth</Btn>
           </div>}
 
-          {totpSettingUp && !totpEnabled && <div>
+          {totpSettingUp && totpEnabled === false && <div>
             <p className="text-xs text-brutal-fg/70 leading-relaxed mb-4">
               Scan this QR code with your authenticator app (Google Authenticator, 1Password, Authy, etc.):
             </p>
@@ -1294,10 +1324,15 @@ function WorkspaceSettings({ workspaceId, role }) {
                       })
                       var data = await res.json()
                       if (!res.ok) {
+                        if (res.status === 409) await loadTotpStatus()
                         toast.addToast(data.error && data.error.message || 'Invalid code', 'error')
                         return
                       }
                       setTotpEnabled(true)
+                      setTotpSettingUp(false)
+                      setTotpSecret('')
+                      setTotpQrUri('')
+                      setTotpCode('')
                       setTotpRecoveryCodes(data.recovery_codes || [])
                       toast.addToast('Two-factor authentication enabled', 'success')
                     } catch(e) {
