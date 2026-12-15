@@ -651,10 +651,11 @@ function WorkspaceAnalytics({ workspaceId }) {
     document.title = 'Analytics | Veloce'
     // Deferred so the effect body itself never calls setState synchronously -
     // loadOverview sets loading/overview state before its first await.
-    queueMicrotask(() => loadOverview())
-    // Auto-refresh every 60 seconds
+    let cancelled = false
+    queueMicrotask(() => { if (!cancelled) loadOverview() })
     const interval = setInterval(() => loadOverview(true), 60000)
-    return () => { clearInterval(interval); requestSequence.current++ }
+    const invalidate = () => { requestSequence.current++ }
+    return () => { cancelled = true; clearInterval(interval); invalidate() }
   }, [workspaceId, days, loadOverview])
 
   useEffect(() => {
