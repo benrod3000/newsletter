@@ -45,6 +45,8 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
   const [testEmail, setTestEmail] = useState(ownEmail || '')
   const [testing, setTesting] = useState(false)
   const [testedFingerprint, setTestedFingerprint] = useState(null)
+  const [reviewReceipt, setReviewReceipt] = useState(null)
+  const [reviewRevision, setReviewRevision] = useState(campaign?.updated_at ?? null)
   const [estimate, setEstimate] = useState(null)
   const [estimateLoading, setEstimateLoading] = useState(false)
   const [estimateError, setEstimateError] = useState(null)
@@ -64,7 +66,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
 
   const fingerprint = contentFingerprint(campaign)
   // A test only counts for the content it was sent for.
-  const testValid = testedFingerprint !== null && testedFingerprint === fingerprint
+  const testValid = !!reviewReceipt && testedFingerprint !== null && testedFingerprint === fingerprint
   const testStale = testedFingerprint !== null && testedFingerprint !== fingerprint
 
   // The picker refuses past times in the browser, and the API refuses them
@@ -137,16 +139,24 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
     if (!email || testLock.current) return
     testLock.current = true
     setTestedFingerprint(null)
+    setReviewReceipt(null)
     setTestedAddress(null)
     setTesting(true)
     try {
-      await campaignsAPI.sendTest(workspaceId, campaign.id, email)
+      if (!reviewRevision) throw new Error('Saved revision unavailable. Reopen review.')
+      const { data } = await campaignsAPI.sendTest(workspaceId, campaign.id, email, reviewRevision)
+      const result = data?.data ?? data
+      if (typeof result?.review_receipt !== 'string' || !result.review_receipt || typeof result.revision !== 'string' || !result.revision) {
+        throw new Error('Server review verification is unavailable. No broadcast can be submitted.')
+      }
+      setReviewReceipt(result.review_receipt)
+      setReviewRevision(result.revision)
       setTestedFingerprint(fingerprint)
       setTestedAddress(email)
       toast.addToast(`Test sent to ${email}. Check it renders before continuing.`, 'success')
     } catch (err) {
       const msg = err?.response?.data?.error
-      toast.addToast(typeof msg === 'object' ? msg?.message : msg || 'Failed to send test', 'error')
+      toast.addToast(typeof msg === 'object' ? msg?.message : msg || err?.message || 'Failed to send test', 'error')
     } finally {
       testLock.current = false
       setTesting(false)
@@ -182,10 +192,10 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
         // new Date() reads that in the browser's timezone, which is the one the
         // person picking it is thinking in, and toISOString converts to the UTC
         // the API stores.
-        await campaignsAPI.schedule(workspaceId, campaign.id, new Date(sendAt).toISOString())
+        await campaignsAPI.schedule(workspaceId, campaign.id, new Date(sendAt).toISOString(), reviewReceipt)
         toast.addToast(`Scheduled for ${formatWhen(sendAt)}.`, 'success')
       } else {
-        const { data } = await campaignsAPI.send(workspaceId, campaign.id)
+        const { data } = await campaignsAPI.send(workspaceId, campaign.id, reviewReceipt)
         const body = data?.data ?? data
         // A send too large for one invocation finishes in the background. Saying
         // "sent" here would be a claim the response does not support.
@@ -210,6 +220,10 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
         setEstimate(null)
         setStep('confirm')
         setEstimateRetry(n => n + 1)
+      }
+      if (!rechecking && err?.response?.status === 409) {
+        setReviewReceipt(null)
+        setReviewNotice('The saved broadcast changed or your test review expired. Close and reopen review to test the current draft.')
       }
       setAcknowledged(false)
       sendLock.current = false
@@ -369,6 +383,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
           {step === 'send' && (
             <div className="space-y-4">
               <h3 className="text-xl font-semibold tracking-tight">Ready to send</h3>
+              {reviewNotice && <p role="alert" className="border border-neutral-200 bg-brutal-yellow/15 p-3 text-sm">{reviewNotice}</p>}
               <div className="border border-neutral-200 bg-brutal-bg p-4 space-y-2">
                 <Row label="Subject" value={campaign?.subject} />
                 <Row label="Recipients" value={recipientCount?.toLocaleString()} />
@@ -429,7 +444,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                     : 'This cannot be undone. Once sending starts, the emails are on their way.'}
                 </p>
               </div>
-              <p className="text-xs text-neutral-600">Recipients will be rechecked before this action. Eligibility can change afterward, especially for scheduled broadcasts. Delivery is not guaranteed.</p>
+              <p className="text-xs text-neutral-600">The server verifies the tested draft revision before accepting this action. Test verification expires after two hours. Recipients will be rechecked before this action. Eligibility can change afterward, especially for scheduled broadcasts. Delivery is not guaranteed.</p>
               <label className="flex items-start gap-2 text-sm font-medium">
                 <input type="checkbox" checked={acknowledged} disabled={sending} onChange={e => setAcknowledged(e.target.checked)} className="mt-1 accent-brutal-green" />
                 I reviewed the test email, audience and send timing.
