@@ -24,6 +24,15 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 15, 2026",
+      items: [
+        {
+          title: "Analytics puts audience health first",
+          body: "See current confirmed email eligibility and coordinate coverage separately from reporting-window activity. Recorded open and click rates require measured email sends, new contact records are not described as net growth, and form download clicks are not presented as unique claims. Changing periods no longer lets a late response replace the selected report.",
+        },
+      ],
+    },
+    {
       date: "December 14, 2026",
       items: [
         {
