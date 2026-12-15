@@ -2,6 +2,7 @@ import { Users, ShieldCheck, Clock, Plug, Upload, Search, Send } from 'lucide-re
 
 export const NAV_ITEMS = [
   { label: 'Features', href: '/#features' },
+  { label: 'Workflow', href: '/#workflow' },
   { label: 'Demo', href: '/demo' },
 ]
 
@@ -76,7 +77,7 @@ export const REACHABILITY_STATES = [
     id: 'reachable',
     label: 'Reachable',
     tone: 'green',
-    detail: 'Confirmed, still consented, not suppressed. Safe to send to today.',
+    detail: 'Confirmed, still consented, not suppressed, with an email address. Eligible for the confirmed email audience, not guaranteed delivery.',
   },
   {
     id: 'pending',
@@ -88,7 +89,7 @@ export const REACHABILITY_STATES = [
     id: 'blocked',
     label: 'Unreachable',
     tone: 'red',
-    detail: 'Unsubscribed, bounced or suppressed. The reason and the date stay on the record.',
+    detail: 'Unsubscribed, suppressed, missing permission or a usable email. Review the available reason on the contact record.',
   },
 ]
 
