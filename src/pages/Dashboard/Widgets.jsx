@@ -149,6 +149,11 @@ function WorkspaceWidgets({ workspaceId }) {
   const writeLock = useRef(false)
   const toast = useToast()
   const [widgets, setWidgets] = useState([])
+  const [reportDays, setReportDays] = useState(30)
+  const [reportVersion, setReportVersion] = useState(0)
+  const [report, setReport] = useState(null)
+  const reportKey = `${reportDays}:${reportVersion}`
+  const currentReport = report?.key === reportKey ? report : null
   const [lists, setLists] = useState([])
   const [loading, setLoading] = useState(true)
   // Without these, a failed load was indistinguishable from an empty workspace:
@@ -180,6 +185,21 @@ function WorkspaceWidgets({ workspaceId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId])
 
+  useEffect(() => {
+    if (!workspaceId || step !== 0) return
+    let cancelled = false
+    widgetsAPI.analytics(workspaceId, reportDays).then(({ data }) => {
+      if (cancelled) return
+      // An older API returns all-time data even when days is specified.
+      // Do not mislabel that response as a selected reporting window.
+      if (data?.period?.days !== reportDays || !Array.isArray(data.widgets)) throw new Error('Reporting window unavailable')
+      setReport({ key: reportKey, rows: data.widgets, error: false })
+    }).catch(() => {
+      if (!cancelled) setReport({ key: reportKey, rows: [], error: true })
+    })
+    return () => { cancelled = true }
+  }, [workspaceId, step, reportDays, reportKey])
+
   async function loadWidgets() {
     setLoading(true)
     setLoadError(null)
@@ -187,6 +207,7 @@ function WorkspaceWidgets({ workspaceId }) {
       const { data } = await widgetsAPI.list(workspaceId)
       if (!Array.isArray(data?.widgets)) throw new Error('Incomplete capture forms response')
       setWidgets(data.widgets)
+      setReportVersion(version => version + 1)
     } catch (err) {
       console.error('Failed to load widgets:', err)
       const apiError = err?.response?.data?.error
@@ -330,6 +351,7 @@ function WorkspaceWidgets({ workspaceId }) {
     try {
       await widgetsAPI.remove(workspaceId, id)
       setWidgets(prev => prev.filter(w => w.id !== id))
+      setReportVersion(version => version + 1)
       toast.addToast('Widget deleted', 'success')
     } catch (err) {
       const apiErr = err?.response?.data?.error
@@ -455,14 +477,14 @@ function WorkspaceWidgets({ workspaceId }) {
         )}
       </div>
 
-      {/* ======== WIZARD: Step 1 // Widget Details ======== */}
+      {/* ======== WIZARD: Step 1 // Form setup ======== */}
       {step === 1 && (
         <div className="border border-neutral-200 bg-white">
           {/* Wizard progress bar */}
           <div className="flex border-b-3 border-brutal-fg">
             <div className="flex-1 px-5 py-3 bg-brutal-yellow">
               <span className="text-xs font-bold uppercase tracking-wider">Step 1</span>
-              <p className="font-heading text-lg uppercase leading-none">Widget Details</p>
+              <p className="font-heading text-lg uppercase leading-none">Form setup</p>
             </div>
             <div className="flex-1 px-5 py-3 bg-brutal-surface">
               <span className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Step 2</span>
@@ -771,7 +793,7 @@ function WorkspaceWidgets({ workspaceId }) {
           <div className="flex border-b-3 border-brutal-fg">
             <div className="flex-1 px-5 py-3 bg-brutal-surface">
               <span className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Step 1 ✓</span>
-              <p className="font-heading text-lg text-brutal-muted uppercase leading-none">Widget Details</p>
+              <p className="font-heading text-lg text-brutal-muted uppercase leading-none">Form setup</p>
             </div>
             <div className="flex-1 px-5 py-3 bg-brutal-yellow">
               <span className="text-xs font-bold uppercase tracking-wider">Step 2</span>
@@ -1006,6 +1028,21 @@ function WorkspaceWidgets({ workspaceId }) {
             />
           ) : (
             <div className="space-y-4">
+              <section className="border border-neutral-200 p-4 space-y-2" aria-label="Form performance">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-base font-semibold">Form performance</h3>
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="form-report-days" className="text-xs text-neutral-600">Reporting window</label>
+                    <select id="form-report-days" value={reportDays} onChange={e => setReportDays(Number(e.target.value))} className="border border-neutral-200 bg-white px-2 py-1.5 text-sm">
+                      {[7, 30, 90].map(days => <option key={days} value={days}>Last {days} days</option>)}
+                    </select>
+                    <button type="button" onClick={() => setReportVersion(v => v + 1)} className="text-xs font-medium text-brutal-green underline">Refresh</button>
+                  </div>
+                </div>
+                <p className="text-xs text-neutral-600">Recorded form loads and submissions, not unique visitors. The submission-to-load ratio is not an attributed conversion funnel and may exceed 100%.</p>
+                {!currentReport && <p role="status" className="text-xs text-neutral-600">Loading performance…</p>}
+                {currentReport?.error && <p role="status" className="text-xs text-brutal-red">Performance is unavailable. Form editing remains available.</p>}
+              </section>
               {widgets.map(w => (
                 <div key={w.id} className="border border-neutral-200 bg-white transition">
                   <div className="p-6">
@@ -1029,7 +1066,7 @@ function WorkspaceWidgets({ workspaceId }) {
                         </div>
                         <p className="text-sm text-brutal-fg/60 mb-1">{w.headline}</p>
                         <p className="text-xs text-brutal-muted uppercase tracking-wider">
-                          List: {listName(w.list_id)} · Submissions: {w.submission_count || 0} · {WIDGET_TYPES.find(t => t.value === w.type)?.label || w.type}
+                          List: {listName(w.list_id)} · All-time submissions: {w.submission_count ?? 'Unavailable'} · {WIDGET_TYPES.find(t => t.value === w.type)?.label || w.type}
                         </p>
                         {w.collect_location !== false && (
                           <p className="text-[10px] font-bold text-brutal-green uppercase tracking-wider mt-1">
@@ -1072,6 +1109,8 @@ function WorkspaceWidgets({ workspaceId }) {
                       </div>
                     </div>
                   </div>
+
+                  <FormPerformance row={currentReport?.rows.find(row => row.id === w.id)} />
 
                   {/* Embed code panel (inline expand) */}
                   {showEmbed === w.id && (
@@ -1130,5 +1169,25 @@ function WorkspaceWidgets({ workspaceId }) {
         danger
       />
     </div>
+  )
+}
+
+function FormPerformance({ row }) {
+  const formatCount = (value) => Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString() : 'Unavailable'
+  const rate = row?.conversionRatePercent
+  const values = [
+    ['Recorded loads', formatCount(row?.impressions)],
+    ['Recorded submissions', formatCount(row?.submissions)],
+    ['Submissions / loads', typeof rate === 'number' && Number.isFinite(rate) && rate >= 0 ? `${rate.toFixed(1)}%` : 'Unavailable'],
+  ]
+  return (
+    <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-neutral-200 px-6 py-4">
+      {values.map(([label, value]) => (
+        <div key={label}>
+          <dt className="text-xs text-neutral-600">{label}</dt>
+          <dd className="mt-1 text-lg font-semibold tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
