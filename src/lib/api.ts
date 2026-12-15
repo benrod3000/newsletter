@@ -147,21 +147,22 @@ export const campaignsAPI = {
    * button marked a campaign pending and left it for a once-daily cron. These
    * are now two different verbs because they are two different intentions.
    */
-  send: (workspaceId: string, id: string) =>
-    api.post<ApiResponse>(`/api/clients/${workspaceId}/campaigns/${id}/send`),
+  send: (workspaceId: string, id: string, reviewReceipt: string) =>
+    api.post<ApiResponse>(`/api/clients/${workspaceId}/campaigns/${id}/send`, { review_receipt: reviewReceipt }),
   /**
    * Queue for a future time. `sendAt` is an ISO 8601 string; omitting it means
    * "as soon as the processor next runs", which is the old behaviour.
    */
-  schedule: (workspaceId: string, id: string, sendAt?: string) =>
+  schedule: (workspaceId: string, id: string, sendAt: string, reviewReceipt: string) =>
     api.patch<ApiResponse>(`/api/clients/${workspaceId}/campaigns/${id}`, {
       schedule_now: true,
+      review_receipt: reviewReceipt,
       ...(sendAt ? { schedule_for: sendAt } : {}),
     }),
   unschedule: (workspaceId: string, id: string) =>
     api.patch<ApiResponse>(`/api/clients/${workspaceId}/campaigns/${id}`, { unschedule: true }),
-  sendTest: (workspaceId: string, id: string, email: string) =>
-    api.post<ApiResponse>(`/api/clients/${workspaceId}/campaigns/${id}/test`, { email }),
+  sendTest: (workspaceId: string, id: string, email: string, expectedRevision?: string) =>
+    api.post<ApiResponse>(`/api/clients/${workspaceId}/campaigns/${id}/test`, { email, ...(expectedRevision ? { expected_revision: expectedRevision } : {}) }),
   publish: (workspaceId: string, id: string) =>
     api.post<ApiResponse>(`/api/clients/${workspaceId}/campaigns/${id}/publish`),
   /**

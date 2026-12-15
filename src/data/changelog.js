@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 14, 2026",
       items: [
         {
+          title: "Verify tested broadcasts on the server",
+          body: "Broadcast review now requires a server-verified test receipt for the saved draft revision. Changed or expired reviews are rejected before sending or scheduling, and scheduled broadcasts must be unscheduled before editing.",
+        },
+        {
           title: "A safer final review for Broadcasts",
           body: "Review your tested address, audience, and send timing before submitting a broadcast. The recipient count and targeting are checked again; changes require another review. Tests also expire when CSS or plain-text content changes. Broadcast drafts are isolated by workspace and the editor is locked while preparing review.",
         },
