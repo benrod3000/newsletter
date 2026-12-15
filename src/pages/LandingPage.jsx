@@ -101,16 +101,16 @@ export default function LandingPage() {
           <Badge variant="muted">Audience intelligence and email marketing</Badge>
 
           <h1 className="text-display leading-[0.85]">
-            Own your audience.{' '}
-            <span className="text-brutal-green">Know who you can reach.</span>
+            Stop Renting{' '}
+            <span className="text-brutal-green">Your Audience.</span>
           </h1>
 
           <p className="text-xl sm:text-2xl font-bold leading-tight max-w-2xl">
-            Know who you can reach, why you can reach them, and when to talk to them.
+            Own your contacts. Understand your audience. Control how you reach them.
           </p>
 
           <p className="text-base sm:text-lg text-brutal-fg/70 leading-relaxed max-w-2xl">
-            Build your contact list, understand permission and location, and send targeted newsletters with your own email provider. See what your audience does next.
+            Collect contacts, understand their consent, target by location and send meaningful newsletters through your own email provider.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center pt-1">
