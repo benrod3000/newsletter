@@ -7,6 +7,7 @@ import { useToast } from '../../components/Toast'
 import Btn from '../../components/ui/Button'
 import ConfirmModal from '../../components/ConfirmModal'
 import { SMS_ENABLED } from '../../lib/features'
+import CaptureFormView from '../../components/CaptureFormView'
 
 const EMBED_BASE = 'https://newsletter.brod3000.com/w'
 
@@ -52,7 +53,7 @@ const DEFAULT_FORM = {
   placeholder: 'you@example.com',
   fields: { email: { required: true } },
   styles: { primary_color: '#f5e642', bg_color: '#f5f5f0', text_color: '#0a0a0a', border_color: '#0a0a0a', button_text_color: '#0a0a0a' },
-  collect_location: true,
+  collect_location: false,
   // Off by default: delivering a file someone asked for and signing them up for
   // future mail are different things, and the second is not implied by the first.
   subscribe_to_list: false,
@@ -157,6 +158,8 @@ function WorkspaceWidgets({ workspaceId }) {
   const [loadError, setLoadError] = useState(null)
   const [listsError, setListsError] = useState(null)
   const [listsLoading, setListsLoading] = useState(true)
+  const [previewWidth, setPreviewWidth] = useState('desktop')
+  const [previewSuccess, setPreviewSuccess] = useState(false)
   const [step, setStep] = useState(0) // 0=list, 1=details, 2=content
   const [editingId, setEditingId] = useState(null)
   const [removingId, setRemovingId] = useState(null)
@@ -276,21 +279,6 @@ function WorkspaceWidgets({ workspaceId }) {
     setErrors(prev => ({ ...prev, download_url: undefined }))
   }
 
-  /**
-   * The inputs the public form will render, in its order.
-   *
-   * Kept as data so the preview stays a rendering of configuration rather than
-   * a second opinion about it. Email is unconditional here because it is
-   * unconditional in WidgetForm.jsx - see the note on TYPE_FIELD_PRESETS.
-   */
-  const previewFields = [
-    form.fields?.first_name?.required && { key: 'first_name', text: 'First name' },
-    form.fields?.last_name?.required && { key: 'last_name', text: 'Last name' },
-    { key: 'email', text: form.placeholder || 'you@example.com' },
-    form.fields?.phone?.required && { key: 'phone', text: 'Phone number' },
-    form.fields?.postal_code?.required && { key: 'postal_code', text: 'ZIP code' },
-  ].filter(Boolean)
-
   function validateStep(stepNum) {
     const errs = {}
     if (stepNum === 1) {
@@ -310,7 +298,7 @@ function WorkspaceWidgets({ workspaceId }) {
   }
 
   function nextStep() {
-    if (validateStep(1)) setStep(2)
+    if (validateStep(1)) { setPreviewSuccess(false); setStep(2) }
   }
 
   async function saveWidget(e) {
@@ -696,7 +684,7 @@ function WorkspaceWidgets({ workspaceId }) {
                   { key: 'last_name', label: 'Last Name' },
                   { key: 'phone', label: 'Phone' },
                   { key: 'postal_code', label: 'ZIP Code' },
-                  { key: 'collect_location', label: '📍 Location', toggle: true },
+                  { key: 'collect_location', label: 'Location', toggle: true },
                 ].map((f) => {
                   const isLocationToggle = f.key === 'collect_location'
                   const enabled = isLocationToggle
@@ -733,14 +721,15 @@ function WorkspaceWidgets({ workspaceId }) {
                   )
                 })}
               </div>
+              <p className="mt-2 text-xs text-neutral-600">Location is optional. When enabled, approximate location may be inferred from the visitor’s IP address, and visitors can choose to share precise coordinates. New forms start with location collection off.</p>
             </div>
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Form Size</label>
               <div className="flex border-3 border-brutal-fg overflow-x-auto">
                 {[
-                  { value: 'slim', label: 'Slim', desc: 'One row: field and button side by side. Inline strip.' },
-                  { value: 'small', label: 'Compact', desc: 'Email only, no headline. Fits tight spaces.' },
+                  { value: 'slim', label: 'Slim', desc: 'Email and button inline when space allows; additional fields stack.' },
+                  { value: 'small', label: 'Compact', desc: 'No headline. Fits tight spaces.' },
                   { value: 'medium', label: 'Standard', desc: 'Full form with headline and description.' },
                   { value: 'large', label: 'Large', desc: 'Bigger text and padding. Great for landing pages.' },
                 ].map((opt) => (
@@ -867,8 +856,8 @@ function WorkspaceWidgets({ workspaceId }) {
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
                       Background
-                      <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.text_color || '#0a0a0a', form.styles?.bg_color || '#f5f5f0').color }}>
-                        {contrastBadge(form.styles?.text_color || '#0a0a0a', form.styles?.bg_color || '#f5f5f0').pass}
+                      <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.text_color || '#0a0a0a', '#ffffff').color }}>
+                        {contrastBadge(form.styles?.text_color || '#0a0a0a', '#ffffff').pass}
                       </span>
                     </label>
                     <div className="flex gap-2">
@@ -883,8 +872,8 @@ function WorkspaceWidgets({ workspaceId }) {
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
                       Text Color
-                      <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.text_color || '#0a0a0a', form.styles?.bg_color || '#f5f5f0').color }}>
-                        {contrastBadge(form.styles?.text_color || '#0a0a0a', form.styles?.bg_color || '#f5f5f0').pass}
+                      <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.text_color || '#0a0a0a', '#ffffff').color }}>
+                        {contrastBadge(form.styles?.text_color || '#0a0a0a', '#ffffff').pass}
                       </span>
                     </label>
                     <div className="flex gap-2">
@@ -923,17 +912,7 @@ function WorkspaceWidgets({ workspaceId }) {
                         className="flex-1 px-2 py-2 bg-white border-3 border-brutal-fg text-[10px] font-mono focus:outline-none" />
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Button Text</label>
-                    <div className="flex gap-2">
-                      <input type="color" value={form.styles?.button_text_color || '#ffffff'}
-                        onChange={e => updateField('styles', { ...form.styles, button_text_color: e.target.value })}
-                        className="w-10 h-9 border-3 border-brutal-fg cursor-pointer" />
-                      <input type="text" value={form.styles?.button_text_color || '#ffffff'}
-                        onChange={e => updateField('styles', { ...form.styles, button_text_color: e.target.value })}
-                        className="flex-1 px-2 py-2 bg-white border-3 border-brutal-fg text-[10px] font-mono focus:outline-none" />
-                    </div>
-                  </div>
+
                 </div>
 
                 {/* Theme Presets */}
@@ -979,69 +958,31 @@ function WorkspaceWidgets({ workspaceId }) {
                 </div>
               </div>
 
-              {/* Right: Live Preview */}
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted mb-3">Live Preview · <span className="text-brutal-green">{form.size === 'small' ? 'Compact' : form.size === 'large' ? 'Large' : 'Standard'}</span></p>
-                <div className={`border-3 shadow-brutal transition-all duration-200 ${form.size === 'small' ? 'max-w-xs' : form.size === 'large' ? 'max-w-xl' : 'max-w-md'}`} style={{ borderColor: form.styles?.border_color || '#0a0a0a' }}>
-                  {form.size !== 'small' && (
-                    <div className="border-b-3 px-5 py-3" style={{ backgroundColor: form.styles?.primary_color || '#f5e642', borderColor: form.styles?.border_color || '#0a0a0a' }}>
-                      <p className={`font-heading uppercase leading-none ${form.size === 'large' ? 'text-2xl' : 'text-lg'}`} style={{ color: form.styles?.text_color || '#0a0a0a' }}>{form.headline || 'Your Headline'}</p>
-                    </div>
-                  )}
-                  <div className={`${form.size === 'small' ? 'p-3 space-y-2' : 'p-5 space-y-4'}`} style={{ backgroundColor: '#fff' }}>
-                    {form.size !== 'small' && (
-                      <p className="text-xs leading-relaxed" style={{ color: form.styles?.text_color || 'inherit' }}>
-                        {form.description || 'Your description here.'}
-                      </p>
-                    )}
-                    {/*
-                      The fields this form will actually render.
-
-                      This was a single hardcoded email box that ignored both
-                      `type` and `fields`, so every widget type previewed
-                      identically and toggling Phone or ZIP below changed
-                      nothing on screen. A preview that cannot show the
-                      difference between a Feedback form and a Lead Magnet is
-                      what made the type picker look like it did nothing.
-
-                      Order and conditions mirror WidgetForm.jsx, which is what
-                      visitors get; if that order changes, change it here too.
-                    */}
-                    {previewFields.map(f => (
-                      <div
-                        key={f.key}
-                        className="w-full bg-white border-3 text-xs text-brutal-muted"
-                        style={{ borderColor: form.styles?.border_color || '#0a0a0a', padding: form.size === 'small' ? '6px 12px' : '12px 16px' }}
-                      >
-                        {f.text}
-                      </div>
+              {/* Right: the published renderer, at the selected container width */}
+              <div className="min-w-0 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">Live preview</p>
+                  <div className="flex gap-1" role="group" aria-label="Preview width">
+                    {['desktop', 'mobile'].map(width => (
+                      <button key={width} type="button" aria-pressed={previewWidth === width}
+                        onClick={() => setPreviewWidth(width)}
+                        className={`border border-neutral-200 px-3 py-1.5 text-xs font-medium capitalize ${previewWidth === width ? 'bg-brutal-yellow' : 'bg-white'}`}>
+                        {width}
+                      </button>
                     ))}
-                    {form.type === 'feedback' && (
-                      <div
-                        className="w-full bg-white border-3 text-xs text-brutal-muted"
-                        style={{ borderColor: form.styles?.border_color || '#0a0a0a', padding: form.size === 'small' ? '6px 12px' : '12px 16px', minHeight: form.size === 'small' ? '2.5rem' : '4rem' }}
-                      >
-                        Your feedback...
-                      </div>
-                    )}
-                    {form.fields?.phone?.required && form.type !== 'sms_list' && (
-                      <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: form.styles?.text_color || '#a8a49a' }}>
-                        📱 Text me about events &amp; offers
-                      </p>
-                    )}
-                    <div className="w-full border-3 font-bold text-xs uppercase tracking-wider text-center"
-                      style={{ backgroundColor: form.styles?.primary_color || '#0a0a0a', borderColor: form.styles?.border_color || '#0a0a0a', color: form.styles?.button_text_color || '#ffffff', padding: form.size === 'small' ? '6px 12px' : '12px 16px' }}>
-                      {form.button_text || 'Button'}
-                    </div>
                   </div>
-                  {form.size !== 'small' && (
-                    <div className="border-t-3 px-5 py-2.5 text-center" style={{ borderColor: form.styles?.border_color || '#0a0a0a' }}>
-                      <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: form.styles?.text_color || '#a8a49a' }}>
-                        No spam. Unsubscribe anytime.
-                      </p>
-                    </div>
-                  )}
                 </div>
+                <div className="flex gap-1" role="group" aria-label="Preview state">
+                  <button type="button" aria-pressed={!previewSuccess} onClick={() => setPreviewSuccess(false)} className={`border border-neutral-200 px-3 py-1.5 text-xs ${!previewSuccess ? 'bg-brutal-yellow' : 'bg-white'}`}>Form</button>
+                  <button type="button" aria-pressed={previewSuccess} onClick={() => setPreviewSuccess(true)} className={`border border-neutral-200 px-3 py-1.5 text-xs ${previewSuccess ? 'bg-brutal-yellow' : 'bg-white'}`}>Success</button>
+                </div>
+                <div className={`mx-auto w-full min-w-0 transition-[max-width] motion-reduce:transition-none ${previewWidth === 'mobile' ? 'max-w-[375px]' : 'max-w-none'}`}>
+                  <div inert={true}>
+                    <CaptureFormView widget={form} preview submitted={previewSuccess} emailSent={form.type === 'lead_magnet'}
+                      downloadUrl={previewSuccess && form.type === 'coupon' ? form.download_url || 'EXAMPLE' : null} />
+                  </div>
+                </div>
+                <p className="text-xs text-neutral-600">Preview only. No contacts are created, emails sent or location requested. Desktop uses the available editor width; mobile is capped at 375 pixels.</p>
               </div>
             </div>
           </div>
