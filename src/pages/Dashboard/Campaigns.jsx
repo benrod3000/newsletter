@@ -18,6 +18,10 @@ import { smsSegments, estimateSmsCost, withoutNonGsm, MAX_SMS_SEGMENTS } from '.
 
 export default function CampaignsPage() {
   const { workspaceId, email } = useAuthStore()
+  return <WorkspaceBroadcasts key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} email={email} />
+}
+
+function WorkspaceBroadcasts({ workspaceId, email }) {
   const toast = useToast()
   const [campaigns, setCampaigns] = useState([])
   const [lists, setLists] = useState([])
@@ -39,6 +43,8 @@ export default function CampaignsPage() {
   // save rendered a green "Saved" over unsaved newsletter copy.
   const [autosaveFailed, setAutosaveFailed] = useState(false)
   const saveLock = useRef(false)
+  const reviewLock = useRef(false)
+  const [openingReview, setOpeningReview] = useState(false)
   const dirty = editingId === 'new' || editContent !== (editCampaign?.editor_html || '') || editSubject !== (editCampaign?.subject || '') || editAudience !== (editCampaign?.audience || 'confirmed')
   const [testEmailId, setTestEmailId] = useState(null)
   const [testEmail, setTestEmail] = useState('')
@@ -86,7 +92,7 @@ export default function CampaignsPage() {
           delete pendingSends.current[id]
           setSendingIds(({ [id]: _drop, ...rest }) => rest)
           await loadCampaigns()
-          toast.addToast(`Your newsletter reached ${(updated.sent_count || 0).toLocaleString()} people.`, 'success')
+          toast.addToast(`Broadcast reported sent: ${(updated.sent_count ?? 0).toLocaleString()}. See delivery reports for outcomes.`, 'success')
         } else if (pollCount >= 30) {
           // 5 min timeout (~10s × 30)
           clearInterval(intervalId)
@@ -160,7 +166,10 @@ export default function CampaignsPage() {
    * test send, and a real count from the same SQL predicate the send uses.
    */
   async function sendNow(id) {
-    if (saveLock.current) return
+    if (saveLock.current || reviewLock.current) return
+    reviewLock.current = true
+    setOpeningReview(true)
+    try {
     if (editingId) {
       if (id !== editingId) { toast.addToast('Close the current editor before reviewing another broadcast', 'warning'); return }
       id = await saveDraft()
@@ -170,7 +179,15 @@ export default function CampaignsPage() {
     // render behind the editor after an autosave.
     const saved = await refreshCampaign(id)
     if (!saved) return
+    if (saved.status !== 'draft' && saved.status !== 'scheduled') {
+      toast.addToast('This broadcast is no longer available to send.', 'warning')
+      return
+    }
     setSendFlowCampaign(saved)
+    } finally {
+      reviewLock.current = false
+      setOpeningReview(false)
+    }
   }
 
   /** The campaign as the server currently has it, which is what would be sent. */
@@ -241,7 +258,7 @@ export default function CampaignsPage() {
   }
 
   function closeEditor() {
-    if (saveLock.current) return
+    if (saveLock.current || reviewLock.current) return
     if (dirty) {
       setConfirmDiscard(true)
       return
@@ -261,7 +278,7 @@ export default function CampaignsPage() {
 
   // Explicit saves serialize writes and persist the complete draft before review.
   const saveDraft = useCallback(async ({ automatic = false } = {}) => {
-    if (!editingId || !workspaceId || saveLock.current) return null
+    if (!editingId || !workspaceId || saveLock.current || (automatic && reviewLock.current)) return null
     if (!editSubject.trim()) {
       if (!automatic) toast.addToast('Please enter a subject line', 'warning')
       return null
@@ -298,10 +315,10 @@ export default function CampaignsPage() {
   // Existing drafts only: never create a campaign merely because someone typed.
   // A failed background save waits for explicit retry instead of looping.
   useEffect(() => {
-    if (!editingId || editingId === 'new' || !dirty || autosaving || autosaveFailed || sendFlowCampaign || !editSubject.trim()) return
+    if (!editingId || editingId === 'new' || !dirty || autosaving || autosaveFailed || openingReview || sendFlowCampaign || !editSubject.trim()) return
     const timer = setTimeout(() => { saveDraft({ automatic: true }) }, 2000)
     return () => clearTimeout(timer)
-  }, [editingId, dirty, autosaving, autosaveFailed, sendFlowCampaign, editSubject, saveDraft])
+  }, [editingId, dirty, autosaving, autosaveFailed, openingReview, sendFlowCampaign, editSubject, saveDraft])
 
   return (
     <div className="space-y-8">
@@ -527,12 +544,12 @@ export default function CampaignsPage() {
               <span className="text-xl font-semibold tracking-tight">{editingId === 'new' ? 'New Broadcast' : 'Edit Broadcast'}</span>
               {editCampaign?.name && <span className="text-[10px] font-mono font-bold bg-brutal-fg text-brutal-yellow px-2 py-0.5">{editCampaign.name}</span>}
             </div>
-            <button onClick={closeEditor} disabled={autosaving} className="px-3 py-1 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:border-neutral-400 transition">
+            <button onClick={closeEditor} disabled={autosaving || openingReview || !!sendFlowCampaign} className="px-3 py-1 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:border-neutral-400 transition">
               Close
             </button>
           </div>
 
-          <fieldset disabled={autosaving || !!sendFlowCampaign} className="p-4 sm:p-6 space-y-6 min-w-0">
+          <fieldset disabled={autosaving || openingReview || !!sendFlowCampaign} className="p-4 sm:p-6 space-y-6 min-w-0">
             {/* Subject + Audience row */}
             <div className="grid sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
@@ -556,6 +573,9 @@ export default function CampaignsPage() {
                   onChange={(e) => setEditAudience(e.target.value)}
                   className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-bold focus-visible:outline-2"
                 >
+                  {!AUDIENCE_OPTIONS.some(opt => opt.value === editAudience) && !lists.some(l => `list:${l.id}` === editAudience) && (
+                    <option value={editAudience}>{getAudienceLabel(editAudience, lists)} (not in current options)</option>
+                  )}
                   {AUDIENCE_OPTIONS.map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
                   {lists.length > 0 && (<optgroup label="Custom Lists">{lists.map((l) => (<option key={`list:${l.id}`} value={`list:${l.id}`}>{l.name}</option>))}</optgroup>)}
                 </select>
@@ -569,11 +589,17 @@ export default function CampaignsPage() {
                     above. See the note on AUDIENCE_OPTIONS for why the map that
                     used to appear here is gone. */}
                 <p className="mt-1.5 text-xs font-medium text-brutal-muted">
+                  Only contacts eligible for email can receive broadcasts. The actual count is checked during review.{' '}
                   Sending to a location?{' '}
-                  <Link to="/dashboard/subscribers" className="text-brutal-green underline">
+                  <Link to="/dashboard/subscribers" onClick={e => {
+                    if (dirty || autosaving || openingReview) {
+                      e.preventDefault()
+                      toast.addToast('Save your draft before leaving to create a list.', 'warning')
+                    }
+                  }} className="text-brutal-green underline">
                     Filter contacts by radius
                   </Link>
-                  {' '}and create a list.
+                  {' '}and create a list. Lists are snapshots of matching contacts.
                 </p>
               </div>
             </div>
@@ -587,7 +613,7 @@ export default function CampaignsPage() {
                   onChange={setEditContent}
                   onSave={() => saveDraft()}
                   saving={autosaving}
-                  readOnly={autosaving || !!sendFlowCampaign}
+                  readOnly={autosaving || openingReview || !!sendFlowCampaign}
                 />
               </Suspense>
             </div>
@@ -634,7 +660,7 @@ export default function CampaignsPage() {
                   variant="primary"
                   size="md"
                   onClick={() => sendNow(editingId)}
-                  disabled={autosaving}
+                  disabled={autosaving || openingReview || !!sendFlowCampaign}
                 >
                   {/*
                     "Send Now" was a lie about what the button does even before
@@ -642,7 +668,7 @@ export default function CampaignsPage() {
                     labels name a process rather than promising an immediate
                     send, which is the point of the flow existing.
                   */}
-                  {'Review & Send'}
+                  {openingReview ? 'Preparing review…' : 'Review & Send'}
                 </Btn>
               </div>
             </div>
