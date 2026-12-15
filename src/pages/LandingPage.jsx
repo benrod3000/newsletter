@@ -390,11 +390,11 @@ export default function LandingPage() {
               { icon: MapPin, title: 'Geographic targeting', body: 'Filter mapped contacts by radius and turn matching contacts into a list for a local broadcast.' },
               { icon: Mail, title: 'Broadcast review', body: 'Compose an email, send a test, review eligible recipients and send now or schedule.' },
               { icon: BarChart3, title: 'Audience analytics', body: 'Track new contact records, recorded opens and clicks, and capture-form performance.' },
-            ].map(({ icon: Icon, title, body }) => (
-              <article key={title} className="bg-white p-5 sm:p-7 space-y-3">
-                <Icon size={22} aria-hidden="true" className="text-brutal-green" />
-                <h3 className="text-lg font-semibold">{title}</h3>
-                <p className="text-sm leading-relaxed text-neutral-600">{body}</p>
+            ].map(item => (
+              <article key={item.title} className="bg-white p-5 sm:p-7 space-y-3">
+                <item.icon size={22} aria-hidden="true" className="text-brutal-green" />
+                <h3 className="text-lg font-semibold">{item.title}</h3>
+                <p className="text-sm leading-relaxed text-neutral-600">{item.body}</p>
               </article>
             ))}
           </div>
