@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 14, 2026",
       items: [
         {
+          title: "Capture Forms preview the real published layout",
+          body: "The editor and public form share the same renderer, including slim and compact layouts, custom colors, fields and success messages. Preview desktop and mobile widths without creating contacts. New forms start with location collection off; existing enabled forms explain approximate IP location and ask for precise coordinates only when a visitor chooses to share them.",
+        },
+        {
           title: "Understand who you can reach by location",
           body: "The map reports coordinate coverage and confirmed email eligibility within selected areas, separately from all geographic matches. Overlapping circles count a contact once. Missing or unavailable data is explicitly identified.",
         },
