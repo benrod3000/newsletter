@@ -28,7 +28,7 @@ export const CHANGELOG = [
       items: [
         {
           title: "A safer final review for Broadcasts",
-          body: "Review your tested address, audience, and send timing before submitting a broadcast. The recipient count and targeting are checked again; changes require another review. Tests also expire when CSS or plain-text content changes.",
+          body: "Review your tested address, audience, and send timing before submitting a broadcast. The recipient count and targeting are checked again; changes require another review. Tests also expire when CSS or plain-text content changes. Broadcast drafts are isolated by workspace and the editor is locked while preparing review.",
         },
         {
           title: "Measure the performance of each Capture Form",
