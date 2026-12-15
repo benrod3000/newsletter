@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 14, 2026",
       items: [
         {
+          title: "Map selections stay with the contacts you are viewing",
+          body: "Opening Contacts in a different workspace or returning from the public demo no longer restores an unrelated radius. Applying a named saved filter also restores its map circles, so the map and contact table agree. Use Save Filter to keep a geographic audience for later.",
+        },
+        {
           title: "A lighter start and more resilient navigation",
           body: "Dashboard search, keyboard shortcuts and help now load with the dashboard rather than the public pages. If an application update leaves your browser requesting an old file, automatic recovery is limited so a persistent connection problem does not trap you in a reload loop.",
         },
