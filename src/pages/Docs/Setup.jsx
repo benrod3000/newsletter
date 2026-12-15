@@ -6,12 +6,12 @@ export default function Setup() {
     <article className="space-y-6">
       <h1 className="text-3xl font-heading uppercase tracking-tight leading-none">Setup Guide</h1>
       <div className="h-1 w-16 bg-brutal-yellow border-2 border-brutal-fg" />
-      <p className="text-sm text-brutal-fg/70">Configure your workspace and connect your email provider - Resend, SendGrid, or Amazon SES. You bring your own keys; Veloce never marks up your sending.</p>
+      <p className="text-sm text-brutal-fg/70">Configure your workspace with Resend, SendGrid or Amazon SES. You bring your own credentials and your provider's current pricing and limits apply.</p>
 
-      <Section title="Resend (Fastest to set up)">
-        <p>Resend is the quickest way to start sending. The free tier includes 3,000 emails per month, then $0.001 per email.</p>
+      <Section title="Resend">
+        <p>Verify your sender in Resend and create a sending-access key. Check Resend for current pricing and sending limits.</p>
         <ol className="text-sm text-brutal-fg/70 space-y-2 list-decimal list-inside">
-          <li>Create an account at <a href="https://resend.com" className="text-brutal-green underline" target="_blank" rel="noopener">resend.com</a> (free tier: 3,000 emails/month)</li>
+          <li>Create an account at <a href="https://resend.com" className="text-brutal-green underline" target="_blank" rel="noopener">resend.com</a></li>
           <li>Add and verify your sending domain in the Resend dashboard</li>
           <li>Create an API key with <strong>Sending access</strong> only (it starts with <strong>re_</strong>)</li>
           <li>In Veloce, go to Settings → Email Provider → select Resend</li>
@@ -23,7 +23,7 @@ export default function Setup() {
       </Section>
 
       <Section title="SendGrid">
-        <p>The SendGrid free tier includes 100 emails per day, which is plenty to start. You will need your own key - Veloce does not send on a shared SendGrid account.</p>
+        <p>Use your own SendGrid account with a verified sender and a restricted Mail Send key. Check SendGrid for current account requirements and pricing.</p>
         <ol className="text-sm text-brutal-fg/70 space-y-2 list-decimal list-inside">
           <li>Create a SendGrid account at <a href="https://sendgrid.com" className="text-brutal-green underline" target="_blank" rel="noopener">sendgrid.com</a></li>
           <li>Go to Settings → API Keys → Create API Key</li>
@@ -37,11 +37,11 @@ export default function Setup() {
         </p>
       </Section>
 
-      <Section title="Amazon SES (Cheapest at volume)">
-        <p>Amazon SES costs ~$1 per 10,000 emails sent - the cheapest option once you're sending at scale. Requires an AWS account.</p>
+      <Section title="Amazon SES">
+        <p>Requires an AWS account, a verified sender identity in your chosen region, and appropriate sending access. SES sandbox limits and production access may require additional setup.</p>
         <ol className="text-sm text-brutal-fg/70 space-y-2 list-decimal list-inside">
           <li>Create an AWS account at <a href="https://aws.amazon.com" className="text-brutal-green underline" target="_blank" rel="noopener">aws.amazon.com</a></li>
-          <li>Go to IAM → Users → Create a new user with Programmatic access</li>
+          <li>Create a dedicated IAM user or use approved restricted credentials for this integration. Create an access key only when required for the integration.</li>
           <li>Attach an inline policy allowing only sending, rather than <strong>AmazonSESFullAccess</strong>:</li>
         </ol>
         <pre className="mt-2 overflow-x-auto border-3 border-brutal-fg bg-brutal-surface-dark/40 p-3 text-[11px] leading-relaxed">
@@ -61,21 +61,22 @@ export default function Setup() {
           <li>Enter your AWS credentials, region, and verified from-email</li>
         </ol>
         <p className="text-sm text-brutal-fg/70 mt-2">
-          <strong>AmazonSESFullAccess</strong> additionally allows deleting verified identities, changing your sending configuration, and reading your send statistics. Veloce only ever calls the two send actions above.
+          <strong>AmazonSESFullAccess</strong> additionally allows deleting verified identities, changing your sending configuration, and reading your send statistics. Grant only the sending permissions needed by your integration. Scope the policy to your verified identity when possible.
         </p>
       </Section>
 
       <Section title="Custom Domain">
-        <p>You can configure a custom sender name and email address in Settings. This changes the "From" name your recipients see.</p>
+        <p>Configure your sender name and email address in Settings. The address must be authorized by your provider. Save the configuration, then use Test Provider. Review your domain authentication in Deliverability.</p>
       </Section>
 
-      <Section title="Widget Setup">
+      <Section title="Capture form setup">
         <p>To collect subscribers from your website:</p>
         <ol className="text-sm text-brutal-fg/70 space-y-2 list-decimal list-inside">
-          <li>Go to <strong>Widgets → + New Widget</strong></li>
-          <li>Choose a widget type (newsletter signup, lead magnet, event RSVP, etc.)</li>
-          <li>Customize the fields and styling</li>
-          <li>Copy the embed code and paste it on your website</li>
+          <li>Go to <strong>Capture Forms</strong></li>
+          <li>Create a form and choose its type (newsletter signup, lead magnet, event RSVP, coupon or feedback)</li>
+          <li>Customize the fields, wording and styling. Preview desktop and mobile layouts.</li>
+          <li>Choose whether to collect location; new forms default to off. Review marketing permission separately from the requested download or feedback.</li>
+          <li>Save the form, copy the embed code and paste it on your website. Test it with an address you control; published forms may create real contact records.</li>
         </ol>
       </Section>
     </article>

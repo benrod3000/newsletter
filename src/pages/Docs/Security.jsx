@@ -9,24 +9,19 @@ export default function Security() {
 
       <Section title="Data Protection">
         <ul className="text-sm text-brutal-fg/70 space-y-2">
-          <li><strong>Encryption at rest</strong>: All subscriber data is stored in a Supabase PostgreSQL database with encryption at rest.</li>
-          <li><strong>Encryption in transit</strong>: All API traffic uses TLS 1.3. No plaintext HTTP.</li>
-          <li><strong>Password security</strong>: Passwords are hashed with PBKDF2 before storage. We never see or store raw passwords.</li>
-          <li><strong>JWT authentication</strong>: All API requests are authenticated with signed JWTs. Tokens expire after 30 days.</li>
+          <li><strong>Encryption at rest</strong>: Subscriber records are stored in Supabase PostgreSQL. Review the hosting provider's security documentation for infrastructure protections.</li>
+          <li><strong>Encryption in transit</strong>: Use HTTPS when accessing the application and its API.</li>
+          <li><strong>Password security</strong>: Passwords are hashed with PBKDF2 before storage. Do not share your password or provider credentials.</li>
+          <li><strong>JWT authentication</strong>: Authenticated workspace routes use signed session tokens; public routes such as signup forms and unsubscribe links have separate access controls.</li>
         </ul>
       </Section>
 
       <Section title="Multi-Tenant Isolation">
-        <p className="text-sm text-brutal-fg/70">Every database query is scoped to the authenticated workspace. A workspace can never access another workspace's subscribers, campaigns, or settings. This is verified at the application layer on every request.</p>
+        <p className="text-sm text-brutal-fg/70">Workspace routes check authentication and permissions and use workspace-scoped database access. Account roles limit which operations are available.</p>
       </Section>
 
       <Section title="Rate Limiting">
-        <p className="text-sm text-brutal-fg/70">Authentication endpoints are rate-limited to prevent abuse:</p>
-        <ul className="text-sm text-brutal-fg/70 space-y-1 list-disc list-inside">
-          <li>Login: 5 attempts per minute per IP</li>
-          <li>Signup: 3 attempts per minute per IP</li>
-          <li>Password reset: 3 attempts per minute per IP</li>
-        </ul>
+        <p className="text-sm text-brutal-fg/70">Authentication endpoints have rate-limiting protections when configured.</p>
       </Section>
 
       <Section title="Sending Limits">
@@ -34,21 +29,25 @@ export default function Security() {
       </Section>
 
       <Section title="Email Compliance">
-        <p className="text-sm text-brutal-fg/70">Every email includes:</p>
+        <p className="text-sm text-brutal-fg/70">Marketing broadcasts use unsubscribe and sender identification mechanisms. Operators are responsible for verifying the content and required disclosures:</p>
         <ul className="text-sm text-brutal-fg/70 space-y-1 list-disc list-inside">
-          <li><strong>One-click unsubscribe</strong>: RFC 8058 compliant List-Unsubscribe header</li>
+          <li><strong>One-click unsubscribe</strong>: List-Unsubscribe headers where supported by the sending path</li>
           <li><strong>Unsubscribe link</strong>: Token-based, works without authentication</li>
           <li><strong>Sender identification</strong>: Clear from name and address</li>
-          <li><strong>Physical address</strong>: Configured per workspace</li>
+          <li><strong>Required disclosures</strong>: Review your message for applicable sender and physical-address requirements before sending.</li>
         </ul>
       </Section>
 
       <Section title="GDPR & Privacy">
-        <p className="text-sm text-brutal-fg/70">Subscribers can request data export or deletion at any time. Workspace operators have GDPR-compliant tools to manage subscriber data. See our <a href="/privacy" className="text-brutal-green underline">Privacy Policy</a> for details.</p>
+        <p className="text-sm text-brutal-fg/70">Subscribers can request data export or deletion at any time. Workspace operators can manage subscriber data using consent, export and deletion controls; these tools do not independently establish legal compliance. See our <a href="/privacy" className="text-brutal-green underline">Privacy Policy</a> for details.</p>
+      </Section>
+
+      <Section title="Location and consent">
+        <p className="text-sm text-neutral-600">Location collection is optional for new capture forms. Approximate location may differ from actual location; precise browser coordinates require visitor permission. Suppression is checked before email dispatch. Review the recorded permission and collect only what you need.</p>
       </Section>
 
       <Section title="Audit Logging">
-        <p className="text-sm text-brutal-fg/70">All subscriber data exports and deletions are logged with timestamps, admin identity, and action details for compliance purposes.</p>
+        <p className="text-sm text-brutal-fg/70">Audit logs record supported sensitive workspace actions, including contact exports and deletions. Review available records in Settings.</p>
       </Section>
     </article>
   )

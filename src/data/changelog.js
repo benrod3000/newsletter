@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 15, 2026",
       items: [
         {
+          title: "A clearer first-broadcast guide",
+          body: "Updated the documentation, provider setup and FAQ to explain permission, location coverage, test sends and reporting limitations. Mobile documentation now has direct page navigation. Overview provides a four-step setup checklist and isolates state by account and workspace.",
+        },
+        {
           title: "Explore a guided interactive demo",
           body: "Filter a fictional audience, apply geographic selections, customize a real form preview and simulate a broadcast review without sending an email. Sample analytics use clearly labeled fictional results.",
         },
