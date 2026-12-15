@@ -40,34 +40,14 @@ function Delta({ current, previous, unit = 'count', periodDays }) {
   )
 }
 
-function AnimatedStatCard({ label, value, delay = 0, current, previous, unit, periodDays, hint }) {
-  const ref = useRef(null)
-  const [displayed, setDisplayed] = useState(0)
-  const numVal = typeof value === 'number' ? value : parseFloat(String(value).replace(/[^0-9.]/g, '')) || 0
-  // Only the tweened branch needs state; the non-animated case renders numVal
-  // directly so the effect never has to setState synchronously on mount.
-  const shown = typeof value === 'number' && numVal > 0 ? displayed : numVal
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    gsap.fromTo(el, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, delay, ease: 'power3.out' })
-    if (typeof value !== 'number' || numVal <= 0) return
-    const proxy = { val: 0 }
-    const tw = gsap.to(proxy, {
-      val: numVal, duration: 1.2, delay: delay + 0.2, ease: 'power2.out',
-      onUpdate: () => setDisplayed(Math.round(proxy.val)),
-    })
-    return () => tw.kill()
-  }, [numVal, delay, value])
-
+function AnimatedStatCard({ label, value, current, previous, unit, periodDays, hint }) {
   return (
-    <div ref={ref} className="border border-neutral-200 bg-white p-6 border-t-[6px] border-t-brutal-yellow hover:shadow-sm transition">
-      <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted">{label}</p>
-      <p className="text-3xl font-bold mt-2 text-brutal-fg font-heading tracking-tight">
-        {typeof value === 'number' ? shown.toLocaleString() : value}
+    <div className="border border-neutral-200 bg-white p-4 sm:p-6">
+      <p className="text-xs font-medium text-neutral-600">{label}</p>
+      <p className="text-3xl font-semibold mt-2 text-brutal-fg tracking-tight tabular-nums">
+        {typeof value === 'number' ? value.toLocaleString() : value}
       </p>
-      {hint && <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted mt-1">{hint}</p>}
+      {hint && <p className="text-xs text-neutral-600 mt-1">{hint}</p>}
       {current != null && <Delta current={current} previous={previous} unit={unit} periodDays={periodDays} />}
     </div>
   )
@@ -139,7 +119,7 @@ function AnimatedGrowthChart({ points, height = 40 }) {
         </span>
       </div>
       <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted mb-5">
-        Drag across bars to compare a range against the period average.
+        UTC dates. Drag across bars to compare a range against the period average.
       </p>
       <div
         ref={chartRef}
@@ -170,10 +150,10 @@ function AnimatedGrowthChart({ points, height = 40 }) {
                   inRange ? 'bg-brutal-fg' : 'bg-brutal-yellow hover:bg-brutal-yellow-dark'
                 }`}
                 style={{ height: `${(b.total / max) * 100}%` }}
-                title={`${b.total.toLocaleString()} ${bucketed ? 'in week of' : 'on'} ${new Date(b.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} (${vsAvgLabel})`}
+                title={`${b.total.toLocaleString()} ${bucketed ? 'in week of' : 'on'} ${new Date(b.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })} (${vsAvgLabel})`}
               />
               <span className="text-[10px] font-bold text-brutal-muted whitespace-nowrap h-3">
-                {i % labelEvery === 0 ? new Date(b.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}
+                {i % labelEvery === 0 ? new Date(b.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : ''}
               </span>
             </div>
           )
@@ -182,8 +162,8 @@ function AnimatedGrowthChart({ points, height = 40 }) {
       {range && (
         <div className="mt-4 border border-neutral-200 bg-brutal-yellow/20 px-3 py-2 flex items-center gap-3 flex-wrap">
           <span className="text-[10px] font-bold uppercase tracking-wider">
-            {new Date(bars[range[0]].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-            {range[1] > range[0] && ` to ${new Date(bars[range[1]].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`}
+            {new Date(bars[range[0]].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })}
+            {range[1] > range[0] && ` to ${new Date(bars[range[1]].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })}`}
           </span>
           <span className="text-xs font-bold">
             {rangeTotal.toLocaleString()} total
@@ -839,7 +819,6 @@ function WorkspaceAnalytics({ workspaceId }) {
               previous={prev?.new_subscribers}
               unit="count"
               periodDays={days}
-              delay={0}
             />
             <AnimatedStatCard
               label={`Email broadcasts sent (${days}d)`}
@@ -849,7 +828,6 @@ function WorkspaceAnalytics({ workspaceId }) {
               previous={prev?.campaigns_sent}
               unit="count"
               periodDays={days}
-              delay={0.1}
             />
             <AnimatedStatCard
               label="Recorded open rate"
@@ -859,7 +837,6 @@ function WorkspaceAnalytics({ workspaceId }) {
               hint={`${fmt(overview?.recorded_unique_opens)} unique per broadcast`}
               unit="points"
               periodDays={days}
-              delay={0.2}
             />
             <AnimatedStatCard
               label="Recorded click rate"
@@ -869,7 +846,6 @@ function WorkspaceAnalytics({ workspaceId }) {
               hint={`${fmt(overview?.recorded_unique_clicks)} unique per broadcast`}
               unit="points"
               periodDays={days}
-              delay={0.3}
             />
           </div>
 
