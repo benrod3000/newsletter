@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, cleanup, screen } from '@testing-library/react'
+import { render, cleanup, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import WidgetForm from './WidgetForm'
+import axios from 'axios'
 
 /**
  * The embedded capture form, actually rendered.
@@ -21,7 +22,7 @@ import WidgetForm from './WidgetForm'
 vi.mock('axios', () => ({
   default: {
     // Never resolves, so the component stays in its loading state.
-    get: () => new Promise(() => {}),
+    get: vi.fn(() => new Promise(() => {})),
     post: vi.fn(),
   },
 }))
@@ -37,6 +38,7 @@ function renderWidget() {
 }
 
 beforeEach(() => {
+  axios.get.mockReset().mockImplementation(() => new Promise(() => {}))
   vi.stubGlobal('ResizeObserver', class {
     observe() {}
     unobserve() {}
@@ -70,5 +72,27 @@ describe('WidgetForm', () => {
     const { container } = renderWidget()
     expect(container.querySelectorAll('.skeleton')).toHaveLength(2)
     expect(container.textContent).not.toContain('Loading widget')
+  })
+})
+
+describe('Visitor location preference', () => {
+  const widget = { size: 'slim', type: 'newsletter', button_text: 'Subscribe', collect_location: true }
+  it('does not request geolocation on typing or blur; only on explicit action', async () => {
+    const getCurrentPosition = vi.fn()
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
+    axios.get.mockResolvedValueOnce({ data: { widget } })
+    renderWidget()
+    const email = await screen.findByLabelText('Email address')
+    fireEvent.change(email, { target: { value: 'test@example.com' } })
+    fireEvent.blur(email)
+    expect(getCurrentPosition).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Use my precise location' }))
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1)
+  })
+  it('omits location sharing on disabled forms', async () => {
+    axios.get.mockResolvedValueOnce({ data: { widget: { ...widget, collect_location: false } } })
+    renderWidget()
+    await screen.findByLabelText('Email address')
+    expect(screen.queryByText('Use my precise location')).not.toBeInTheDocument()
   })
 })
