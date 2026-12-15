@@ -79,10 +79,10 @@ describe('resolveInRange', () => {
     expect(got).toEqual({ count: 500, sampling: false, source: 'server' })
   })
 
-  it('falls back to summing clusters, which is still not a sample', () => {
+  it('labels rounded cluster totals as estimates', () => {
     const got = resolveInRange({ exact: null, clusters, locations, sampleCount: 2, loadedCount: 50, total: 10312 })
     expect(got.count).toBe(500)
-    expect(got.sampling).toBe(false)
+    expect(got.sampling).toBe(true)
     expect(got.source).toBe('clusters')
   })
 
@@ -110,12 +110,13 @@ describe('resolveInRange', () => {
     expect(got.sampling).toBe(false)
   })
 
-  it('does not claim to be sampling when the total is unknown', () => {
-    // A missing total is not evidence that the page is complete, but it is not
-    // evidence that it is partial either - and a tilde next to a number the user
-    // cannot check is worse than no mark.
+  it('labels unknown page coverage as an estimate', () => {
     const got = resolveInRange({ clusters: null, locations, sampleCount: 8, loadedCount: 8, total: null })
-    expect(got.sampling).toBe(false)
+    expect(got.sampling).toBe(true)
+  })
+
+  it('preserves an exact server count of zero', () => {
+    expect(resolveInRange({ exact: 0, clusters, locations })).toEqual({ count: 0, sampling: false, source: 'server' })
   })
 
   it('reports zero rather than NaN when a cluster carries no total', () => {
