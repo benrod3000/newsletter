@@ -145,6 +145,14 @@ export default function WidgetsPage() {
   return <WorkspaceWidgets key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} />
 }
 
+const BUILDER_STAGES = ['Setup', 'Permission & fields', 'Design', 'Review']
+
+function BuilderProgress({ step }) {
+  return <ol aria-label="Form builder progress" className="grid grid-cols-2 sm:grid-cols-4 border-b border-neutral-200">
+    {BUILDER_STAGES.map((name, i) => <li key={name} aria-current={step === i + 1 ? 'step' : undefined} className={`p-3 sm:p-4 text-sm font-medium border-b sm:border-b-0 border-r border-neutral-200 ${step === i + 1 ? 'bg-brutal-yellow' : 'text-neutral-600'}`}><span className="block text-xs mb-1">Step {i + 1}</span>{name}</li>)}
+  </ol>
+}
+
 function WorkspaceWidgets({ workspaceId }) {
   const writeLock = useRef(false)
   const toast = useToast()
@@ -165,7 +173,7 @@ function WorkspaceWidgets({ workspaceId }) {
   const [listsLoading, setListsLoading] = useState(true)
   const [previewWidth, setPreviewWidth] = useState('desktop')
   const [previewSuccess, setPreviewSuccess] = useState(false)
-  const [step, setStep] = useState(0) // 0=list, 1=details, 2=content
+  const [step, setStep] = useState(0) // 0=list, 1=setup, 2=permission, 3=design, 4=review
   const [editingId, setEditingId] = useState(null)
   const [removingId, setRemovingId] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -241,6 +249,8 @@ function WorkspaceWidgets({ workspaceId }) {
     setEditingId(null)
     setErrors({})
     setIsDirty(false)
+    setPreviewWidth('desktop')
+    setPreviewSuccess(false)
     setStep(1)
   }
 
@@ -266,6 +276,8 @@ function WorkspaceWidgets({ workspaceId }) {
       email_heading: w.email_heading || '',
       email_body: w.email_body || '',
     })
+    setPreviewWidth('desktop')
+    setPreviewSuccess(false)
     setEditingId(w.id)
     setErrors({})
     setIsDirty(false)
@@ -314,26 +326,37 @@ function WorkspaceWidgets({ workspaceId }) {
         errs.download_url = form.type === 'lead_magnet' ? 'Upload a file or paste a link' : 'Required'
       }
     }
+    if (stepNum === 3) {
+      if (!form.button_text.trim()) errs.button_text = 'Enter a button label.'
+      if (!form.success_message.trim()) errs.success_message = 'Enter a success message.'
+      if (!['slim', 'small'].includes(form.size) && !form.headline.trim()) errs.headline = 'Enter a headline.'
+      if (Object.values(form.styles || {}).some(value => typeof value !== 'string' || !/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(value))) errs.styles = 'Use valid hexadecimal colors.'
+    }
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
 
   function nextStep() {
-    if (validateStep(1)) { setPreviewSuccess(false); setStep(2) }
+    if (step === 1 && !validateStep(1)) return
+    if (step === 3 && !validateStep(3)) return
+    setPreviewSuccess(false)
+    setStep(current => Math.min(current + 1, 4))
   }
 
   async function saveWidget(e) {
     e?.preventDefault()
-    if (!workspaceId || writeLock.current || !validateStep(1)) return
+    if (!workspaceId || writeLock.current || step !== 4) return
+    if (!validateStep(1)) { setStep(1); return }
+    if (!validateStep(3)) { setStep(3); return }
     writeLock.current = true
     setSaving(true)
     try {
       if (editingId) {
         await widgetsAPI.update(workspaceId, editingId, form)
-        toast.addToast('Widget updated', 'success')
+        toast.addToast('Capture form updated', 'success')
       } else {
         await widgetsAPI.create(workspaceId, form)
-        toast.addToast('Widget created. Grab your embed code!', 'success')
+        toast.addToast('Capture form published. Copy its embed code.', 'success')
       }
       setStep(0)
       resetForm()
@@ -480,23 +503,31 @@ function WorkspaceWidgets({ workspaceId }) {
       {/* ======== WIZARD: Step 1 // Form setup ======== */}
       {step === 1 && (
         <div className="border border-neutral-200 bg-white">
-          {/* Wizard progress bar */}
-          <div className="flex border-b-3 border-brutal-fg">
-            <div className="flex-1 px-5 py-3 bg-brutal-yellow">
-              <span className="text-xs font-bold uppercase tracking-wider">Step 1</span>
-              <p className="font-heading text-lg uppercase leading-none">Form setup</p>
-            </div>
-            <div className="flex-1 px-5 py-3 bg-brutal-surface">
-              <span className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Step 2</span>
-              <p className="font-heading text-lg text-brutal-muted uppercase leading-none">Form Content</p>
-            </div>
-          </div>
+          <BuilderProgress step={step} />
 
           <div className="p-4 sm:p-7 space-y-6">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Form type</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {WIDGET_TYPES.map((t) => (
+                  <button
+                    key={t.value}
+                    type="button"
+                    aria-pressed={form.type === t.value}
+                    onClick={() => selectType(t.value)}
+                    className={`text-left px-3 py-2.5 border-3 text-xs transition ${form.type === t.value ? 'border-brutal-fg bg-brutal-yellow text-brutal-fg' : 'border-brutal-fg/20 bg-white text-brutal-muted hover:border-brutal-fg'}`}
+                  >
+                    <span className="font-bold block">{t.label}</span>
+                    <span className="text-[9px] block mt-0.5">{t.desc}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
-                  Widget Name
+                  Form name
                 </label>
                 <input
                   value={form.name}
@@ -604,6 +635,19 @@ function WorkspaceWidgets({ workspaceId }) {
               )}
             </div>
 
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Btn onClick={nextStep}>Next: permission &amp; fields</Btn>
+              <Btn variant="ghost" onClick={() => { if (isDirty) setConfirmDiscard('cancel'); else resetForm() }}>Cancel</Btn>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="border border-neutral-200 bg-white">
+          <BuilderProgress step={step} />
+          <div className="p-4 sm:p-7 space-y-6">
+            <p className="text-sm text-neutral-600">Choose the information and permission you need. A download or feedback submission is not automatically permission for future marketing.</p>
             <label className="flex items-start gap-3 border-3 border-brutal-fg bg-white p-4 cursor-pointer">
               <input
                 type="checkbox"
@@ -682,23 +726,6 @@ function WorkspaceWidgets({ workspaceId }) {
             )}
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Widget Type</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {WIDGET_TYPES.map((t) => (
-                  <button
-                    key={t.value}
-                    type="button"
-                    onClick={() => selectType(t.value)}
-                    className={`text-left px-3 py-2.5 border-3 text-xs transition ${form.type === t.value ? 'border-brutal-fg bg-brutal-yellow text-brutal-fg' : 'border-brutal-fg/20 bg-white text-brutal-muted hover:border-brutal-fg'}`}
-                  >
-                    <span className="font-bold block">{t.label}</span>
-                    <span className="text-[9px] block mt-0.5">{t.desc}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Fields to Collect</label>                <p className="text-[9px] text-brutal-muted font-bold uppercase tracking-wider mb-2">Choose what info to collect from visitors</p>              <div className="flex flex-wrap gap-2">
                 {[
                   { key: 'email', label: 'Email', required: true },
@@ -717,6 +744,7 @@ function WorkspaceWidgets({ workspaceId }) {
                       key={f.key}
                       type="button"
                       disabled={f.required}
+                      aria-pressed={Boolean(f.required || enabled)}
                       // Email is not a preference. A contact is identified by
                       // address (subscribers.email is NOT NULL and unique per
                       // workspace), so this stays on for every type - said out
@@ -746,6 +774,23 @@ function WorkspaceWidgets({ workspaceId }) {
               <p className="mt-2 text-xs text-neutral-600">Location is optional. When enabled, approximate location may be inferred from the visitor’s IP address, and visitors can choose to share precise coordinates. New forms start with location collection off.</p>
             </div>
 
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Btn onClick={nextStep}>Next: design</Btn>
+              <Btn variant="secondary" onClick={() => setStep(1)}>Back</Btn>
+              <Btn variant="ghost" onClick={() => { if (isDirty) setConfirmDiscard('cancel'); else resetForm() }}>Cancel</Btn>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======== WIZARD: Step 2 // Form Content + Preview ======== */}
+      {(step === 3 || step === 4) && (
+        <fieldset disabled={saving} className="border border-neutral-200 bg-white min-w-0">
+          <BuilderProgress step={step} />
+          <div className="p-4 sm:p-7">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {/* Left: Content fields */}
+              {step === 3 ? <div className="space-y-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Form Size</label>
               <div className="flex border-3 border-brutal-fg overflow-x-auto">
@@ -758,6 +803,7 @@ function WorkspaceWidgets({ workspaceId }) {
                   <button
                     key={opt.value}
                     type="button"
+                    aria-pressed={form.size === opt.value}
                     onClick={() => updateField('size', opt.value)}
                     className={`flex-1 min-w-[7rem] px-3 py-2.5 text-xs font-bold uppercase tracking-wider border-r border-brutal-fg last:border-r-0 transition leading-tight ${form.size === opt.value ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'}`}
                   >
@@ -768,43 +814,7 @@ function WorkspaceWidgets({ workspaceId }) {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-3 pt-2">
-              <button
-                onClick={nextStep}
-                className="px-6 py-2.5 border-3 border-brutal-fg bg-brutal-fg text-white font-bold text-sm uppercase tracking-wider hover:shadow-brutal transition"
-              >
-                Next → Form Content
-              </button>
-              <button
-                type="button"
-                onClick={() => { if (isDirty) setConfirmDiscard('cancel'); else { setStep(0); resetForm() } }}
-                className="px-4 py-2.5 border-3 border-brutal-fg bg-white text-brutal-fg font-bold text-sm uppercase tracking-wider hover:opacity-80 transition"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* ======== WIZARD: Step 2 // Form Content + Preview ======== */}
-      {step === 2 && (
-        <fieldset disabled={saving} className="border border-neutral-200 bg-white min-w-0">
-          <div className="flex border-b-3 border-brutal-fg">
-            <div className="flex-1 px-5 py-3 bg-brutal-surface">
-              <span className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Step 1 ✓</span>
-              <p className="font-heading text-lg text-brutal-muted uppercase leading-none">Form setup</p>
-            </div>
-            <div className="flex-1 px-5 py-3 bg-brutal-yellow">
-              <span className="text-xs font-bold uppercase tracking-wider">Step 2</span>
-              <p className="font-heading text-lg uppercase leading-none">Form Content</p>
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-7">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Left: Content fields */}
-              <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Headline</label>
                   <input
@@ -909,7 +919,7 @@ function WorkspaceWidgets({ workspaceId }) {
                   </div>
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
-                      Button Text
+                      Button text color
                       <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.button_text_color || '#ffffff', form.styles?.primary_color || '#f5e642').color }}>
                         {contrastBadge(form.styles?.button_text_color || '#ffffff', form.styles?.primary_color || '#f5e642').pass}
                       </span>
@@ -944,7 +954,7 @@ function WorkspaceWidgets({ workspaceId }) {
                     {[
                       { label: 'Veloce', s: { primary_color: '#f5e642', bg_color: '#f5f5f0', text_color: '#0a0a0a', border_color: '#0a0a0a', button_text_color: '#0a0a0a' } },
                       { label: 'Clean', s: { primary_color: '#2563eb', bg_color: '#ffffff', text_color: '#1a1a1a', border_color: '#e5e7eb', button_text_color: '#ffffff' } },
-                      { label: 'Midnight', s: { primary_color: '#6366f1', bg_color: '#1a1a1a', text_color: '#f5f5f5', border_color: '#333333', button_text_color: '#ffffff' } },
+                      { label: 'Midnight', s: { primary_color: '#6366f1', bg_color: '#1a1a1a', text_color: '#171717', border_color: '#333333', button_text_color: '#ffffff' } },
                     ].map(t => (
                       <button key={t.label} type="button"
                         onClick={() => updateField('styles', t.s)}
@@ -955,30 +965,32 @@ function WorkspaceWidgets({ workspaceId }) {
                   </div>
                 </div>
 
+                {Object.keys(errors).length > 0 && <div role="alert" className="text-sm text-brutal-red space-y-1">{Object.values(errors).filter(Boolean).map(message => <p key={message}>{message}</p>)}</div>}
                 <div className="flex flex-wrap gap-3 pt-2">
-                  <button
-                    onClick={saveWidget}
-                    disabled={saving}
-                    className="px-6 py-2.5 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-sm uppercase tracking-wider hover:shadow-brutal disabled:opacity-50 transition"
-                  >
-                    {saving ? 'Saving...' : editingId ? 'Update Widget' : 'Create Widget'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStep(1)}
-                    className="px-4 py-2.5 border-3 border-brutal-fg bg-white text-brutal-fg font-bold text-sm uppercase tracking-wider hover:bg-brutal-yellow transition"
-                  >
-                    ← Back
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { if (isDirty) setConfirmDiscard('cancel'); else { setStep(0); resetForm() } }}
-                    className="px-4 py-2.5 border-3 border-brutal-fg bg-white text-brutal-muted font-bold text-sm uppercase tracking-wider hover:text-brutal-red transition"
-                  >
-                    Cancel
-                  </button>
+                  <Btn onClick={nextStep}>Next: review</Btn>
+                  <Btn variant="secondary" onClick={() => setStep(2)}>Back</Btn>
+                  <Btn variant="ghost" onClick={() => { if (isDirty) setConfirmDiscard('cancel'); else resetForm() }}>Cancel</Btn>
                 </div>
-              </div>
+              </div> : <div className="space-y-4">
+                <h3 className="text-lg font-semibold">Review before publishing</h3>
+                <dl className="divide-y divide-neutral-200 border-y border-neutral-200 text-sm">
+                  {[
+                    ['Form name', form.name],
+                    ['Type', WIDGET_TYPES.find(t => t.value === form.type)?.label || form.type],
+                    ['Target list', lists.find(l => l.id === form.list_id)?.name || 'Unavailable'],
+                    ['Add contacts to list', form.subscribe_to_list ? 'On' : 'Off'],
+                    ['Location collection', form.collect_location ? 'On (approximate IP or visitor-shared coordinates)' : 'Off'],
+                    ['Fields', Object.keys(form.fields || {}).filter(key => form.fields[key]?.required).join(', ')],
+                    ['Layout', form.size],
+                  ].map(([label, value]) => <div key={label} className="py-3 space-y-1"><dt className="text-xs text-neutral-600">{label}</dt><dd className="font-medium break-words">{value}</dd></div>)}
+                </dl>
+                <p className="text-sm text-neutral-600">{editingId ? 'Saving updates the existing public form.' : 'Publishing creates a public form you can embed.'} Check both preview widths and the success state. No preview submission is made.</p>
+                <div className="flex flex-wrap gap-3">
+                  <Btn onClick={saveWidget} loading={saving}>{editingId ? 'Save changes' : 'Publish form'}</Btn>
+                  <Btn variant="secondary" onClick={() => setStep(3)}>Back</Btn>
+                  <Btn variant="ghost" onClick={() => { if (isDirty) setConfirmDiscard('cancel'); else resetForm() }}>Cancel</Btn>
+                </div>
+              </div>}
 
               {/* Right: the published renderer, at the selected container width */}
               <div className="min-w-0 space-y-3">
