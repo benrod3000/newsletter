@@ -7,7 +7,7 @@ import { fmt, fmtPct, NOT_MEASURED } from '../../lib/format'
 import { LoadingState } from '../../components/ux'
 import MetricCard from '../../components/ui/MetricCard'
 import Panel from '../../components/ui/Panel'
-import { Mail, Upload, Zap, Globe, AlertTriangle } from 'lucide-react'
+import { Mail, Upload, Settings, Globe, AlertTriangle } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import { relativeTime } from '../../lib/time'
 import { describeAudit, SENSITIVE_ACTIONS } from '../../lib/audit'
@@ -322,6 +322,8 @@ export default function DashboardHome() {
    * than the most recent. "How did the one I just sent do" is the question this
    * page is being opened to answer, so sort by time here.
    */
+  const reachable = !error && Number.isInteger(stats?.reachable_email_subscribers) && stats.reachable_email_subscribers >= 0 ? stats.reachable_email_subscribers : null
+  const totalContacts = !error && Number.isInteger(stats?.total_subscribers) && stats.total_subscribers >= 0 ? stats.total_subscribers : null
   const lastBroadcast = (stats?.top_campaigns ?? [])
     .slice()
     .sort((a, b) => new Date(b.sent_at) - new Date(a.sent_at))[0] ?? null
@@ -394,6 +396,23 @@ export default function DashboardHome() {
         </div>
       )}
 
+      {/* Reachability is current audience eligibility, not historical engagement. */}
+      {!loading && (
+        <Panel title="Email reachability">
+          <div className="grid gap-5 sm:grid-cols-2 sm:items-center">
+            <div>
+              <p className="text-3xl sm:text-5xl font-semibold tracking-tight text-brutal-green tabular-nums">{reachable === null ? NOT_MEASURED : fmt(reachable)}</p>
+              <p className="mt-1 text-sm font-medium">Confirmed contacts eligible for email</p>
+              <p className="mt-2 text-sm text-neutral-600">{reachable === null ? 'Reachability is currently unavailable.' : totalContacts !== null ? `Out of ${fmt(totalContacts)} contacts on file.` : 'Total contacts unavailable.'}</p>
+            </div>
+            <div className="space-y-3 text-sm text-neutral-600">
+              <p>Confirmed, opted in to email, and not suppressed. This is audience eligibility, not a guarantee of delivery or the count for a particular broadcast.</p>
+              <Link to="/dashboard/subscribers" className="inline-flex font-semibold text-brutal-green underline underline-offset-4">Review contacts</Link>
+            </div>
+          </div>
+        </Panel>
+      )}
+
       {/* KPI Grid */}
       {loading ? (
         <LoadingState label="Loading metrics" />
@@ -407,7 +426,7 @@ export default function DashboardHome() {
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Link to="/dashboard/subscribers" className="block min-w-0">
             <MetricCard
-              label="Audience"
+              label="Total contacts"
               value={fmt(stats?.total_subscribers)}
               accentColor="border-t-brutal-green"
               {...deltaProps(stats?.new_subscribers, null, (n) => `+${fmt(n)} in ${periodDays}d`)}
@@ -429,7 +448,7 @@ export default function DashboardHome() {
           */}
           <Link to="/dashboard/widgets" className="block min-w-0">
             <MetricCard
-              label="Form signups"
+              label="Form submissions"
               value={fmt(stats?.lead_magnet?.submissions)}
               accentColor="border-t-brutal-green"
               {...deltaProps(stats?.lead_magnet?.submissions, stats?.previous?.lead_magnet?.submissions)}
@@ -460,51 +479,51 @@ export default function DashboardHome() {
       )}
 
       {/* Next Best Action // shown when user has activity but hasn't sent recently */}
-      {stats && stats.total_subscribers > 0 && stats.campaigns_sent === 0 && (
+      {!loading && !error && reachable > 0 && stats.campaigns_sent === 0 && (
         <Card padding="p-6" className="flex items-start gap-4">
           <div className="w-10 h-10 border border-neutral-200 bg-brutal-yellow flex items-center justify-center shrink-0">
             <span className="text-lg font-heading">→</span>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold">You have contacts but no broadcasts yet</p>
+            <p className="text-sm font-bold">Your audience is ready for a broadcast</p>
             <p className="text-xs text-brutal-muted mt-1">Create a broadcast when you are ready to reach your opted-in audience.</p>
             {/* Router navigation, not window.location - a full reload here
                 re-downloads the app in the middle of onboarding. */}
             <Link to="/dashboard/campaigns" className="inline-block mt-3 px-4 py-2 border border-neutral-200 bg-brutal-yellow font-bold text-xs uppercase tracking-wider hover:border-neutral-400 active:translate-y-0.5 transition">
-              Write Your First Broadcast →
+              Create a broadcast
             </Link>
           </div>
         </Card>
       )}
 
       {/* Next Best Action // no subscribers yet */}
-      {stats && stats.total_subscribers === 0 && (
+      {!loading && !error && stats && stats.total_subscribers === 0 && (
         <Card padding="p-6" className="flex items-start gap-4">
           <div className="w-10 h-10 border border-neutral-200 bg-brutal-green flex items-center justify-center shrink-0">
             <span className="text-lg font-heading text-white">1</span>
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold">Start building your audience</p>
-            <p className="text-xs text-brutal-muted mt-1">Set up a signup widget and start collecting subscribers. Embed it on your website in under a minute.</p>
+            <p className="text-xs text-brutal-muted mt-1">Set up a capture form and embed it on your website to collect opt-in contacts.</p>
             <Link to="/dashboard/widgets" className="inline-block mt-3 px-4 py-2 border border-neutral-200 bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:border-neutral-400 active:translate-y-0.5 transition">
-              Create a Widget →
+              Create a capture form
             </Link>
           </div>
           <div className="hidden sm:flex shrink-0 items-center gap-6 text-[10px] font-bold text-brutal-muted uppercase tracking-wider">
-            <span>← 1. Widget</span>
-            <span className="opacity-30">2. Subscribers</span>
-            <span className="opacity-30">3. Campaign</span>
+            <span>← 1. Capture form</span>
+            <span className="opacity-30">2. Contacts</span>
+            <span className="opacity-30">3. Broadcast</span>
           </div>
         </Card>
       )}
 
       {/* Onboarding Checklist // show when workspace is empty */}
-      {stats && stats.total_subscribers === 0 && stats.campaigns_sent === 0 && (
+      {!loading && !error && stats && stats.total_subscribers === 0 && stats.campaigns_sent === 0 && (
         <Card padding="p-6" className="shadow-brutal">
           <h3 className="font-heading text-xl uppercase tracking-wide mb-4">Get started in three steps</h3>
           <div className="space-y-3">
             {[
-              { step: 1, label: 'Create a widget', desc: 'Embed a signup form on your website to start collecting subscribers.', to: '/dashboard/widgets' },
+              { step: 1, label: 'Create a capture form', desc: 'Embed a signup form on your website to start collecting subscribers.', to: '/dashboard/widgets' },
               { step: 2, label: 'Import or add subscribers', desc: 'Upload a CSV or manually add your first subscribers.', to: '/dashboard/subscribers' },
               { step: 3, label: 'Send your first newsletter', desc: 'Write and send your first email to your audience.', to: '/dashboard/campaigns' },
             ].map((item) => (
@@ -524,22 +543,22 @@ export default function DashboardHome() {
       <div className="grid sm:grid-cols-2 gap-6">
         {/* Quick Actions */}
         <Panel title="Start something">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
             <Link to="/dashboard/campaigns" className="border border-neutral-200 bg-brutal-bg p-4 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
               <Mail size={18} className="text-brutal-green shrink-0" />
-              <span className="text-sm font-medium">Write Newsletter</span>
+              <span className="text-sm font-medium">Create broadcast</span>
             </Link>
             <Link to="/dashboard/subscribers" className="border border-neutral-200 bg-brutal-bg p-4 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
               <Upload size={18} className="text-brutal-green shrink-0" />
-              <span className="text-sm font-medium">Import Audience</span>
+              <span className="text-sm font-medium">Manage contacts</span>
             </Link>
             <Link to="/dashboard/settings" className="border border-neutral-200 bg-brutal-bg p-4 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
-              <Zap size={18} className="text-brutal-green shrink-0" />
-              <span className="text-sm font-medium">Automation</span>
+              <Settings size={18} className="text-brutal-green shrink-0" />
+              <span className="text-sm font-medium">Settings</span>
             </Link>
             <Link to="/dashboard/widgets" className="border border-neutral-200 bg-brutal-bg p-4 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
               <Globe size={18} className="text-brutal-green shrink-0" />
-              <span className="text-sm font-medium">Widget</span>
+              <span className="text-sm font-medium">Capture forms</span>
             </Link>
           </div>
         </Panel>
@@ -604,7 +623,7 @@ export default function DashboardHome() {
           </div>
         ) : activities.length === 0 ? (
           <div className="text-center py-6">
-            <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Your audience is growing</p>
+            <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">No recent activity</p>
             <p className="text-[10px] text-brutal-muted mt-1">Start writing or add someone to your audience</p>
           </div>
         ) : (
