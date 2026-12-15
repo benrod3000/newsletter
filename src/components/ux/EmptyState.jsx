@@ -19,14 +19,14 @@ export default function EmptyState({
 }) {
   const displayIcon = variant ? ICONS[variant] || ICONS.default : icon
   return (
-    <div className="border-3 border-brutal-fg bg-white p-8 text-center space-y-6 animate-fade-up">
+    <div className="border border-neutral-200 bg-white p-6 sm:p-8 text-center space-y-4 motion-safe:animate-fade-up">
       <div className="text-4xl text-brutal-muted/40 font-heading" aria-hidden="true">{displayIcon}</div>
 
       <div className="space-y-2">
-        <p className="text-sm font-bold uppercase tracking-[0.15em] text-brutal-fg">
+        <p className="text-base font-semibold text-brutal-fg">
           {title}
         </p>
-        <p className="text-xs text-brutal-muted max-w-xs mx-auto leading-relaxed">
+        <p className="text-sm text-neutral-600 max-w-sm mx-auto leading-relaxed">
           {description}
         </p>
       </div>
