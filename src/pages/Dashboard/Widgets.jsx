@@ -53,7 +53,7 @@ const DEFAULT_FORM = {
   placeholder: 'you@example.com',
   fields: { email: { required: true } },
   styles: { primary_color: '#f5e642', bg_color: '#f5f5f0', text_color: '#0a0a0a', border_color: '#0a0a0a', button_text_color: '#0a0a0a' },
-  collect_location: false,
+  collect_location: true,
   // Off by default: delivering a file someone asked for and signing them up for
   // future mail are different things, and the second is not implied by the first.
   subscribe_to_list: false,
@@ -733,7 +733,7 @@ function WorkspaceWidgets({ workspaceId }) {
                   { key: 'last_name', label: 'Last Name' },
                   { key: 'phone', label: 'Phone' },
                   { key: 'postal_code', label: 'ZIP Code' },
-                  { key: 'collect_location', label: 'Location', toggle: true },
+                  { key: 'collect_location', label: 'IP enrichment', toggle: true },
                 ].map((f) => {
                   const isLocationToggle = f.key === 'collect_location'
                   const enabled = isLocationToggle
@@ -771,7 +771,7 @@ function WorkspaceWidgets({ workspaceId }) {
                   )
                 })}
               </div>
-              <p className="mt-2 text-xs text-neutral-600">Location is optional. When enabled, approximate location may be inferred from the visitor’s IP address, and visitors can choose to share precise coordinates. New forms start with location collection off.</p>
+              <p className="mt-2 text-xs text-neutral-600">New forms automatically collect IP-derived geographic information on submission by default. Visitors may separately choose to share device coordinates. Disable IP enrichment if your form should not retain this information. Existing forms retain their settings.</p>
             </div>
 
             <div className="flex flex-wrap gap-3 pt-2">
@@ -979,7 +979,7 @@ function WorkspaceWidgets({ workspaceId }) {
                     ['Type', WIDGET_TYPES.find(t => t.value === form.type)?.label || form.type],
                     ['Target list', lists.find(l => l.id === form.list_id)?.name || 'Unavailable'],
                     ['Add contacts to list', form.subscribe_to_list ? 'On' : 'Off'],
-                    ['Location collection', form.collect_location ? 'On (approximate IP or visitor-shared coordinates)' : 'Off'],
+                    ['Location collection', form.collect_location ? 'On: automatic IP enrichment; device location optional' : 'Off'],
                     ['Fields', Object.keys(form.fields || {}).filter(key => form.fields[key]?.required).join(', ')],
                     ['Layout', form.size],
                   ].map(([label, value]) => <div key={label} className="py-3 space-y-1"><dt className="text-xs text-neutral-600">{label}</dt><dd className="font-medium break-words">{value}</dd></div>)}
@@ -1155,7 +1155,7 @@ function WorkspaceWidgets({ workspaceId }) {
                         Paste this anywhere on your site. The frame resizes itself to fit the form.
                       </p>
                       {w.collect_location !== false && <p className="text-[10px] font-bold text-brutal-green uppercase">
-                        Location collection is enabled for this form.
+                        Automatic IP enrichment is enabled; device location sharing is optional.
                       </p>}
                     </div>
                   )}
