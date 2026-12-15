@@ -21,6 +21,7 @@ export interface ApiResponse<T = unknown> {
 /** Analytics overview shape */
 export interface AnalyticsOverview {
   total_subscribers: number;
+  reachable_email_subscribers?: number | null;
   campaigns_sent: number;
   avg_open_rate: number;
   avg_click_rate: number;
