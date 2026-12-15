@@ -6,12 +6,12 @@ const m = vi.hoisted(() => ({ estimate: vi.fn(), send: vi.fn(), schedule: vi.fn(
 vi.mock('../lib/api', () => ({ campaignsAPI: { audienceEstimate: m.estimate, send: m.send, schedule: m.schedule, sendTest: m.test } }))
 vi.mock('./Toast', () => ({ useToast: () => ({ addToast: m.toast }) }))
 
-const campaign = { id: 'draft', subject: 'Hello', editor_html: '<p>Hello</p>' }
+const campaign = { id: 'draft', updated_at: 'revision-1', subject: 'Hello', editor_html: '<p>Hello</p>' }
 const estimate = (count) => ({ data: { count, audience: 'confirmed', filters: {} } })
 
 beforeEach(() => {
   vi.resetAllMocks()
-  m.test.mockResolvedValue({})
+  m.test.mockResolvedValue({ data: { review_receipt: 'receipt-1', revision: 'revision-2' } })
   m.send.mockResolvedValue({ data: { sentCount: 10, remaining: 0 } })
   m.estimate.mockResolvedValue(estimate(10))
 })
@@ -27,6 +27,16 @@ async function review() {
 }
 
 describe('broadcast final review', () => {
+  it('does not allow an unverified test response to advance', async () => {
+    m.test.mockResolvedValue({ data: { ok: true } })
+    render(<SendFlow campaign={campaign} workspaceId="workspace" ownEmail="test@example.invalid" onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /looks right/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
+    await waitFor(() => expect(m.toast).toHaveBeenCalledWith(expect.stringContaining('verification is unavailable'), 'error'))
+    expect(screen.getByRole('button', { name: /send a test first/i })).toBeDisabled()
+    expect(m.send).not.toHaveBeenCalled()
+  })
+
   it('requires acknowledgment and returns to review when the count changes', async () => {
     m.estimate.mockResolvedValueOnce(estimate(10)).mockResolvedValue(estimate(11))
     await review()
@@ -45,5 +55,7 @@ describe('broadcast final review', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send to 10' }))
     await waitFor(() => expect(m.send).toHaveBeenCalledTimes(1))
     expect(m.estimate).toHaveBeenCalledTimes(2)
+    expect(m.test).toHaveBeenCalledWith('workspace', 'draft', 'test@example.invalid', 'revision-1')
+    expect(m.send).toHaveBeenCalledWith('workspace', 'draft', 'receipt-1')
   })
 })

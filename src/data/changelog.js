@@ -27,6 +27,14 @@ export const CHANGELOG = [
       date: "December 15, 2026",
       items: [
         {
+          title: "Verify tested broadcasts on the server",
+          body: "Broadcast review now requires a server-verified test receipt for the saved draft revision. Changed or expired reviews are rejected before sending or scheduling, and scheduled broadcasts must be unscheduled before editing.",
+        },
+        {
+          title: "Analytics puts audience health first",
+          body: "See current confirmed email eligibility and coordinate coverage separately from reporting-window activity. Recorded open and click rates require measured email sends, new contact records are not described as net growth, and form download clicks are not presented as unique claims. Changing periods no longer lets a late response replace the selected report.",
+        },
+        {
           title: "Review capture forms before publishing",
           body: "The builder now separates setup, permission and fields, design, and final review. Review the target list, location settings, layout and preview before publishing. Public forms isolate their state by form ID and guard duplicate submissions. Radius-panel animations respect reduced motion and are cancelled on navigation.",
         },
