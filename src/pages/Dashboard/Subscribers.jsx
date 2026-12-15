@@ -165,10 +165,10 @@ export default function SubscribersPage() {
       .join(';')
 
     const seq = ++geoSummarySeq.current
+    // A count belongs to the previous selection until the new response arrives.
+    setGeoInRange(null)
+    setGeoSummaryLoading(true)
     const t = setTimeout(() => {
-      // Inside the timeout, not before it: the spinner should mean "asking the
-      // server", not "you moved the slider 20ms ago".
-      setGeoSummaryLoading(true)
       subscribersAPI
         .geoSummary(workspaceId, areas ? { areas } : {})
         .then(({ data }) => {
@@ -194,7 +194,10 @@ export default function SubscribersPage() {
         })
     }, 350)
 
-    return () => clearTimeout(t)
+    return () => {
+      clearTimeout(t)
+      ++geoSummarySeq.current
+    }
   }, [workspaceId, geoPreview])
 
   /**
