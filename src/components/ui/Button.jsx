@@ -32,16 +32,17 @@ function BtnBase({
     <button
       ref={ref}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 font-bold uppercase tracking-wider transition-all
+      aria-busy={loading || undefined}
+      className={`inline-flex items-center justify-center gap-2 font-bold uppercase tracking-wider transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green motion-reduce:transition-none
         ${VARIANTS[variant] || VARIANTS.primary}
         ${SIZES[size] || SIZES.md}
         ${fullWidth ? 'w-full' : ''}
-        ${disabled ? 'opacity-50 cursor-not-allowed hover:shadow-none hover:translate-y-0' : 'cursor-pointer'}
+        ${disabled || loading ? 'opacity-50 cursor-not-allowed hover:shadow-none hover:translate-y-0' : 'cursor-pointer'}
         ${className}`}
       {...props}
     >
       {loading ? (
-        <span className="h-3 w-3 border-2 border-brutal-fg/30 border-t-brutal-fg rounded-full animate-spin" />
+        <span aria-hidden="true" className="h-3 w-3 border-2 border-brutal-fg/30 border-t-brutal-fg rounded-full animate-spin motion-reduce:animate-none" />
       ) : icon ? (
         <span className="shrink-0">{icon}</span>
       ) : null}

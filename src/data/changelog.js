@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 14, 2026",
       items: [
         {
+          title: "A clearer overview and more accessible controls",
+          body: "The Overview distinguishes total contacts from confirmed contacts eligible for email, when the reachability service is available. Shared form controls have clearer keyboard focus, accessible help and error messages, and keyboard-accessible password visibility. Empty and loading states share the calmer dashboard styling.",
+        },
+        {
           title: "More honest radius targeting counts",
           body: "The contact map labels estimates when a live count is unavailable, explains whether the estimate comes from map clusters or loaded contacts, and refreshes the count when the selected area changes.",
         },
