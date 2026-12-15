@@ -155,7 +155,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
 
   async function handleSend() {
     if (sendLock.current || !acknowledged || !testValid || !validRecipientCount(recipientCount) || estimateError || estimateLoading) return
-    if (when === 'later' && (!scheduleValid || !isFutureSchedule(sendAt, Date.now()))) return
+    if (when === 'later' && (!scheduleValid || !isFutureSchedule(sendAt))) return
     sendLock.current = true
     setSending(true)
     let rechecking = true
@@ -174,7 +174,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
         return
       }
       rechecking = false
-      if (when === 'later' && !isFutureSchedule(sendAt, Date.now())) {
+      if (when === 'later' && !isFutureSchedule(sendAt)) {
         throw new Error('The selected time has passed. Choose a new time.')
       }
       if (when === 'later') {
