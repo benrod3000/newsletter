@@ -111,34 +111,31 @@ export default function GeoFilter({
     }
   }, [])
 
-  // ─── Panel open/close (GSAP) ───
+  // Keep the animation scoped to the mounted panel. A pending callback must
+  // not touch a detached ref after navigating away or changing workspaces.
   useEffect(() => {
-    if (!panelRef.current) return
+    const panel = panelRef.current
+    if (!panel) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+      panel.style.height = open ? 'auto' : '0px'
+      panel.style.overflow = open ? 'visible' : 'hidden'
+      return
+    }
+    panel.style.overflow = 'hidden'
     if (open) {
-      panelRef.current.style.height = 'auto'
-      panelRef.current.style.overflow = 'hidden'
-      const h = panelRef.current.offsetHeight
-      panelRef.current.style.height = '0px'
-      gsap.to(panelRef.current, { height: h, duration: 0.3, ease: 'power3.out',
+      panel.style.height = 'auto'
+      const height = panel.offsetHeight
+      panel.style.height = '0px'
+      const tween = gsap.to(panel, { height, duration: 0.3, ease: 'power3.out',
         onComplete: () => {
-          panelRef.current.style.height = 'auto'
-          panelRef.current.style.overflow = 'visible'
+          panel.style.height = 'auto'
+          panel.style.overflow = 'visible'
         }
       })
-    } else {
-      panelRef.current.style.overflow = 'hidden'
-      gsap.to(panelRef.current, { height: 0, duration: 0.25, ease: 'power2.in' })
+      return () => tween.kill()
     }
-  }, [open])
-
-  // ─── Stagger chips entrance when panel opens ───
-  useEffect(() => {
-    if (!open || locations.length === 0) return
-    const tl = gsap.timeline({ delay: 0.15 })
-    locations.forEach((_, i) => {
-      tl.from(chipsRef.current[i], { y: -12, scale: 0.85, opacity: 0, duration: 0.3, ease: 'back.out(1.7)' }, i * 0.06)
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const tween = gsap.to(panel, { height: 0, duration: 0.25, ease: 'power2.in' })
+    return () => tween.kill()
   }, [open])
 
   // Mirror locations into a ref so async callers (map click, geolocation) always
