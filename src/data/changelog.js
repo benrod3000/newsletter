@@ -24,6 +24,15 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 15, 2026",
+      items: [
+        {
+          title: "A clearer introduction to Veloce",
+          body: "The homepage explains how capture forms, geographic lists, broadcast review and analytics fit together. The sample audience can be filtered, illustrative data is clearly marked, and eligibility is described separately from delivery.",
+        },
+      ],
+    },
+    {
       date: "December 14, 2026",
       items: [
         {
