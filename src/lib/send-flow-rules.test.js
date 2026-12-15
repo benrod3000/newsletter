@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { canAdvance, contentFingerprint, describeFilters, validRecipientCount, isFutureSchedule } from '../lib/send-flow-rules'
+import { canAdvance, contentFingerprint, describeFilters, validRecipientCount, isFutureSchedule, audienceReviewKey } from '../lib/send-flow-rules'
 
 /**
  * The gating rules for sending to an audience.
@@ -118,5 +118,23 @@ describe('final send validation', () => {
     expect(isFutureSchedule('2026-12-14T00:00:00Z', now)).toBe(false)
     expect(isFutureSchedule('invalid', now)).toBe(false)
     expect(isFutureSchedule('2026-12-14T00:01:00Z', now)).toBe(true)
+  })
+})
+
+describe('final review identity', () => {
+  it('invalidates a test when CSS or plain-text content changes', () => {
+    const draft = { subject: 'Hello', editor_html: '<p>Hi</p>', editor_css: 'p {color:red}', plain_text: 'Hi' }
+    expect(contentFingerprint({ ...draft, editor_css: 'p {color:blue}' })).not.toBe(contentFingerprint(draft))
+    expect(contentFingerprint({ ...draft, plain_text: 'Changed' })).not.toBe(contentFingerprint(draft))
+  })
+  it('requires a new review when the count or filter changes', () => {
+    const estimate = { count: 20, audience: 'confirmed', filters: { list_id: 'a', radius_km: 10, center_lat: 0, center_lng: 1 } }
+    expect(audienceReviewKey({ ...estimate, count: 21 })).not.toBe(audienceReviewKey(estimate))
+    expect(audienceReviewKey({ ...estimate, filters: { ...estimate.filters, list_id: 'b' } })).not.toBe(audienceReviewKey(estimate))
+    expect(audienceReviewKey({ ...estimate, filters: { ...estimate.filters, center_lng: 2 } })).not.toBe(audienceReviewKey(estimate))
+  })
+  it('does not require review merely because a region list is reordered', () => {
+    const a = { count: 20, audience: 'confirmed', filters: { regions: ['A', 'B'] } }
+    expect(audienceReviewKey({ ...a, filters: { regions: ['B', 'A'] } })).toBe(audienceReviewKey(a))
   })
 })

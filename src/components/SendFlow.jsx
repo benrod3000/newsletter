@@ -3,7 +3,7 @@ import { campaignsAPI } from '../lib/api'
 import { useToast } from './Toast'
 import Btn from './ui/Button'
 import { Eye, Send, Users, CheckCircle, AlertTriangle, Loader2 } from 'lucide-react'
-import { canAdvance, contentFingerprint, describeFilters, validRecipientCount, isFutureSchedule } from '../lib/send-flow-rules'
+import { canAdvance, contentFingerprint, describeFilters, validRecipientCount, isFutureSchedule, audienceReviewKey } from '../lib/send-flow-rules'
 
 /**
  * The four steps between finishing a draft and mailing an audience.
@@ -49,6 +49,9 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
   const [estimateLoading, setEstimateLoading] = useState(false)
   const [estimateError, setEstimateError] = useState(null)
   const [sending, setSending] = useState(false)
+  const [reviewNotice, setReviewNotice] = useState(null)
+  const [acknowledged, setAcknowledged] = useState(false)
+  const [testedAddress, setTestedAddress] = useState(null)
   // 'now' | 'later'. Defaults to 'now' because that is what pressing Send used
   // to do, or rather what it was labelled as doing.
   const [when, setWhen] = useState('now')
@@ -134,10 +137,12 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
     if (!email || testLock.current) return
     testLock.current = true
     setTestedFingerprint(null)
+    setTestedAddress(null)
     setTesting(true)
     try {
       await campaignsAPI.sendTest(workspaceId, campaign.id, email)
       setTestedFingerprint(fingerprint)
+      setTestedAddress(email)
       toast.addToast(`Test sent to ${email}. Check it renders before continuing.`, 'success')
     } catch (err) {
       const msg = err?.response?.data?.error
@@ -149,11 +154,29 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
   }
 
   async function handleSend() {
-    if (sendLock.current || !testValid || !validRecipientCount(recipientCount) || estimateError || estimateLoading) return
-    if (when === 'later' && (!scheduleValid || !isFutureSchedule(sendAt, nowTs))) return
+    if (sendLock.current || !acknowledged || !testValid || !validRecipientCount(recipientCount) || estimateError || estimateLoading) return
+    if (when === 'later' && (!scheduleValid || !isFutureSchedule(sendAt))) return
     sendLock.current = true
     setSending(true)
+    let rechecking = true
     try {
+      const { data: freshData } = await campaignsAPI.audienceEstimate(workspaceId, campaign.id)
+      const fresh = freshData?.count !== undefined ? freshData : freshData?.data
+      if (!Number.isSafeInteger(fresh?.count) || fresh.count < 0) throw new Error('Could not verify recipients')
+      if (audienceReviewKey(fresh) !== audienceReviewKey(estimate)) {
+        setReviewNotice('The recipient count or targeting changed. Review the updated audience before continuing.')
+        setEstimate(null)
+        setAcknowledged(false)
+        setStep('confirm')
+        setEstimateRetry(n => n + 1)
+        sendLock.current = false
+        setSending(false)
+        return
+      }
+      rechecking = false
+      if (when === 'later' && !isFutureSchedule(sendAt)) {
+        throw new Error('The selected time has passed. Choose a new time.')
+      }
       if (when === 'later') {
         // datetime-local yields wall-clock text with no zone ("2026-08-18T09:00").
         // new Date() reads that in the browser's timezone, which is the one the
@@ -168,7 +191,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
         // "sent" here would be a claim the response does not support.
         if (body?.remaining > 0) {
           toast.addToast(
-            `Sending. ${body.sentCount?.toLocaleString() ?? 0} delivered so far, ${body.remaining.toLocaleString()} still going out.`,
+            `Sending. ${body.sentCount?.toLocaleString() ?? 0} reported sent so far, ${body.remaining.toLocaleString()} still going out.`,
             'success'
           )
         } else {
@@ -179,9 +202,16 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
     } catch (err) {
       const msg = err?.response?.data?.error
       toast.addToast(
-        typeof msg === 'object' ? msg?.message : msg || (when === 'later' ? 'Failed to schedule' : 'Failed to send'),
+        typeof msg === 'object' ? msg?.message : msg || err?.message || (when === 'later' ? 'Failed to schedule' : 'Failed to send'),
         'error'
       )
+      if (rechecking) {
+        setReviewNotice('The audience could not be rechecked. Confirm a fresh recipient count before sending.')
+        setEstimate(null)
+        setStep('confirm')
+        setEstimateRetry(n => n + 1)
+      }
+      setAcknowledged(false)
       sendLock.current = false
       setSending(false)
     }
@@ -197,7 +227,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Send newsletter"
+        aria-label="Review broadcast"
         className="w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-neutral-200 bg-white shadow-lg focus-visible:outline-2"
       >
         {/* Progress */}
@@ -209,12 +239,14 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
             return (
               <div key={s.key} className="flex items-center gap-2 flex-1 last:flex-none">
                 <div
+                  aria-current={current ? 'step' : undefined}
                   className={`flex items-center gap-1.5 px-2 py-1 border border-neutral-200 text-[10px] font-bold uppercase tracking-wider ${
                     current ? 'bg-brutal-yellow' : done ? 'bg-brutal-green text-white' : 'bg-white text-brutal-muted'
                   }`}
                 >
                   <Icon size={12} />
                   <span className="hidden sm:inline">{s.label}</span>
+                  <span className="sr-only sm:hidden">{s.label}</span>
                 </div>
                 {i < STEPS.length - 1 && <div className="flex-1 h-0.5 bg-brutal-fg/20" />}
               </div>
@@ -290,6 +322,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
           {step === 'confirm' && (
             <div className="space-y-4">
               <h3 className="text-xl font-semibold tracking-tight">Confirm recipients</h3>
+              {reviewNotice && <p role="status" className="border border-neutral-200 bg-brutal-yellow/15 p-3 text-sm">{reviewNotice}</p>}
 
               {estimateLoading && (
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brutal-muted">
@@ -339,23 +372,24 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
               <div className="border border-neutral-200 bg-brutal-bg p-4 space-y-2">
                 <Row label="Subject" value={campaign?.subject} />
                 <Row label="Recipients" value={recipientCount?.toLocaleString()} />
-                <Row label="Tested" value={testValid ? 'Yes' : 'No'} />
+                <Row label="Test sent to" value={testValid ? testedAddress : 'Not tested'} />
+                <Row label="Audience" value={describeFilters(estimate)} />
               </div>
 
-              <fieldset className="space-y-2">
+              <fieldset disabled={sending} className="space-y-2">
                 <legend className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-2">
                   When
                 </legend>
                 <div className="grid sm:grid-cols-2 gap-2">
                   <WhenOption
                     checked={when === 'now'}
-                    onChange={() => setWhen('now')}
+                    onChange={() => { setWhen('now'); setAcknowledged(false) }}
                     label="Send now"
                     hint="Goes out immediately"
                   />
                   <WhenOption
                     checked={when === 'later'}
-                    onChange={() => setWhen('later')}
+                    onChange={() => { setWhen('later'); setAcknowledged(false) }}
                     label="Schedule"
                     hint="Pick a date and time"
                   />
@@ -374,7 +408,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                       type="datetime-local"
                       value={sendAt}
                       min={minLocal}
-                      onChange={(e) => setSendAt(e.target.value)}
+                      onChange={(e) => { setSendAt(e.target.value); setAcknowledged(false) }}
                       className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10"
                     />
                     {sendAt && !scheduleValid && (
@@ -395,6 +429,11 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                     : 'This cannot be undone. Once sending starts, the emails are on their way.'}
                 </p>
               </div>
+              <p className="text-xs text-neutral-600">Recipients will be rechecked before this action. Eligibility can change afterward, especially for scheduled broadcasts. Delivery is not guaranteed.</p>
+              <label className="flex items-start gap-2 text-sm font-medium">
+                <input type="checkbox" checked={acknowledged} disabled={sending} onChange={e => setAcknowledged(e.target.checked)} className="mt-1 accent-brutal-green" />
+                I reviewed the test email, audience and send timing.
+              </label>
             </div>
           )}
         </div>
@@ -403,7 +442,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
         <div className="border-t border-neutral-200 p-4 flex items-center justify-between gap-3">
           <button
             type="button"
-            onClick={stepIndex === 0 ? onClose : () => setStep(STEPS[stepIndex - 1].key)}
+            onClick={stepIndex === 0 ? onClose : () => { setAcknowledged(false); setStep(STEPS[stepIndex - 1].key) }}
             disabled={sending || testing}
             className="px-4 py-2 border border-neutral-200 bg-white font-bold text-[10px] uppercase tracking-wider hover:bg-brutal-surface transition disabled:opacity-50"
           >
@@ -414,7 +453,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
             <Btn
               variant="primary"
               size="md"
-              onClick={() => setStep(STEPS[stepIndex + 1].key)}
+              onClick={() => { setReviewNotice(null); setAcknowledged(false); setStep(STEPS[stepIndex + 1].key) }}
               disabled={testing || !canAdvance(step, { testValid, estimate, estimateLoading, estimateError })}
             >
               {advanceLabel(step, { testValid })}
@@ -424,10 +463,10 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
               variant="primary"
               size="md"
               onClick={handleSend}
-              disabled={sending || !testValid || !validRecipientCount(recipientCount) || !scheduleValid || estimateLoading || !!estimateError}
+              disabled={sending || !acknowledged || !testValid || !validRecipientCount(recipientCount) || !scheduleValid || estimateLoading || !!estimateError}
             >
               {sending
-                ? when === 'later' ? 'Scheduling...' : 'Sending...'
+                ? 'Checking / submitting…'
                 : when === 'later'
                   ? 'Schedule'
                   : `Send to ${recipientCount?.toLocaleString() ?? 0}`}
@@ -478,8 +517,8 @@ function formatWhen(localValue) {
   const d = new Date(localValue)
   if (Number.isNaN(d.getTime())) return 'None'
   return d.toLocaleString(undefined, {
-    weekday: 'short', month: 'short', day: 'numeric',
-    hour: 'numeric', minute: '2-digit',
+    weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
   })
 }
 
@@ -493,9 +532,9 @@ function timeZoneLabel() {
 
 function Row({ label, value }) {
   return (
-    <div className="flex justify-between text-xs font-bold uppercase tracking-wider">
+    <div className="flex justify-between gap-3 text-xs font-medium">
       <span className="text-brutal-muted">{label}</span>
-      <span className="text-brutal-fg truncate ml-3">{value || 'None'}</span>
+      <span className="text-brutal-fg text-right min-w-0 break-words">{value || 'None'}</span>
     </div>
   )
 }

@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 14, 2026",
       items: [
         {
+          title: "A safer final review for Broadcasts",
+          body: "Review your tested address, audience, and send timing before submitting a broadcast. The recipient count and targeting are checked again; changes require another review. Tests also expire when CSS or plain-text content changes. Broadcast drafts are isolated by workspace and the editor is locked while preparing review.",
+        },
+        {
           title: "Measure the performance of each Capture Form",
           body: "Capture Forms now shows recorded loads, recorded submissions and submissions per load over 7, 30 or 90 days. Missing data is not shown as zero, and editing stays available when analytics cannot load.",
         },
