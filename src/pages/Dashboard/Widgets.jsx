@@ -52,7 +52,7 @@ const DEFAULT_FORM = {
   placeholder: 'you@example.com',
   fields: { email: { required: true } },
   styles: { primary_color: '#f5e642', bg_color: '#f5f5f0', text_color: '#0a0a0a', border_color: '#0a0a0a', button_text_color: '#0a0a0a' },
-  collect_location: true,
+  collect_location: false,
   // Off by default: delivering a file someone asked for and signing them up for
   // future mail are different things, and the second is not implied by the first.
   subscribe_to_list: false,
@@ -236,7 +236,7 @@ function WorkspaceWidgets({ workspaceId }) {
       placeholder: w.placeholder || 'you@example.com',
       fields: w.fields || { email: { required: true } },
       styles: w.styles || { primary_color: '#f5e642', bg_color: '#f5f5f0', text_color: '#0a0a0a', border_color: '#0a0a0a', button_text_color: '#0a0a0a' },
-      collect_location: w.collect_location !== false,
+      collect_location: w.collect_location === true,
       subscribe_to_list: w.subscribe_to_list === true,
       email_subject: w.email_subject || '',
       email_heading: w.email_heading || '',
@@ -696,7 +696,7 @@ function WorkspaceWidgets({ workspaceId }) {
                   { key: 'last_name', label: 'Last Name' },
                   { key: 'phone', label: 'Phone' },
                   { key: 'postal_code', label: 'ZIP Code' },
-                  { key: 'collect_location', label: '📍 Location', toggle: true },
+                  { key: 'collect_location', label: 'Optional device location', toggle: true },
                 ].map((f) => {
                   const isLocationToggle = f.key === 'collect_location'
                   const enabled = isLocationToggle
@@ -1090,9 +1090,9 @@ function WorkspaceWidgets({ workspaceId }) {
                         <p className="text-xs text-brutal-muted uppercase tracking-wider">
                           List: {listName(w.list_id)} · Submissions: {w.submission_count || 0} · {WIDGET_TYPES.find(t => t.value === w.type)?.label || w.type}
                         </p>
-                        {w.collect_location !== false && (
+                        {w.collect_location === true && (
                           <p className="text-[10px] font-bold text-brutal-green uppercase tracking-wider mt-1">
-                            Location data collected for geo-targeting
+                            Visitors may choose to share their current location
                           </p>
                         )}
                       </div>
@@ -1162,8 +1162,8 @@ function WorkspaceWidgets({ workspaceId }) {
                       <p className="text-[10px] font-bold text-brutal-muted uppercase">
                         Paste this anywhere on your site. The frame resizes itself to fit the form.
                       </p>
-                      {w.collect_location !== false && <p className="text-[10px] font-bold text-brutal-green uppercase">
-                        Location collection is enabled for this form.
+                      {w.collect_location === true && <p className="text-[10px] font-bold text-brutal-green uppercase">
+                        Optional device location sharing is enabled (standard and larger forms).
                       </p>}
                     </div>
                   )}

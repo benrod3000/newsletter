@@ -6,12 +6,16 @@ import axios from 'axios'
 const API_URL = import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'
 
 export default function WidgetFormPage() {
+  const { id } = useParams()
+  return <PublicWidgetForm key={id} id={id} />
+}
+
+function PublicWidgetForm({ id }) {
   useEffect(() => { document.title = 'Subscribe | Veloce' }, [])
 
   // Keyed by widget id, not slug: slug is only unique within a workspace, so
   // two customers naming a form the same thing would otherwise resolve to
   // whichever was created most recently.
-  const { id } = useParams()
   const [widget, setWidget] = useState(null)
   const [email, setEmail] = useState('')
   const [firstName, setFirstName] = useState('')
@@ -52,7 +56,7 @@ export default function WidgetFormPage() {
   const fields = widget?.fields || { email: { required: true } }
   const styles = widget?.styles || {}
   const widgetType = widget?.type || 'lead_magnet'
-  const collectLocation = widget?.collect_location !== false
+  const collectLocation = widget?.collect_location === true
 
   const loadWidget = useCallback(async () => {
     try {
@@ -67,20 +71,10 @@ export default function WidgetFormPage() {
 
   useEffect(() => { loadWidget() }, [loadWidget])
 
-  /**
-   * Ask the browser for coordinates without the visitor pressing anything.
-   *
-   * Fails quietly on purpose. Denial is the common case, and it is not an error
-   * worth showing: the submit endpoint geolocates the request IP anyway, so a
-   * refusal costs precision rather than the location itself. Nothing here can
-   * block or fail a signup.
-   *
-   * Embedded widgets additionally need allow="geolocation" on the iframe -
-   * cross-origin frames are denied this API by default - which the generated
-   * embed snippet now includes.
-   */
+  // Only an explicit visitor action requests current-device coordinates.
+  // Denial, timeout or skipping must never block a submission.
   const requestGeolocation = useCallback(() => {
-    if (!navigator.geolocation || geoCoords || geoRequested) return
+    if (!collectLocation || !navigator.geolocation || geoRequested || geoCoords) return
     setGeoRequested(true)
     setGeoLoading(true)
     navigator.geolocation.getCurrentPosition(
@@ -89,25 +83,9 @@ export default function WidgetFormPage() {
         setGeoLoading(false)
       },
       () => setGeoLoading(false),
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 300000 }
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
     )
-  }, [geoCoords, geoRequested])
-
-  /**
-   * Called from the email field rather than from an effect.
-   *
-   * The prompt fires once the address looks real, so it appears when someone is
-   * actually signing up rather than the instant the widget renders - asking on
-   * mount trains people to dismiss it, and Chrome suppresses prompts it has
-   * seen dismissed repeatedly. Driving it from the change handler also keeps it
-   * out of an effect, which is where it belongs: this reacts to something the
-   * visitor did, it does not synchronise state with anything.
-   */
-  function maybeRequestGeolocation(value) {
-    if (!collectLocation) return
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return
-    requestGeolocation()
-  }
+  }, [collectLocation, geoCoords, geoRequested])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -125,7 +103,8 @@ export default function WidgetFormPage() {
       if (postal.trim()) payload.postal_code = postal.trim();
       if (message.trim()) payload.message = message.trim();
       if (widgetType === 'sms_list') payload.sms_consent = true;
-      if (geoCoords) {
+      if (collectLocation && geoCoords && !postal.trim()) {
+        payload.location_consent = true;
         payload.browser_latitude = geoCoords.latitude;
         payload.browser_longitude = geoCoords.longitude;
       }
@@ -363,8 +342,7 @@ export default function WidgetFormPage() {
                       size={1}
                       autoComplete="email"
                       value={email}
-                      onChange={e => { setEmail(e.target.value); setError(''); maybeRequestGeolocation(e.target.value) }}
-                      onBlur={e => maybeRequestGeolocation(e.target.value)}
+                      onChange={e => { setEmail(e.target.value); setError('') }}
                       placeholder={widget.placeholder || 'you@example.com'}
                       className={`w-full ${inputPad} bg-white border-3 text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition ${error ? 'border-brutal-red' : 'border-brutal-fg'}`}
                       required
@@ -433,13 +411,17 @@ export default function WidgetFormPage() {
                       />
                     </div>
                   )}
-                  {/* No button: the browser is asked automatically once the
-                      address looks valid. This is only a status line, and only
-                      where there is room for one. */}
-                  {collectLocation && !isSlim && (geoLoading || geoCoords) && (
-                    <p className="text-[9px] text-brutal-muted font-bold uppercase tracking-wider text-center">
-                      {geoLoading ? '📍 Locating...' : '📍 Content will be personalized near you'}
-                    </p>
+                  {collectLocation && !isSlim && !fields.postal_code && (
+                    <div className="space-y-1 text-xs">
+                      <p>Optional: share your current location for relevant local updates. You can submit without sharing.</p>
+                      {geoCoords ? (
+                        <button type="button" className="underline" onClick={() => { setGeoCoords(null); setGeoRequested(false) }}>Remove shared location</button>
+                      ) : (
+                        <button type="button" className="underline" disabled={geoLoading || geoRequested || !navigator.geolocation} onClick={requestGeolocation}>
+                          {geoLoading ? 'Requesting location…' : geoRequested ? 'Location not shared' : 'Share my current location'}
+                        </button>
+                      )}
+                    </div>
                   )}
 
                   {error && !isSlim && (
@@ -463,10 +445,7 @@ export default function WidgetFormPage() {
             )}
           </div>
 
-          {/* Footer - dropped entirely in slim, where it would roughly double
-              the height of the strip. Location is no longer described as
-              optional here because it is no longer a button the visitor picks;
-              the browser's own permission prompt is the point of consent. */}
+          {/* Footer is omitted for compact inline strips. */}
           {!isSlim && (
             <div className="px-6 py-3 border-t-3" style={{ borderColor: styles.border_color || '#0a0a0a' }}>
               <p className="text-[10px] font-bold text-brutal-muted uppercase tracking-wider text-center">

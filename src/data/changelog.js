@@ -24,8 +24,12 @@
  */
 export const CHANGELOG = [
     {
-      date: "December 14, 2026",
+      date: 'December 14, 2026',
       items: [
+        {
+          title: 'Location sharing is a choice',
+          body: 'New capture forms leave device location off by default. Visitors can choose to share their current location on supported form layouts rather than receiving an automatic browser permission prompt while typing their email. They can also remove shared coordinates before submitting.',
+        },
         {
           title: "A lighter start and more resilient navigation",
           body: "Dashboard search, keyboard shortcuts and help now load with the dashboard rather than the public pages. If an application update leaves your browser requesting an old file, automatic recovery is limited so a persistent connection problem does not trap you in a reload loop.",
