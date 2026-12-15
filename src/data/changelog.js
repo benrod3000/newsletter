@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 14, 2026",
       items: [
         {
+          title: "Measure the performance of each Capture Form",
+          body: "Capture Forms now shows recorded loads, recorded submissions and submissions per load over 7, 30 or 90 days. Missing data is not shown as zero, and editing stays available when analytics cannot load.",
+        },
+        {
           title: "Capture Forms preview the real published layout",
           body: "The editor and public form share the same renderer, including slim and compact layouts, custom colors, fields and success messages. Preview desktop and mobile widths without creating contacts. New forms start with location collection off; existing enabled forms explain approximate IP location and ask for precise coordinates only when a visitor chooses to share them.",
         },

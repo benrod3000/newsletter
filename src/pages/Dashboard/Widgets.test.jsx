@@ -4,11 +4,11 @@ import WidgetsPage from './Widgets'
 
 const m = vi.hoisted(() => ({
   session: { workspaceId: 'a', email: 'owner@example.invalid' },
-  widgets: vi.fn(), lists: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), toast: vi.fn(),
+  widgets: vi.fn(), analytics: vi.fn(), lists: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), toast: vi.fn(),
 }))
 vi.mock('../../stores/authStore', () => ({ useAuthStore: () => m.session }))
 vi.mock('../../lib/api', () => ({
-  widgetsAPI: { list: m.widgets, create: m.create, update: m.update, remove: m.remove },
+  widgetsAPI: { analytics: m.analytics, list: m.widgets, create: m.create, update: m.update, remove: m.remove },
   listsAPI: { list: m.lists },
 }))
 vi.mock('../../components/AssetPicker', () => ({ default: () => null }))
@@ -19,6 +19,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   m.session = { workspaceId: 'a', email: 'owner@example.invalid' }
   m.widgets.mockResolvedValue({ data: { widgets: [] } })
+  m.analytics.mockImplementation((_workspace, days) => Promise.resolve({ data: { period: { days }, widgets: [] } }))
   m.lists.mockResolvedValue({ data: { lists: [{ id: 'list-a', name: 'List A' }] } })
   m.create.mockResolvedValue({ data: { widget: { id: 'fixture' } } })
 })
@@ -77,5 +78,25 @@ describe('capture form safety', () => {
     expect(screen.getByRole('button', { name: /back/i })).toBeDisabled()
     await act(async () => { finish({ data: { widget: { id: 'fixture' } } }) })
     await waitFor(() => expect(screen.getByRole('button', { name: /new form/i })).toBeInTheDocument())
+  })
+})
+
+describe('per-form reporting', () => {
+  const widget = { id: 'form-a', name: 'My form', slug: 'my-form', type: 'newsletter', submission_count: 0 }
+  it('shows a measured zero rather than an unavailable conversion', async () => {
+    m.widgets.mockResolvedValue({ data: { widgets: [widget] } })
+    m.analytics.mockImplementation((_workspace, days) => Promise.resolve({ data: { period: { days }, widgets: [{ id: widget.id, impressions: 20, submissions: 0, conversionRatePercent: 0 }] } }))
+    render(<WidgetsPage />)
+    expect(await screen.findByText('0.0%')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Reporting window'), { target: { value: '7' } })
+    await waitFor(() => expect(m.analytics).toHaveBeenCalledWith('a', 7))
+  })
+  it('rejects all-time data for a selected reporting window', async () => {
+    m.widgets.mockResolvedValue({ data: { widgets: [widget] } })
+    m.analytics.mockResolvedValue({ data: { widgets: [{ id: widget.id, impressions: 20, submissions: 10, conversionRatePercent: 50 }] } })
+    render(<WidgetsPage />)
+    expect(await screen.findByText('Performance is unavailable. Form editing remains available.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
+    expect(screen.queryByText('50.0%')).not.toBeInTheDocument()
   })
 })
