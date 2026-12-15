@@ -97,7 +97,7 @@ export const subscribersAPI = {
    * sample and the count was a sample described as a total.
    */
   geoSummary: (workspaceId: string, params?: Record<string, unknown>) =>
-    api.get<ApiResponse<{ clusters: GeoCluster[]; plotted: number; inRange: number | null }>>(
+    api.get<ApiResponse<{ clusters: GeoCluster[]; plotted: number; inRange: number | null; emailEligibleInRange?: number | null; coverage?: { total: number; located: number } | null }>>(
       `/api/clients/${workspaceId}/subscribers/geo-summary`, { params }
     ),
 }

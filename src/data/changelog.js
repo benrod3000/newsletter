@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 14, 2026",
       items: [
         {
+          title: "Understand who you can reach by location",
+          body: "The map reports coordinate coverage and confirmed email eligibility within selected areas, separately from all geographic matches. Overlapping circles count a contact once. Missing or unavailable data is explicitly identified.",
+        },
+        {
           title: "Location filters that stay with your workspace",
           body: "Applied radius selections now restore in both Contacts and the map within your browser tab, independently for each account and workspace. Saved filters also preserve date ranges and restore the map selection. Geographic matches are explained separately from email eligibility.",
         },

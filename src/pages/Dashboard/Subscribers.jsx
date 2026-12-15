@@ -108,6 +108,8 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
   const matchingSummary = sameWorkspace && geoSummary?.areas === geoPreviewAreas
   const geoClusters = sameWorkspace ? geoSummary.clusters : null
   const geoInRange = matchingSummary ? geoSummary.inRange : null
+  const geoEmailEligible = matchingSummary ? geoSummary.emailEligibleInRange : null
+  const geoCoverage = sameWorkspace ? geoSummary.coverage : null
   const geoSummaryLoading = geoPreview.open && !!workspaceId && !matchingSummary
   // geoLoading removed: it tracked the duplicate load that no longer happens.
   // The GeoFilter spinner now reads the page's own `loading`, which is the
@@ -181,6 +183,8 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
           setGeoSummary({
             workspaceId, areas: geoPreviewAreas, clusters: payload.clusters ?? [],
             inRange: typeof payload.inRange === 'number' ? payload.inRange : null,
+            emailEligibleInRange: Number.isSafeInteger(payload.emailEligibleInRange) && payload.emailEligibleInRange >= 0 ? payload.emailEligibleInRange : null,
+            coverage: payload.coverage ?? null,
           })
         })
         .catch((err) => {
@@ -1010,6 +1014,8 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
         total={filterActive ? null : total}
         clusters={geoClusters}
         inRange={geoInRange}
+        emailEligibleInRange={geoEmailEligible}
+        coverage={geoCoverage}
         summaryLoading={geoSummaryLoading}
         onPreview={setGeoPreview}
       />
