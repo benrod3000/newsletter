@@ -307,7 +307,7 @@ export default function GeoFilter({
     locations.forEach(loc => {
       const locRadius = loc.radius ?? 10
       subscribers.forEach(s => {
-        if (!s.id || !s.latitude || !s.longitude) return
+        if (!s.id || !Number.isFinite(s.latitude) || !Number.isFinite(s.longitude)) return
         if (milesBetween(loc.lat, loc.lng, s.latitude, s.longitude) <= locRadius) set.add(s.id)
       })
     })
@@ -324,7 +324,7 @@ export default function GeoFilter({
    * The ranking lives in lib/geo-count.js, where it is unit tested - it is the
    * part of this component most likely to be got wrong later.
    */
-  const { count: totalInRange, sampling } = resolveInRange({
+  const { count: totalInRange, sampling, source: countSource } = resolveInRange({
     exact: inRange,
     clusters: plottedClusters,
     locations,
@@ -333,9 +333,9 @@ export default function GeoFilter({
     total,
   })
 
-  const hasPlottable = plottedClusters
+  const hasPlottable = countSource === 'server' || (plottedClusters
     ? plottedClusters.length > 0
-    : subscribers.some(s => s.latitude && s.longitude)
+    : subscribers.some(s => Number.isFinite(s.latitude) && Number.isFinite(s.longitude)))
 
   /*
    * What the closed teaser can claim about this workspace, for free.
@@ -864,7 +864,7 @@ export default function GeoFilter({
                     to mean "this is a total", which was the problem: the tilde
                     was easy to miss and nothing else admitted to the sampling.
                   */}
-                  {sampling && <><br /><span className="opacity-90">estimated from {subscribers.length} loaded</span></>}
+                  {sampling && <><br /><span className="opacity-90">{countSource === 'clusters' ? 'estimated from map clusters' : `estimated from ${subscribers.length} loaded`}</span></>}
                 </span>
               </div>
             ) : (
@@ -925,7 +925,7 @@ export default function GeoFilter({
             >
               {loading
                 ? 'Loading...'
-                : hasPlottable && locations.length > 0
+                : hasPlottable && locations.length > 0 && !summaryLoading
                   ? `Show ${sampling ? '~' : ''}${totalInRange.toLocaleString()} subscribers`
                   : 'Show subscribers'}
             </button>
