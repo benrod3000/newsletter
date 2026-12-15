@@ -170,20 +170,20 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
     reviewLock.current = true
     setOpeningReview(true)
     try {
-    if (editingId) {
-      if (id !== editingId) { toast.addToast('Close the current editor before reviewing another broadcast', 'warning'); return }
-      id = await saveDraft()
-      if (!id) return
-    }
-    // Read from the freshly saved draft, not from `campaigns`, which may be a
-    // render behind the editor after an autosave.
-    const saved = await refreshCampaign(id)
-    if (!saved) return
-    if (saved.status !== 'draft' && saved.status !== 'scheduled') {
-      toast.addToast('This broadcast is no longer available to send.', 'warning')
-      return
-    }
-    setSendFlowCampaign(saved)
+      if (editingId) {
+        if (id !== editingId) { toast.addToast('Close the current editor before reviewing another broadcast', 'warning'); return }
+        id = await saveDraft()
+        if (!id) return
+      }
+      // Read from the freshly saved draft, not from `campaigns`, which may be a
+      // render behind the editor after an autosave.
+      const saved = await refreshCampaign(id)
+      if (!saved) return
+      if (saved.status !== 'draft' && saved.status !== 'scheduled') {
+        toast.addToast('This broadcast is no longer available to send.', 'warning')
+        return
+      }
+      setSendFlowCampaign(saved)
     } finally {
       reviewLock.current = false
       setOpeningReview(false)
@@ -207,6 +207,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
 
   async function handleFlowSent(id, { scheduled = false } = {}) {
     setSendFlowCampaign(null)
+    if (editingId === id) discardAndClose()
     setBusyId(id)
     try {
       await loadCampaigns()
