@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 15, 2026",
       items: [
         {
+          title: "Review capture forms before publishing",
+          body: "The builder now separates setup, permission and fields, design, and final review. Review the target list, location settings, layout and preview before publishing. Public forms isolate their state by form ID and guard duplicate submissions. Radius-panel animations respect reduced motion and are cancelled on navigation.",
+        },
+        {
           title: "A clearer first-broadcast guide",
           body: "Updated the documentation, provider setup and FAQ to explain permission, location coverage, test sends and reporting limitations. Mobile documentation now has direct page navigation. Overview provides a four-step setup checklist and isolates state by account and workspace.",
         },
