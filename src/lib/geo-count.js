@@ -52,11 +52,9 @@ export function clustersInRange(clusters, locations) {
  *
  * In order of trust:
  *  1. `exact` - the database's own count over every contact in the workspace.
- *  2. the clusters in range, summed. Exact whenever a cluster's members share its
- *     coordinate, which city-level import data guarantees; soft only at a
- *     circle's edge when coordinates are per-contact and rounding straddles it.
- *  3. `sampleCount` - Haversine over the rows this page loaded. The only case
- *     that is genuinely an estimate, and the only one that keeps the tilde.
+ *  2. the clusters in range, summed. Rounded coordinates and a capped cluster
+ *     response mean this is always an estimate.
+ *  3. `sampleCount` - Haversine over the loaded rows; only complete when coverage is known.
  */
 export function resolveInRange({ exact = null, clusters = null, locations = [], sampleCount = 0, loadedCount = null, total = null }) {
   if (typeof exact === 'number' && Number.isFinite(exact)) {
@@ -65,12 +63,12 @@ export function resolveInRange({ exact = null, clusters = null, locations = [], 
 
   if (Array.isArray(clusters) && locations.length > 0) {
     const count = clustersInRange(clusters, locations).reduce((sum, c) => sum + (c.total ?? 0), 0)
-    return { count, sampling: false, source: 'clusters' }
+    return { count, sampling: true, source: 'clusters' }
   }
 
   // Sampling is a claim about coverage, so it needs both numbers to be known. A
   // missing `total` is not evidence that the page holds everybody.
   const sampling =
-    typeof total === 'number' && typeof loadedCount === 'number' && loadedCount < total
+    typeof total !== 'number' || typeof loadedCount !== 'number' || loadedCount < total
   return { count: sampleCount, sampling, source: 'page' }
 }
