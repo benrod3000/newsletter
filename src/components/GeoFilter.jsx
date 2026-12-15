@@ -28,7 +28,6 @@ const TILE_URL = `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png
 const PRESETS = [1, 5, 10, 25, 50, 100]
 const CIRCLE_COLORS = ['#2b7657', '#f5e642', '#e03131', '#4a9e7a', '#d4c82e']
 const MAX_LOCATIONS = 5
-const GEO_FILTER_KEY = 'geo-filter-state'
 
 /**
  * Animated integer - tweens from its previous value to the new one whenever
@@ -77,24 +76,10 @@ function AnimatedStat({ value }) {
 export default function GeoFilter({
   onChange, onClear, loading = false, active = false, subscribers = [], total = null,
   clusters = null, inRange = null, summaryLoading = false, onPreview = null,
-  defaultOpen = false,
+  defaultOpen = false, initialLocations = [],
 }) {
-  /*
-   * Starts expanded when a filter is already in force.
-   *
-   * `locations` and `applied` rehydrate from localStorage, so coming back to
-   * this page with a radius applied used to show a filtered table of 500 people
-   * above a collapsed bar - the control explaining why was one click away, and
-   * nothing on screen connected the two. If the filter is doing something, it
-   * should be visible doing it.
-   */
-  const [open, setOpen] = useState(() => {
-    if (defaultOpen) return true
-    try {
-      const saved = localStorage.getItem(GEO_FILTER_KEY)
-      return saved ? JSON.parse(saved).applied === true : false
-    } catch { return false }
-  })
+  // Named saved filters are the durable selection. Do not reuse a browser-wide draft.
+  const [open, setOpen] = useState(() => defaultOpen || initialLocations.length > 0)
   const [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState([])
   const [searching, setSearching] = useState(false)
@@ -112,25 +97,8 @@ export default function GeoFilter({
   const addLocationRef = useRef(() => {})
   const locationsRef = useRef([])
 
-  // Rehydrate from localStorage via lazy initializers (avoids setState-in-effect)
-  const [locations, setLocations] = useState(() => {
-    try {
-      const saved = localStorage.getItem(GEO_FILTER_KEY)
-      if (saved) {
-        const { locations: locs, applied: wasApplied } = JSON.parse(saved)
-        if (locs?.length && wasApplied) {
-          return locs.map((l) => ({ ...l, radius: l.radius ?? 10 }))
-        }
-      }
-    } catch { /* localStorage may be blocked */ }
-    return []
-  })
-  const [applied, setApplied] = useState(() => {
-    try {
-      const saved = localStorage.getItem(GEO_FILTER_KEY)
-      return saved ? JSON.parse(saved).applied === true : false
-    } catch { return false }
-  })
+  const [locations, setLocations] = useState(() => initialLocations.map(l => ({ ...l, radius: l.radius ?? 10 })))
+  const [applied, setApplied] = useState(() => initialLocations.length > 0)
 
   // ─── Panel open/close (GSAP) ───
   useEffect(() => {
@@ -612,14 +580,12 @@ export default function GeoFilter({
     if (locations.length === 0) return
     setApplied(true)
     onChange({ locations })
-    try { localStorage.setItem(GEO_FILTER_KEY, JSON.stringify({ locations, applied: true })) } catch { /* localStorage may be full */ }
   }
 
   function clearFilter() {
     setQuery(''); setSuggestions([]); setLocations([])
     setApplied(false); setOpen(false)
     onClear?.()
-    try { localStorage.removeItem(GEO_FILTER_KEY) } catch { /* localStorage may be blocked */ }
   }
 
   const selRadius = locations[safeIdx]?.radius ?? 10

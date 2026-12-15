@@ -15,7 +15,11 @@ import PromptModal from '../../components/PromptModal'
 import { STATUS_FILTERS, HEALTH_STYLES } from './Subscribers/constants'
 
 export default function SubscribersPage() {
-  const { workspaceId } = useAuthStore()
+  const { workspaceId, email, role } = useAuthStore()
+  return <WorkspaceSubscribers key={JSON.stringify([workspaceId, email, role])} workspaceId={workspaceId} />
+}
+
+function WorkspaceSubscribers({ workspaceId }) {
   const toast = useToast()
   const [subscribers, setSubscribers] = useState([])
   const [total, setTotal] = useState(0)
@@ -75,6 +79,7 @@ export default function SubscribersPage() {
 
   // Geo-radius filter
   const [geoFilter, setGeoFilter] = useState(null)
+  const [geoRevision, setGeoRevision] = useState(0)
   /*
    * What the radius picker draws and counts with.
    *
@@ -194,7 +199,7 @@ export default function SubscribersPage() {
         })
     }, 350)
 
-    return () => clearTimeout(t)
+    return () => { clearTimeout(t); geoSummarySeq.current++ }
   }, [workspaceId, geoPreview])
 
   /**
@@ -510,6 +515,8 @@ export default function SubscribersPage() {
     setStatusFilter(f.status || '')
     setSearch(f.search || '')
     setGeoFilter(f.geoFilter || null)
+    setGeoRevision(n => n + 1)
+    setPage(1)
     setActiveSegmentId(s.id)
   }
 
@@ -517,6 +524,8 @@ export default function SubscribersPage() {
     setStatusFilter('')
     setSearch('')
     setGeoFilter(null)
+    setGeoRevision(n => n + 1)
+    setPage(1)
     setActiveSegmentId(null)
   }
 
@@ -972,6 +981,8 @@ export default function SubscribersPage() {
         results and shows an empty table.
       */}
       <GeoFilter
+        key={geoRevision}
+        initialLocations={geoFilter?.locations || []}
         onChange={(geo) => {
           setPage(1)
           setGeoFilter(geo)
