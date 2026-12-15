@@ -2,6 +2,8 @@ import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { analyticsAPI } from '../../lib/api'
 import { fmt, fmtPct, NOT_MEASURED } from '../../lib/format'
+import { coverageMetric, observedRate } from '../../lib/analytics-metrics'
+import { Link } from 'react-router-dom'
 import { EmptyState, LoadingState } from '../../components/ux'
 import ErrorBoundary from '../../components/ErrorBoundary'
 import CampaignTimeline from '../../components/CampaignTimeline'
@@ -15,7 +17,7 @@ if (typeof window !== 'undefined') { gsap.registerPlugin(ScrollTrigger) }
  * direction survives a greyscale or colour-blind reading.
  */
 function Delta({ current, previous, unit = 'count', periodDays }) {
-  const hasPrior = previous != null && Number.isFinite(previous)
+  const hasPrior = Number.isFinite(current) && Number.isFinite(previous)
   if (!hasPrior || (previous === 0 && unit === 'count' && current === 0)) {
     return <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted mt-1.5">No prior period to compare</p>
   }
@@ -38,34 +40,14 @@ function Delta({ current, previous, unit = 'count', periodDays }) {
   )
 }
 
-function AnimatedStatCard({ label, value, delay = 0, current, previous, unit, periodDays, hint }) {
-  const ref = useRef(null)
-  const [displayed, setDisplayed] = useState(0)
-  const numVal = typeof value === 'number' ? value : parseFloat(String(value).replace(/[^0-9.]/g, '')) || 0
-  // Only the tweened branch needs state; the non-animated case renders numVal
-  // directly so the effect never has to setState synchronously on mount.
-  const shown = typeof value === 'number' && numVal > 0 ? displayed : numVal
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    gsap.fromTo(el, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, delay, ease: 'power3.out' })
-    if (typeof value !== 'number' || numVal <= 0) return
-    const proxy = { val: 0 }
-    const tw = gsap.to(proxy, {
-      val: numVal, duration: 1.2, delay: delay + 0.2, ease: 'power2.out',
-      onUpdate: () => setDisplayed(Math.round(proxy.val)),
-    })
-    return () => tw.kill()
-  }, [numVal, delay, value])
-
+function AnimatedStatCard({ label, value, current, previous, unit, periodDays, hint }) {
   return (
-    <div ref={ref} className="border border-neutral-200 bg-white p-6 border-t-[6px] border-t-brutal-yellow hover:shadow-sm transition">
-      <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted">{label}</p>
-      <p className="text-3xl font-bold mt-2 text-brutal-fg font-heading tracking-tight">
-        {typeof value === 'number' ? shown.toLocaleString() : value}
+    <div className="border border-neutral-200 bg-white p-4 sm:p-6">
+      <p className="text-xs font-medium text-neutral-600">{label}</p>
+      <p className="text-3xl font-semibold mt-2 text-brutal-fg tracking-tight tabular-nums">
+        {typeof value === 'number' ? value.toLocaleString() : value}
       </p>
-      {hint && <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted mt-1">{hint}</p>}
+      {hint && <p className="text-xs text-neutral-600 mt-1">{hint}</p>}
       {current != null && <Delta current={current} previous={previous} unit={unit} periodDays={periodDays} />}
     </div>
   )
@@ -131,13 +113,13 @@ function AnimatedGrowthChart({ points, height = 40 }) {
   return (
     <div className="border border-neutral-200 bg-white p-6 shadow-sm">
       <div className="flex items-baseline justify-between mb-1 flex-wrap gap-2">
-        <h3 className="text-lg font-semibold tracking-tight">Subscriber Growth</h3>
+        <h3 className="text-lg font-semibold tracking-tight">New contact records</h3>
         <span className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">
           +{total.toLocaleString()} total{bucketed ? ' · weekly' : ' · daily'} · peak {peak.toLocaleString()}
         </span>
       </div>
       <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted mb-5">
-        Drag across bars to compare a range against the period average.
+        UTC dates. Drag across bars to compare a range against the period average.
       </p>
       <div
         ref={chartRef}
@@ -168,10 +150,10 @@ function AnimatedGrowthChart({ points, height = 40 }) {
                   inRange ? 'bg-brutal-fg' : 'bg-brutal-yellow hover:bg-brutal-yellow-dark'
                 }`}
                 style={{ height: `${(b.total / max) * 100}%` }}
-                title={`${b.total.toLocaleString()} ${bucketed ? 'in week of' : 'on'} ${new Date(b.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} (${vsAvgLabel})`}
+                title={`${b.total.toLocaleString()} ${bucketed ? 'in week of' : 'on'} ${new Date(b.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })} (${vsAvgLabel})`}
               />
               <span className="text-[10px] font-bold text-brutal-muted whitespace-nowrap h-3">
-                {i % labelEvery === 0 ? new Date(b.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}
+                {i % labelEvery === 0 ? new Date(b.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : ''}
               </span>
             </div>
           )
@@ -180,8 +162,8 @@ function AnimatedGrowthChart({ points, height = 40 }) {
       {range && (
         <div className="mt-4 border border-neutral-200 bg-brutal-yellow/20 px-3 py-2 flex items-center gap-3 flex-wrap">
           <span className="text-[10px] font-bold uppercase tracking-wider">
-            {new Date(bars[range[0]].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-            {range[1] > range[0] && ` to ${new Date(bars[range[1]].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`}
+            {new Date(bars[range[0]].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })}
+            {range[1] > range[0] && ` to ${new Date(bars[range[1]].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })}`}
           </span>
           <span className="text-xs font-bold">
             {rangeTotal.toLocaleString()} total
@@ -208,7 +190,8 @@ function AnimatedGrowthChart({ points, height = 40 }) {
  * campaign reads as "beat/missed your normal" rather than a bare percentage.
  */
 function RateBar({ label, rate, average, colorClass }) {
-  const pct = Math.min(Math.max(rate ?? 0, 0), 100)
+  if (!Number.isFinite(rate)) return <p className="text-xs text-neutral-600">{label}: {NOT_MEASURED}</p>
+  const pct = Math.min(Math.max(rate, 0), 100)
   const avgPct = Math.min(Math.max(average ?? 0, 0), 100)
   const beats = (rate ?? 0) >= (average ?? 0)
   return (
@@ -216,8 +199,8 @@ function RateBar({ label, rate, average, colorClass }) {
       <div className="flex justify-between text-[10px] font-bold mb-0.5">
         <span className="text-brutal-muted uppercase tracking-wider">{label}</span>
         <span className={beats ? 'text-brutal-green' : 'text-brutal-muted'}>
-          {pct.toFixed(1)}%
-          <span className="text-brutal-muted"> · avg {avgPct.toFixed(1)}%</span>
+          {rate.toFixed(1)}%
+          {Number.isFinite(average) && <span className="text-brutal-muted"> · avg {avgPct.toFixed(1)}%</span>}
         </span>
       </div>
       <div className="relative h-4 border border-neutral-200 bg-brutal-surface overflow-hidden">
@@ -269,8 +252,8 @@ function CampaignPerformance({ campaigns, onFocus, focusedId, avgOpen, avgClick 
                 <span className="truncate">{c.name}</span>
                 <span className="text-brutal-muted shrink-0 ml-2">{(c.sent ?? 0).toLocaleString()} sent</span>
               </div>
-              <RateBar label="Open" rate={c.open_rate} average={avgOpen} colorClass="bg-brutal-green" />
-              <RateBar label="Click" rate={c.click_rate} average={avgClick} colorClass="bg-brutal-yellow" />
+              <RateBar label="Open" rate={observedRate(c.open_rate, c.sent)} average={avgOpen} colorClass="bg-brutal-green" />
+              <RateBar label="Click" rate={observedRate(c.click_rate, c.sent)} average={avgClick} colorClass="bg-brutal-yellow" />
             </button>
           )
         })}
@@ -456,8 +439,8 @@ function CampaignDetailModal({ campaign, workspaceId, onClose }) {
   }, [campaign?.id])
 
   if (!campaign) return null
-  const openRate = campaign.open_rate ?? 0
-  const clickRate = campaign.click_rate ?? 0
+  const openRate = observedRate(campaign.open_rate, campaign.sent)
+  const clickRate = observedRate(campaign.click_rate, campaign.sent)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" onClick={onClose}>
@@ -493,19 +476,19 @@ function CampaignDetailModal({ campaign, workspaceId, onClose }) {
           {/* Open rate bar */}
           <div>
             <div className="flex justify-between text-[10px] font-bold mb-1">
-              <span>Open Rate</span><span>{openRate.toFixed(1)}%</span>
+              <span>Open Rate</span><span>{fmtPct(openRate)}</span>
             </div>
             <div className="h-6 border border-neutral-200 bg-brutal-surface overflow-hidden">
-              <div className="h-full bg-brutal-green transition-all" style={{ width: `${Math.min(openRate, 100)}%` }} />
+              <div className="h-full bg-brutal-green transition-all" style={{ width: `${Math.min(openRate ?? 0, 100)}%` }} />
             </div>
           </div>
           {/* Click rate bar */}
           <div>
             <div className="flex justify-between text-[10px] font-bold mb-1">
-              <span>Click Rate</span><span>{clickRate.toFixed(1)}%</span>
+              <span>Click Rate</span><span>{fmtPct(clickRate)}</span>
             </div>
             <div className="h-6 border border-neutral-200 bg-brutal-surface overflow-hidden">
-              <div className="h-full bg-brutal-yellow transition-all" style={{ width: `${Math.min(clickRate, 100)}%` }} />
+              <div className="h-full bg-brutal-yellow transition-all" style={{ width: `${Math.min(clickRate ?? 0, 100)}%` }} />
             </div>
           </div>
           <CampaignTimeline campaignId={campaign.id} workspaceId={workspaceId} />
@@ -515,27 +498,40 @@ function CampaignDetailModal({ campaign, workspaceId, onClose }) {
   )
 }
 
-function SubscriberGeoSummary({ overview }) {
-  if (!overview?.top_campaigns?.length) return null
-  const totalSent = overview.top_campaigns.reduce((sum, c) => sum + (c.sent ?? 0), 0)
-  const totalOpens = overview.top_campaigns.reduce((sum, c) => sum + ((c.sent ?? 0) * (c.open_rate ?? 0) / 100), 0)
-
+function AudienceHealth({ overview }) {
+  const total = overview?.total_subscribers
+  const reach = coverageMetric(overview?.reachable_email_subscribers, total)
+  const location = coverageMetric(overview?.located_subscribers, total)
   return (
-    <div className="border border-neutral-200 bg-white p-6 shadow-sm">
-      <h3 className="text-lg font-semibold tracking-tight mb-4">Top broadcast reach</h3>
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Sent across listed broadcasts</p>
-          <p className="text-2xl font-heading text-brutal-fg">{fmt(totalSent)}</p>
-        </div>
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Estimated opens across listed broadcasts</p>
-          <p className="text-2xl font-heading text-brutal-green">{fmt(Math.round(totalOpens))}</p>
-        </div>
+    <section className="border border-neutral-200 bg-white p-4 sm:p-6 space-y-5" aria-label="Audience health">
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight">Audience health</h3>
+        <p className="text-xs text-neutral-600 mt-1">Current workspace snapshot, independent of the selected reporting window.</p>
       </div>
-      <p className="text-[9px] text-brutal-muted font-bold uppercase mt-3">
-        {overview.total_subscribers?.toLocaleString() || 0} subscribers · {overview.campaigns_sent ?? 0} campaigns sent
-      </p>
+      <div className="grid gap-5 sm:grid-cols-3">
+        <div>
+          <p className="text-xs text-neutral-600">Contacts on file</p>
+          <p className="text-3xl font-semibold tabular-nums mt-1">{fmt(total)}</p>
+          <p className="text-xs text-neutral-600 mt-2">Includes contacts who cannot receive marketing email.</p>
+        </div>
+        <Coverage label="Confirmed email-eligible" metric={reach} hint="Confirmed, consented, not suppressed. Eligibility is not a delivery guarantee." />
+        <Coverage label="Location coverage" metric={location} hint="Stored coordinates may be approximate; contacts without them cannot match a radius." />
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <Link to="/dashboard/subscribers" className="font-medium text-brutal-green underline underline-offset-2">Manage contacts</Link>
+        <Link to="/dashboard/widgets" className="font-medium text-brutal-green underline underline-offset-2">Review capture forms</Link>
+      </div>
+    </section>
+  )
+}
+
+function Coverage({ label, metric, hint }) {
+  return (
+    <div>
+      <p className="text-xs text-neutral-600">{label}</p>
+      <p className="text-3xl font-semibold tabular-nums mt-1">{metric ? fmt(metric.part) : NOT_MEASURED}</p>
+      {metric?.percent != null && <><progress className="mt-2 w-full h-2 accent-brutal-green" max={metric.total} value={metric.part} aria-label={label} /><p className="text-xs text-neutral-600">{metric.percent.toFixed(1)}% of contacts · {fmt(metric.missing)} outside this group</p></>}
+      <p className="text-xs text-neutral-600 mt-2">{hint}</p>
     </div>
   )
 }
@@ -609,12 +605,13 @@ function LivePulse({ workspaceId }) {
 }
 
 export default function AnalyticsPage() {
-  const { workspaceId } = useAuthStore()
-  return <WorkspaceAnalytics key={workspaceId} workspaceId={workspaceId} />
+  const { workspaceId, email } = useAuthStore()
+  return <WorkspaceAnalytics key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} />
 }
 
 function WorkspaceAnalytics({ workspaceId }) {
   const [overview, setOverview] = useState(null)
+  const requestSequence = useRef(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [days, setDays] = useState(14)
@@ -627,33 +624,25 @@ function WorkspaceAnalytics({ workspaceId }) {
 
   const loadOverview = useCallback(async (isRefresh = false) => {
     if (!workspaceId) return
+    const request = ++requestSequence.current
     if (isRefresh) setRefreshing(true)
     else setLoading(true)
     setError(null)
     try {
-      const cacheKey = `analytics-overview-${workspaceId}-${days}`
-      const cached = !isRefresh ? sessionStorage.getItem(cacheKey) : null
-      if (cached) {
-        const parsed = JSON.parse(cached)
-        if (Date.now() - parsed.ts < 60000) {
-          setOverview(parsed.data); setLoading(false); setRefreshing(false)
-          return
-        }
-      }
-
       const { data: body } = await analyticsAPI.overview(workspaceId, { days })
-      // This route wraps its payload as { data: ... } (apiSuccess) while the
-      // sibling analytics routes return it flat. Unwrap tolerantly so the page
-      // works with either envelope instead of silently rendering zeros.
       const data = body?.data ?? body
-      try { sessionStorage.setItem(cacheKey, JSON.stringify({ data, ts: Date.now() })) } catch { /* quota */ }
-      setOverview(data)
+      if (data?.period?.days !== days || !Array.isArray(data?.subscriber_growth) || !Array.isArray(data?.top_campaigns)) {
+        throw new Error('Incomplete analytics response')
+      }
+      if (request === requestSequence.current) setOverview(data)
     } catch (err) {
       console.error('Failed to load analytics:', err)
-      setError('Could not load analytics. Is the API running?')
+      if (request === requestSequence.current) setError('Could not load analytics. Retry to refresh the selected reporting window.')
     } finally {
-      setLoading(false)
-      setRefreshing(false)
+      if (request === requestSequence.current) {
+        setLoading(false)
+        setRefreshing(false)
+      }
     }
   }, [workspaceId, days])
 
@@ -662,10 +651,11 @@ function WorkspaceAnalytics({ workspaceId }) {
     document.title = 'Analytics | Veloce'
     // Deferred so the effect body itself never calls setState synchronously -
     // loadOverview sets loading/overview state before its first await.
-    queueMicrotask(() => loadOverview())
-    // Auto-refresh every 60 seconds
+    let cancelled = false
+    queueMicrotask(() => { if (!cancelled) loadOverview() })
     const interval = setInterval(() => loadOverview(true), 60000)
-    return () => clearInterval(interval)
+    const invalidate = () => { requestSequence.current++ }
+    return () => { cancelled = true; clearInterval(interval); invalidate() }
   }, [workspaceId, days, loadOverview])
 
   useEffect(() => {
@@ -708,8 +698,10 @@ function WorkspaceAnalytics({ workspaceId }) {
   const [sort, setSort] = useState({ key: 'open_rate', dir: 'desc' })
 
   // Workspace averages act as the reference line campaigns are measured against.
-  const avgOpen = overview?.avg_open_rate ?? 0
-  const avgClick = overview?.avg_click_rate ?? 0
+  const avgOpen = observedRate(overview?.avg_open_rate, overview?.email_messages_sent)
+  const avgClick = observedRate(overview?.avg_click_rate, overview?.email_messages_sent)
+  const prevOpen = observedRate(prev?.avg_open_rate, prev?.email_messages_sent)
+  const prevClick = observedRate(prev?.avg_click_rate, prev?.email_messages_sent)
 
   // Memoize the derived arrays so their references stay stable across renders -
   // otherwise the sort memo below recomputes every render (and the compiler bails).
@@ -752,7 +744,14 @@ function WorkspaceAnalytics({ workspaceId }) {
               <button
                 key={d}
                 aria-pressed={days === d}
-                onClick={() => setDays(d)}
+                onClick={() => {
+                  if (d === days) return
+                  requestSequence.current++
+                  setLoading(true)
+                  setDetailCampaign(null)
+                  setFocusedCampaignId(null)
+                  setDays(d)
+                }}
                 className={`shrink-0 px-4 py-1.5 text-xs font-bold uppercase tracking-wider border-r border-brutal-fg last:border-r-0 transition ${
                   days === d ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'
                 }`}
@@ -789,7 +788,7 @@ function WorkspaceAnalytics({ workspaceId }) {
               <span className="text-[10px] font-bold uppercase tracking-wider">Focused on</span>
               <span className="text-xs font-bold truncate">{focused.name}</span>
               <span className="text-[10px] font-bold uppercase tracking-wider text-brutal-fg/70">
-                {(focused.open_rate ?? 0).toFixed(1)}% open vs {avgOpen.toFixed(1)}% average
+                {fmtPct(observedRate(focused.open_rate, focused.sent))} open vs {fmtPct(avgOpen)} workspace rate
               </span>
               <div className="ml-auto flex items-center gap-2">
                 <button
@@ -808,47 +807,46 @@ function WorkspaceAnalytics({ workspaceId }) {
             </div>
           )}
 
-          {/* LIVE PULSE - top priority, first thing you see */}
-          <ErrorBoundary><LivePulse workspaceId={workspaceId} /></ErrorBoundary>
+          <AudienceHealth overview={overview} />
+          <p className="text-xs text-neutral-600">Reporting window: last {days} days. Engagement is measured for broadcasts sent in the window, observed through its end. Recent broadcasts have had less time to collect engagement. Privacy proxies and automated clicks can affect these rates.</p>
 
           {/* STAT CARDS */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <AnimatedStatCard
-              label="Contacts"
-              value={overview?.total_subscribers ?? 0}
-              hint={`${(overview?.new_subscribers ?? 0).toLocaleString()} new in ${days}d`}
+              label="New contacts"
+              value={overview?.new_subscribers ?? NOT_MEASURED}
+              hint="Added records, not net growth"
               current={overview?.new_subscribers}
               previous={prev?.new_subscribers}
               unit="count"
               periodDays={days}
-              delay={0}
             />
             <AnimatedStatCard
-              label={`Broadcasts Sent (${days}d)`}
-              value={overview?.campaigns_sent ?? 0}
+              label={`Email broadcasts sent (${days}d)`}
+              value={overview?.campaigns_sent ?? NOT_MEASURED}
+              hint={`${fmt(overview?.email_messages_sent)} reported email sends`}
               current={overview?.campaigns_sent}
               previous={prev?.campaigns_sent}
               unit="count"
               periodDays={days}
-              delay={0.1}
             />
             <AnimatedStatCard
-              label="Avg Open Rate"
-              value={overview?.avg_open_rate != null ? `${overview.avg_open_rate.toFixed(1)}%` : NOT_MEASURED}
-              current={overview?.avg_open_rate}
-              previous={prev?.avg_open_rate}
+              label="Recorded open rate"
+              value={fmtPct(avgOpen)}
+              current={avgOpen}
+              previous={prevOpen}
+              hint={`${fmt(overview?.recorded_unique_opens)} unique per broadcast`}
               unit="points"
               periodDays={days}
-              delay={0.2}
             />
             <AnimatedStatCard
-              label="Avg Click Rate"
-              value={overview?.avg_click_rate != null ? `${overview.avg_click_rate.toFixed(1)}%` : NOT_MEASURED}
-              current={overview?.avg_click_rate}
-              previous={prev?.avg_click_rate}
+              label="Recorded click rate"
+              value={fmtPct(avgClick)}
+              current={avgClick}
+              previous={prevClick}
+              hint={`${fmt(overview?.recorded_unique_clicks)} unique per broadcast`}
               unit="points"
               periodDays={days}
-              delay={0.3}
             />
           </div>
 
@@ -882,16 +880,17 @@ function WorkspaceAnalytics({ workspaceId }) {
                   </p>
                 </div>
                 <div className="p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Downloads Opened</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Recorded download clicks</p>
                   <p className="text-stat text-brutal-green leading-none mt-1">
                     {(overview.lead_magnet.clicks ?? 0).toLocaleString()}
                   </p>
                 </div>
                 <div className="p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Claim Rate</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Clicks / all form submissions</p>
                   <p className="text-stat text-brutal-green leading-none mt-1">
-                    {(overview.lead_magnet.click_rate ?? 0).toFixed(1)}%
+                    {fmtPct(observedRate(overview.lead_magnet.click_rate, overview.lead_magnet.submissions))}
                   </p>
+                  <p className="text-xs text-neutral-600 mt-2">Event ratio, not unique claims or conversion. All form types are in the denominator.</p>
                   {prev?.lead_magnet && (
                     <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted mt-1">
                       {prev.lead_magnet.submissions ?? 0} submissions previous {days}d
@@ -933,10 +932,7 @@ function WorkspaceAnalytics({ workspaceId }) {
             )}
           </div>
 
-          {/* Audience Reach */}
-          {overview && (
-            <ErrorBoundary><SubscriberGeoSummary overview={overview} /></ErrorBoundary>
-          )}
+          <ErrorBoundary><LivePulse workspaceId={workspaceId} /></ErrorBoundary>
 
           {/* SMS - collapsible, most users don't need it */}
           {SMS_ENABLED && smsStats && smsStats.reachable > 0 && (
@@ -972,7 +968,7 @@ function WorkspaceAnalytics({ workspaceId }) {
             </div>
             {topCampaigns.length === 0 ? (
               <div className="p-6 text-center text-sm font-bold text-brutal-muted">
-                No broadcast data yet. Send your first broadcast to see stats here.
+                No email broadcasts recorded in this reporting window.
               </div>
             ) : (
               <table className="w-full text-sm border-collapse">
@@ -1023,8 +1019,8 @@ function WorkspaceAnalytics({ workspaceId }) {
                         </button>
                       </td>
                       <td className="p-3 text-right font-bold">{fmt(c.sent)}</td>
-                      <td className="p-3 text-right font-bold">{fmtPct(c.open_rate)}</td>
-                      <td className="p-3 text-right font-bold">{fmtPct(c.click_rate)}</td>
+                      <td className="p-3 text-right font-bold">{fmtPct(observedRate(c.open_rate, c.sent))}</td>
+                      <td className="p-3 text-right font-bold">{fmtPct(observedRate(c.click_rate, c.sent))}</td>
                     </tr>
                   ))}
                 </tbody>
