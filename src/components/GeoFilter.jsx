@@ -63,7 +63,7 @@ function AnimatedStat({ value }) {
  *   total?: number // workspace-wide count, so the preview can say when it is
  *                  // counting a sample rather than everyone
  *   clusters?: [{ lat, lng, total, active, at_risk, cold }] // server-aggregated
- *                  // pins. Supplied, these replace `subscribers` on the map.
+ *                  // pins. Supplied, these replace `contacts` on the map.
  *   inRange?: number|null // exact server count inside the radius. A number here
  *                  // replaces the local Haversine estimate and drops the tilde.
  *   summaryLoading?: boolean // the exact count is in flight
@@ -76,7 +76,7 @@ function AnimatedStat({ value }) {
 export default function GeoFilter({
   onChange, onClear, loading = false, active = false, subscribers = [], total = null,
   clusters = null, inRange = null, summaryLoading = false, onPreview = null,
-  defaultOpen = false, initialLocations = [],
+  defaultOpen = false, initialLocations = [], emailEligibleInRange = null, coverage = null,
 }) {
   // The Contacts page owns applied radius persistence; the demo has no storage.
   const [open, setOpen] = useState(() => defaultOpen || initialLocations.length > 0)
@@ -327,7 +327,9 @@ export default function GeoFilter({
    * without coordinates is not on the map and promising otherwise would be the
    * same overstatement the in-range count used to make.
    */
+  const validCoverage = Number.isSafeInteger(coverage?.total) && Number.isSafeInteger(coverage?.located) && coverage.located >= 0 && coverage.total >= coverage.located
   const mappedLabel = (() => {
+    if (validCoverage) return `${coverage.located.toLocaleString()} of ${coverage.total.toLocaleString()} contacts have coordinates`
     if (plottedClusters?.length) {
       const plotted = plottedClusters.reduce((sum, c) => sum + (c.total ?? 0), 0)
       return `${plotted.toLocaleString()} contact${plotted === 1 ? '' : 's'} mapped`
@@ -854,8 +856,22 @@ export default function GeoFilter({
             )
           )}
 
+          {validCoverage && (
+            <div className="border border-neutral-200 p-3 space-y-2 text-sm">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-medium">Location coverage</span>
+                <span className="font-semibold tabular-nums">{coverage.located.toLocaleString()} / {coverage.total.toLocaleString()}</span>
+              </div>
+              {coverage.total > 0 && <progress className="w-full h-2 accent-brutal-green" max={coverage.total} value={coverage.located} aria-label="Contacts with coordinates" />}
+              <p className="text-xs text-neutral-600">{(coverage.total - coverage.located).toLocaleString()} contacts have missing coordinates and cannot be matched by radius. Stored coordinates may be approximate.</p>
+            </div>
+          )}
           {locations.length > 0 && (
-            <p className="text-xs text-neutral-600">Geographic matches include all contact statuses. Email eligibility and other Contacts filters may reduce your actual audience. Contacts without coordinates cannot be matched.</p>
+            <div className="border border-neutral-200 p-3 space-y-1" aria-live="polite">
+              <p className="text-sm font-medium">Confirmed email-eligible contacts in range</p>
+              <p className="text-2xl font-semibold tabular-nums text-brutal-green">{summaryLoading ? 'Calculating…' : emailEligibleInRange == null ? 'Unavailable' : emailEligibleInRange.toLocaleString()}</p>
+              <p className="text-xs text-neutral-600">Geographic matches include all contact statuses. Email eligibility uses confirmation, consent and suppression rules. Other filters may reduce your actual audience. This is not a delivery guarantee.</p>
+            </div>
           )}
 
           {/* Per-location radius slider */}
@@ -911,7 +927,7 @@ export default function GeoFilter({
                 ? 'Loading...'
                 : hasPlottable && locations.length > 0 && !summaryLoading
                   ? `Show ${sampling ? '~' : ''}${totalInRange.toLocaleString()} subscribers`
-                  : 'Show subscribers'}
+                  : 'Show contacts'}
             </button>
             {applied && (
               <button
