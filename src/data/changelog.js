@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 14, 2026",
       items: [
         {
+          title: "Location filters that stay with your workspace",
+          body: "Applied radius selections now restore in both Contacts and the map within your browser tab, independently for each account and workspace. Saved filters also preserve date ranges and restore the map selection. Geographic matches are explained separately from email eligibility.",
+        },
+        {
           title: "A clearer overview and more accessible controls",
           body: "The Overview distinguishes total contacts from confirmed contacts eligible for email, when the reachability service is available. Shared form controls have clearer keyboard focus, accessible help and error messages, and keyboard-accessible password visibility. Empty and loading states share the calmer dashboard styling.",
         },
