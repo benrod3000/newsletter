@@ -28,7 +28,6 @@ const TILE_URL = `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png
 const PRESETS = [1, 5, 10, 25, 50, 100]
 const CIRCLE_COLORS = ['#2b7657', '#f5e642', '#e03131', '#4a9e7a', '#d4c82e']
 const MAX_LOCATIONS = 5
-const GEO_FILTER_KEY = 'geo-filter-state'
 
 /**
  * Animated integer - tweens from its previous value to the new one whenever
@@ -77,24 +76,10 @@ function AnimatedStat({ value }) {
 export default function GeoFilter({
   onChange, onClear, loading = false, active = false, subscribers = [], total = null,
   clusters = null, inRange = null, summaryLoading = false, onPreview = null,
-  defaultOpen = false,
+  defaultOpen = false, initialLocations = [],
 }) {
-  /*
-   * Starts expanded when a filter is already in force.
-   *
-   * `locations` and `applied` rehydrate from localStorage, so coming back to
-   * this page with a radius applied used to show a filtered table of 500 people
-   * above a collapsed bar - the control explaining why was one click away, and
-   * nothing on screen connected the two. If the filter is doing something, it
-   * should be visible doing it.
-   */
-  const [open, setOpen] = useState(() => {
-    if (defaultOpen) return true
-    try {
-      const saved = localStorage.getItem(GEO_FILTER_KEY)
-      return saved ? JSON.parse(saved).applied === true : false
-    } catch { return false }
-  })
+  // The Contacts page owns applied radius persistence; the demo has no storage.
+  const [open, setOpen] = useState(() => defaultOpen || initialLocations.length > 0)
   const [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState([])
   const [searching, setSearching] = useState(false)
@@ -112,25 +97,19 @@ export default function GeoFilter({
   const addLocationRef = useRef(() => {})
   const locationsRef = useRef([])
 
-  // Rehydrate from localStorage via lazy initializers (avoids setState-in-effect)
-  const [locations, setLocations] = useState(() => {
-    try {
-      const saved = localStorage.getItem(GEO_FILTER_KEY)
-      if (saved) {
-        const { locations: locs, applied: wasApplied } = JSON.parse(saved)
-        if (locs?.length && wasApplied) {
-          return locs.map((l) => ({ ...l, radius: l.radius ?? 10 }))
-        }
-      }
-    } catch { /* localStorage may be blocked */ }
-    return []
-  })
-  const [applied, setApplied] = useState(() => {
-    try {
-      const saved = localStorage.getItem(GEO_FILTER_KEY)
-      return saved ? JSON.parse(saved).applied === true : false
-    } catch { return false }
-  })
+  const [locations, setLocations] = useState(() => initialLocations)
+  const [applied, setApplied] = useState(() => initialLocations.length > 0)
+  const mapElementRef = useRef(null)
+
+  // The map can be remounted when a saved filter or workspace changes.
+  useEffect(() => {
+    return () => {
+      clearTimeout(searchTimer.current)
+      gsapTweens.current.forEach(t => t.kill())
+      mapRef.current?.remove()
+      mapRef.current = null
+    }
+  }, [])
 
   // ─── Panel open/close (GSAP) ───
   useEffect(() => {
@@ -524,12 +503,12 @@ export default function GeoFilter({
       return
     }
 
-    const mapEl = document.getElementById('geo-filter-map')
+    const mapEl = mapElementRef.current
     if (!mapEl) return
 
     if (!mapRef.current) {
-      setTimeout(() => {
-        const el = document.getElementById('geo-filter-map')
+      const timer = setTimeout(() => {
+        const el = mapElementRef.current
         if (!el || mapRef.current) return
 
         const center = locations.length > 0 ? [locations[0].lat, locations[0].lng] : [39.8283, -98.5795]
@@ -569,7 +548,7 @@ export default function GeoFilter({
         g.addTo(map)
         subscriberLayerRef.current = g
       }, 150)
-      return
+      return () => clearTimeout(timer)
     }
 
     const map = mapRef.current
@@ -612,14 +591,12 @@ export default function GeoFilter({
     if (locations.length === 0) return
     setApplied(true)
     onChange({ locations })
-    try { localStorage.setItem(GEO_FILTER_KEY, JSON.stringify({ locations, applied: true })) } catch { /* localStorage may be full */ }
   }
 
   function clearFilter() {
     setQuery(''); setSuggestions([]); setLocations([])
     setApplied(false); setOpen(false)
     onClear?.()
-    try { localStorage.removeItem(GEO_FILTER_KEY) } catch { /* localStorage may be blocked */ }
   }
 
   const selRadius = locations[safeIdx]?.radius ?? 10
@@ -643,6 +620,7 @@ export default function GeoFilter({
       */}
       {!open && !applied && !active ? (
         <button
+          aria-expanded={false}
           onClick={() => setOpen(true)}
           className="w-full text-left px-4 py-4 bg-white hover:bg-brutal-yellow/10 transition group"
         >
@@ -666,6 +644,7 @@ export default function GeoFilter({
         </button>
       ) : (
         <button
+          aria-expanded={open}
           onClick={() => setOpen(!open)}
           className={`w-full flex items-center gap-2.5 px-4 py-3 text-xs font-bold uppercase tracking-wider transition ${
             active || applied
@@ -681,7 +660,7 @@ export default function GeoFilter({
         </button>
       )}
 
-      <div ref={panelRef} style={{ height: '0px', overflow: 'hidden' }} className="border-t-3 border-brutal-fg">
+      <div ref={panelRef} inert={!open} style={{ height: '0px', overflow: 'hidden' }} className="border-t-3 border-brutal-fg">
         <div className="p-5 sm:p-6 space-y-5">
           {/* Search: city / place / ZIP + use my location */}
           <div>
@@ -829,7 +808,7 @@ export default function GeoFilter({
               the smaller and more durable change.
             */}
             <div
-              id="geo-filter-map"
+              ref={mapElementRef}
               className="h-[300px] sm:h-[360px]"
               style={{ width: '100%', background: '#e8e8e0', touchAction: 'auto', isolation: 'isolate' }}
             />
@@ -854,7 +833,7 @@ export default function GeoFilter({
                     {summaryLoading && <Loader2 size={16} className="animate-spin opacity-70" />}
                   </span>
                   <span className="text-[11px] font-bold uppercase tracking-wider opacity-90">
-                    subscribers<br className="hidden sm:inline" /> in range
+                    contacts<br className="hidden sm:inline" /> in range
                   </span>
                 </div>
                 <span className="text-[10px] font-bold uppercase tracking-wider opacity-80 text-right shrink-0">
@@ -875,6 +854,10 @@ export default function GeoFilter({
             )
           )}
 
+          {locations.length > 0 && (
+            <p className="text-xs text-neutral-600">Geographic matches include all contact statuses. Email eligibility and other Contacts filters may reduce your actual audience. Contacts without coordinates cannot be matched.</p>
+          )}
+
           {/* Per-location radius slider */}
           {locations.length > 0 && locations[safeIdx] && (
             <div>
@@ -882,6 +865,7 @@ export default function GeoFilter({
                 Radius {locations.length > 1 ? `· ${locations[safeIdx].city || `#${safeIdx + 1}`}` : ''}: <span className="text-brutal-green font-heading text-base">{selRadius} mi</span>
               </label>
               <input
+                aria-label="Radius in miles"
                 type="range" min={1} max={100}
                 value={selRadius}
                 onChange={e => updateLocationRadius(safeIdx, Number(e.target.value))}

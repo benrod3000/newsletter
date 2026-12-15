@@ -9,13 +9,19 @@ import { useCommandAction } from '../../components/useCommandAction'
 import { relativeTime } from '../../lib/time'
 import GeoFilter from '../../components/GeoFilter'
 import { formatDistance } from '../../lib/geo'
+import { normalizeRadiusFilter, radiusStorageKey, readRadiusFilter, writeRadiusFilter } from '../../lib/radius-storage'
 import Btn from '../../components/ui/Button'
 import ConfirmModal from '../../components/ConfirmModal'
 import PromptModal from '../../components/PromptModal'
 import { STATUS_FILTERS, HEALTH_STYLES } from './Subscribers/constants'
 
 export default function SubscribersPage() {
-  const { workspaceId } = useAuthStore()
+  const { workspaceId, email } = useAuthStore()
+  const storageKey = radiusStorageKey(workspaceId, email)
+  return <WorkspaceContacts key={storageKey ?? 'no-workspace'} workspaceId={workspaceId} storageKey={storageKey} />
+}
+
+function WorkspaceContacts({ workspaceId, storageKey }) {
   const toast = useToast()
   const [subscribers, setSubscribers] = useState([])
   const [total, setTotal] = useState(0)
@@ -74,7 +80,14 @@ export default function SubscribersPage() {
   const [dateTo, setDateTo] = useState('')
 
   // Geo-radius filter
-  const [geoFilter, setGeoFilter] = useState(null)
+  const [geoFilter, setGeoFilter] = useState(() => readRadiusFilter(storageKey))
+  const [mapVersion, setMapVersion] = useState(0)
+  function updateGeoFilter(filter, resetMap = false) {
+    const normalized = normalizeRadiusFilter(filter)
+    setGeoFilter(normalized)
+    writeRadiusFilter(storageKey, normalized)
+    if (resetMap) setMapVersion(version => version + 1)
+  }
   /*
    * What the radius picker draws and counts with.
    *
@@ -481,6 +494,8 @@ export default function SubscribersPage() {
       const filters = {}
       if (statusFilter) filters.status = statusFilter
       if (search.trim()) filters.search = search.trim()
+      if (dateFrom) filters.dateFrom = dateFrom
+      if (dateTo) filters.dateTo = dateTo
       if (geoFilter) filters.geoFilter = geoFilter
       const { data } = await savedFiltersAPI.create(workspaceId, { name: segmentName.trim(), filters })
       const saved = data?.segment || data?.data?.segment
@@ -497,16 +512,29 @@ export default function SubscribersPage() {
 
   function applySegment(s) {
     const f = s.filters || {}
+    const radius = normalizeRadiusFilter(f.geoFilter)
+    if (f.geoFilter && !radius) {
+      toast.addToast('This saved filter has an invalid radius. It was not applied.', 'error')
+      return
+    }
+    setPage(1)
+    setSelectedIds(new Set())
     setStatusFilter(f.status || '')
     setSearch(f.search || '')
-    setGeoFilter(f.geoFilter || null)
+    setDateFrom(f.dateFrom || '')
+    setDateTo(f.dateTo || '')
+    updateGeoFilter(radius, true)
     setActiveSegmentId(s.id)
   }
 
   function clearSegment() {
+    setPage(1)
+    setSelectedIds(new Set())
     setStatusFilter('')
     setSearch('')
-    setGeoFilter(null)
+    setDateFrom('')
+    setDateTo('')
+    updateGeoFilter(null, true)
     setActiveSegmentId(null)
   }
 
@@ -962,18 +990,24 @@ export default function SubscribersPage() {
         results and shows an empty table.
       */}
       <GeoFilter
+        key={mapVersion}
+        initialLocations={geoFilter?.locations}
         onChange={(geo) => {
           setPage(1)
-          setGeoFilter(geo)
+          setSelectedIds(new Set())
+          updateGeoFilter(geo)
+          setActiveSegmentId(null)
         }}
         onClear={() => {
           setPage(1)
-          setGeoFilter(null)
+          setSelectedIds(new Set())
+          updateGeoFilter(null)
+          setActiveSegmentId(null)
         }}
         loading={loading}
         active={!!geoFilter}
         subscribers={subscribers}
-        total={total}
+        total={filterActive ? null : total}
         clusters={geoClusters}
         inRange={geoInRange}
         summaryLoading={geoSummaryLoading}
@@ -1015,7 +1049,7 @@ export default function SubscribersPage() {
       )}
 
       {/* Save the current filter values under a name, for re-use. */}
-      {(statusFilter || search.trim() || geoFilter) && (
+      {filterActive && (
         <div className="flex items-center gap-2">
           <input
             type="text"
@@ -1030,7 +1064,7 @@ export default function SubscribersPage() {
             disabled={!segmentName.trim() || savingSegment}
             className="px-3 py-1.5 border border-neutral-200 bg-brutal-green text-white font-bold text-[10px] uppercase tracking-wider hover:border-neutral-400 disabled:opacity-40 transition"
           >
-            {savingSegment ? 'Saving...' : '💾 Save Filter'}
+            {savingSegment ? 'Saving...' : 'Save filter'}
           </button>
         </div>
       )}
@@ -1071,7 +1105,7 @@ export default function SubscribersPage() {
                     className="px-2.5 py-1"
                     aria-pressed={active}
                   >
-                    {active ? '✓' : '🔖'} {s.name}
+                    {s.name}
                   </button>
                   <button
                     onClick={() => removeSegment(s.id, s.name)}
