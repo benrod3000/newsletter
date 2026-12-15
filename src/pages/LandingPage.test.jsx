@@ -37,13 +37,13 @@ describe('LandingPage', () => {
   })
   it('mounts and renders the headline', () => {
     renderPage()
-    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /stop renting your audience/i })).toBeInTheDocument()
   })
 
   it('states the product thesis above the fold', () => {
     renderPage()
     expect(
-      screen.getByText(/know who you can reach, why you can reach them, and when to talk to them/i)
+      screen.getByText(/own your contacts. understand your audience. control how you reach them/i)
     ).toBeInTheDocument()
   })
 
