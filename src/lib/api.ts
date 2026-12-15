@@ -281,6 +281,8 @@ export const automationsAPI = {
 // ── Widgets / Capture Forms ──
 
 export const widgetsAPI = {
+  analytics: (workspaceId: string, days = 30) =>
+    api.get<ApiResponse>(`/api/clients/${workspaceId}/widgets/analytics`, { params: { days } }),
   list: (workspaceId: string) =>
     api.get<ApiResponse>(`/api/clients/${workspaceId}/widgets`),
   create: (workspaceId: string, data: Record<string, unknown>) =>
