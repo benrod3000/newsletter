@@ -17,7 +17,7 @@ describe('product documentation', () => {
   })
   it('distinguishes location coverage and marketing permission', () => {
     render(<FAQ />)
-    expect(screen.getByText(/new forms created in the editor start with location collection off/i)).toBeInTheDocument()
+    expect(screen.getByText(/new forms created in the editor start with automatic IP enrichment on/i)).toBeInTheDocument()
     expect(screen.getByText(/missing coordinates cannot match a radius/i)).toBeInTheDocument()
     expect(screen.getByText(/eligibility is not a promise of delivery/i)).toBeInTheDocument()
   })
