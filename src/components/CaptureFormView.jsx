@@ -72,7 +72,7 @@ export default function CaptureFormView({
           {/* Header - hidden in compact mode */}
           {!isCompact && (
             <div className={`border-b-3 ${headerPad}`} style={{ backgroundColor: styles.primary_color || '#f5e642', borderColor: styles.border_color || '#0a0a0a' }}>
-              <h1 className={`font-heading ${headlineSize} uppercase tracking-tight leading-none`}>
+              <h1 className={`font-heading ${headlineSize} uppercase tracking-tight leading-none`} style={{ color: styles.button_text_color || '#0a0a0a' }}>
                 {widget.headline}
               </h1>
             </div>
@@ -274,7 +274,7 @@ export default function CaptureFormView({
 
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || preview}
                     className={`${inline ? 'shrink-0 px-4' : 'w-full'} border-3 text-white font-bold ${buttonPad} uppercase tracking-wider hover:shadow-brutal disabled:opacity-50 transition active:translate-y-0.5`}
                     style={{ backgroundColor: styles.primary_color || '#0a0a0a', borderColor: styles.border_color || '#0a0a0a', color: styles.button_text_color || '#ffffff' }}
                   >
