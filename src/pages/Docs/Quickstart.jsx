@@ -1,49 +1,51 @@
 import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 
 export default function Quickstart() {
   useEffect(() => { document.title = 'Quickstart | Veloce' }, [])
   return (
-    <article className="space-y-6">
-      <h1 className="text-3xl font-heading uppercase tracking-tight leading-none">Quickstart</h1>
-      <div className="h-1 w-16 bg-brutal-yellow border-2 border-brutal-fg" />
-      <p className="text-sm text-brutal-fg/70">Send your first newsletter in under 10 minutes.</p>
-
-      <Step number={1} title="Create an account">
-        <p>Sign up at <a href="/signup" className="text-brutal-green underline">newsletter.brod3000.com/signup</a>. No credit card required. You'll get a free workspace immediately.</p>
+    <article className="space-y-7">
+      <header className="space-y-3">
+        <h1 className="text-4xl font-heading tracking-tight">Your first broadcast</h1>
+        <p className="text-base text-neutral-600">Follow these steps when you are ready to send to an opted-in audience. Provider approval and contact confirmation may take time.</p>
+      </header>
+      <Step number={1} title="Create your workspace">
+        <p><Link to="/signup" className="text-brutal-green underline">Create an account</Link> or explore the <Link to="/demo" className="text-brutal-green underline">interactive demo</Link> with fictional data first.</p>
       </Step>
-
-      <Step number={2} title="Connect your email provider">
-        <p>Go to <strong>Settings → Email Provider</strong>. Choose Resend, SendGrid, or Amazon SES. Enter your API key or SES credentials. Save and click "Test Provider" to verify everything works.</p>
+      <Step number={2} title="Connect your sending account">
+        <p>Open <strong>Settings</strong>, find <strong>Email Provider</strong>, and choose Resend, SendGrid or Amazon SES. Verify your sender with your provider, enter restricted sending credentials, save, and use <strong>Test Provider</strong>.</p>
+        <p><Link to="/docs/setup" className="text-brutal-green underline">Provider setup guide</Link></p>
       </Step>
-
-      <Step number={3} title="Add subscribers">
-        <p>Three ways to build your audience:</p>
-        <ul className="text-sm text-brutal-fg/70 space-y-1 list-disc list-inside">
-          <li><strong>Import CSV</strong>: Upload a spreadsheet with email addresses</li>
-          <li><strong>Widget</strong>: Embed a signup form on any website</li>
-          <li><strong>Add manually</strong>: Enter an email address directly</li>
-        </ul>
+      <Step number={3} title="Build an audience with permission">
+        <p>In <strong>Contacts</strong>, import a CSV or add contacts you have permission to email. Alternatively, use <strong>Capture Forms</strong> to collect signups from your website. An address on file is not necessarily eligible for email.</p>
+        <p>Review confirmation, marketing consent and suppression status. Do not treat a request for a download or feedback as permission for unrelated future broadcasts.</p>
       </Step>
-
-      <Step number={4} title="Write your first newsletter">
-        <p>Go to <strong>Newsletters → + New Newsletter</strong>. Write your subject line, choose your audience, and compose your message using the built-in editor. Add merge tags like <code className="bg-brutal-surface px-1 text-[11px]">{'{{first_name}}'}</code> for personalization.</p>
+      <Step number={4} title="Choose your audience">
+        <p>Create a list if you want to target a subset. For local outreach, open the radius filter in Contacts, choose an area, apply the selection and create a list. Saved filters can be reapplied; lists represent saved membership. Contacts without coordinates cannot match a radius.</p>
       </Step>
-
-      <Step number={5} title="Send">
-        <p>Click <strong>Write & Send</strong>. Your newsletter will be delivered to your audience. Track opens and clicks from the analytics page.</p>
+      <Step number={5} title="Compose and test">
+        <p>Open <strong>Broadcasts</strong> and create a draft. Choose the audience, write the subject and content, and save. Select <strong>Review &amp; Send</strong>, preview the message, send a test to an address you control, and check that it renders correctly.</p>
       </Step>
+      <Step number={6} title="Review and send or schedule">
+        <p>Check recipient eligibility and the current count. Confirm your send timing, including the time zone when scheduling. Review the test and audience again if your draft or count changes. Eligibility may change before delivery.</p>
+        <p>Do not retry a send simply because an email has not arrived. Check the broadcast status and delivery reports first.</p>
+      </Step>
+      <Step number={7} title="Learn from the results">
+        <p>Open <strong>Analytics</strong> to view recorded engagement, new contacts and capture-form activity. Opens and clicks may include automated activity. A reported send does not establish inbox delivery.</p>
+      </Step>
+      <Link to="/dashboard" className="inline-block border border-brutal-fg bg-brutal-yellow px-4 py-2 text-sm font-semibold">Open your workspace</Link>
     </article>
   )
 }
 
 function Step({ number, title, children }) {
   return (
-    <div className="border-l-3 border-brutal-fg pl-5 space-y-2">
+    <section className="border-l border-neutral-300 pl-5 space-y-2">
       <div className="flex items-center gap-3">
-        <span className="w-7 h-7 border-2 border-brutal-fg bg-brutal-yellow flex items-center justify-center font-heading text-sm shrink-0">{number}</span>
-        <h2 className="font-heading text-xl uppercase tracking-wide">{title}</h2>
+        <span className="w-8 h-8 border border-neutral-200 bg-brutal-yellow flex items-center justify-center font-semibold text-sm shrink-0" aria-hidden="true">{number}</span>
+        <h2 className="text-lg font-semibold">{title}</h2>
       </div>
-      <div className="text-sm text-brutal-fg/70 leading-relaxed space-y-2">{children}</div>
-    </div>
+      <div className="text-sm text-neutral-600 leading-relaxed space-y-2">{children}</div>
+    </section>
   )
 }
