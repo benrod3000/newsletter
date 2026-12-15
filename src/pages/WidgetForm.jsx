@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useEmbedHeight } from '../hooks/use-embed-height'
 import { useParams } from 'react-router-dom'
 import axios from 'axios'
@@ -7,12 +7,17 @@ import CaptureFormView from '../components/CaptureFormView'
 const API_URL = import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'
 
 export default function WidgetFormPage() {
+  const { id } = useParams()
+  return <PublicCaptureForm key={id} id={id} />
+}
+
+function PublicCaptureForm({ id }) {
   useEffect(() => { document.title = 'Subscribe | Veloce' }, [])
 
   // Keyed by widget id, not slug: slug is only unique within a workspace, so
   // two customers naming a form the same thing would otherwise resolve to
   // whichever was created most recently.
-  const { id } = useParams()
+  const submitLock = useRef(false)
   const [widget, setWidget] = useState(null)
   const [email, setEmail] = useState('')
   const [firstName, setFirstName] = useState('')
@@ -84,11 +89,13 @@ export default function WidgetFormPage() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (!widget || submitLock.current || submitted) return
     setError('')
     if (!email.trim()) {
       setError('Please enter your email.')
       return
     }
+    submitLock.current = true
     setSubmitting(true)
     try {
       const payload = { email: email.trim() };
@@ -113,6 +120,7 @@ export default function WidgetFormPage() {
       const apiErr = err?.response?.data?.error
       setError(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Something went wrong. Try again.')
     } finally {
+      submitLock.current = false
       setSubmitting(false)
     }
   }
