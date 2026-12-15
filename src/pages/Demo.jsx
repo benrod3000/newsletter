@@ -1,392 +1,147 @@
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Mail, Users, BarChart3, Globe, Zap } from 'lucide-react'
+import { Users, MapPin, Mail, Share2, BarChart3 } from 'lucide-react'
 import GeoFilter from '../components/GeoFilter'
-import gsap from 'gsap'
+import CaptureFormView from '../components/CaptureFormView'
+import { pointInAnyRadius } from '../lib/geo-count'
 
-function Panel({ children, className = '', title, accent }) {
-  return (
-    <div className={`border-3 border-brutal-fg bg-white ${className}`}>
-      {title && <div className={`border-b-3 border-brutal-fg ${accent || 'bg-brutal-yellow'} px-4 py-2.5`}>
-        <p className="text-xs font-bold uppercase tracking-wider">{title}</p>
-      </div>}
-      {children}
-    </div>
-  )
+const tabs = [
+  { id: 'audience', label: 'Audience', icon: Users },
+  { id: 'location', label: 'Location', icon: MapPin },
+  { id: 'forms', label: 'Capture forms', icon: Share2 },
+  { id: 'broadcast', label: 'Broadcast review', icon: Mail },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+]
+
+// All records and results are synthetic; no API credentials, writes or sends.
+const contacts = Array.from({ length: 200 }, (_, i) => ({
+  id: 'sample-' + i,
+  email: 'contact' + (i + 1) + '@example.com',
+  latitude: i < 180 ? 30.2672 + Math.sin(i * 2.39996) * (0.015 + (i % 30) * 0.012) : null,
+  longitude: i < 180 ? -97.7431 + Math.cos(i * 2.39996) * (0.02 + (i % 30) * 0.014) : null,
+  status: i % 10 === 0 ? 'Unconfirmed' : i % 10 === 1 ? 'Unsubscribed' : 'Eligible',
+  health_score: i % 5 === 0 ? 'cold' : 'active',
+  source: i % 3 === 0 ? 'CSV import' : 'Capture form',
+}))
+const eligible = contacts.filter(c => c.status === 'Eligible')
+const mapped = contacts.filter(c => c.latitude !== null)
+const initialArea = [{ lat: 30.2672, lng: -97.7431, radius: 10, city: 'Austin', state: 'TX' }]
+const match = (areas) => areas.length ? mapped.filter(c => pointInAnyRadius(c.latitude, c.longitude, areas)) : contacts
+const broadcasts = [
+  { name: 'Spring events', sent: 144, opens: 62, clicks: 14 },
+  { name: 'New arrivals', sent: 150, opens: 51, clicks: 9 },
+  { name: 'Weekend update', sent: 155, opens: 73, clicks: 18 },
+]
+const fmt = n => n.toLocaleString('en-US')
+const pct = (a, b) => b > 0 ? (100 * a / b).toFixed(1) + '%' : 'Not measured'
+
+function Metric({ label, value, hint }) {
+  return <div className="border border-neutral-200 bg-white p-4 min-w-0">
+    <p className="text-xs text-neutral-600">{label}</p>
+    <p className="text-2xl font-semibold tabular-nums mt-1">{value}</p>
+    {hint && <p className="text-xs text-neutral-600 mt-1">{hint}</p>}
+  </div>
 }
 
-const mockCampaigns = [
-  { id: '1', name: 'Welcome Sequence', subject: 'Get started with exclusive content', sent: 5432, opened: 2168, clicked: 365, status: 'sent' },
-  { id: '2', name: 'Weekly Tech Roundup', subject: "This week's best stories", sent: 4800, opened: 1584, clicked: 240, status: 'sent' },
-  { id: '3', name: 'Product Launch', subject: 'Introducing our newest feature', sent: 8100, opened: 3402, clicked: 612, status: 'sent' },
-  // A draft has not been sent, so it has no sends, opens or clicks. This row read
-  // "draft" alongside 6,200 sent and 2,232 opened, which is the one thing in a
-  // demo a reader can catch as impossible - and it undermines every other number
-  // on the page.
-  { id: '4', name: 'Flash Sale Alert', subject: '48-hour limited-time offer', sent: 0, opened: 0, clicked: 0, status: 'draft' },
-]
-
-/**
- * Percentage of sends, or a dash when nothing was sent.
- *
- * A draft divides 0 by 0, and `NaN%` on screen is worse than the impossible
- * "draft, 6,200 sent" this replaced.
- */
-function rate(part, total) {
-  if (!total) return '-'
-  return `${((part / total) * 100).toFixed(1)}%`
+function ContactTable({ rows }) {
+  return <div className="overflow-x-auto border border-neutral-200">
+    <table className="w-full text-left text-sm">
+      <thead className="bg-neutral-50"><tr>{['Contact', 'Permission', 'Source'].map(h => <th key={h} scope="col" className="p-3 font-medium whitespace-nowrap">{h}</th>)}</tr></thead>
+      <tbody>{rows.slice(0, 8).map(c => <tr key={c.id} className="border-t border-neutral-200">
+        <td className="p-3">{c.email}</td><td className={`p-3 ${c.status === 'Eligible' ? 'text-brutal-green' : 'text-neutral-600'}`}>{c.status}</td><td className="p-3">{c.source}</td>
+      </tr>)}</tbody>
+    </table>
+    <p className="text-xs text-neutral-600 p-3 border-t border-neutral-200">Showing {Math.min(rows.length, 8)} of {fmt(rows.length)} sample contacts.</p>
+  </div>
 }
-
-const mockSubscribers = [
-  { email: 'sarah.chen@example.com', location: 'San Francisco, US', joined: 'Mar 15, 2026', opens: 42, clicks: 8 },
-  { email: 'james.wilson@example.com', location: 'London, UK', joined: 'Mar 12, 2026', opens: 18, clicks: 3 },
-  { email: 'maria.garcia@example.com', location: 'Barcelona, ES', joined: 'Mar 10, 2026', opens: 31, clicks: 12 },
-  { email: 'ben@example.com', location: 'Austin, TX', joined: 'Mar 8, 2026', opens: 55, clicks: 15 },
-  { email: 'emma.brown@example.com', location: 'Melbourne, AU', joined: 'Mar 5, 2026', opens: 8, clicks: 1 },
-  { email: 'david.nguyen@example.com', location: 'Toronto, CA', joined: 'Mar 1, 2026', opens: 27, clicks: 6 },
-  { email: 'lisa.patel@example.com', location: 'Mumbai, IN', joined: 'Feb 28, 2026', opens: 14, clicks: 2 },
-  { email: 'tom.mueller@example.com', location: 'Berlin, DE', joined: 'Feb 25, 2026', opens: 39, clicks: 9 },
-]
-
-// Deterministic sample audience clustered around Austin, TX. Powers the live
-// radius-filter demo - map pins + in-range count - with no backend. Seeded so
-// the picture is identical on every load.
-const DEMO_GEO_SUBSCRIBERS = (() => {
-  let seed = 20260723
-  const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff }
-  const CENTER = { lat: 30.2672, lng: -97.7431 }
-  const out = []
-  for (let i = 0; i < 180; i++) {
-    // Average of three uniforms → triangular spread, denser toward the center.
-    const g = () => (rand() + rand() + rand()) / 3 - 0.5
-    const r = rand()
-    out.push({
-      id: `demo-${i}`,
-      latitude: CENTER.lat + g() * 0.62,   // ~±0.31° ≈ ±21 mi
-      longitude: CENTER.lng + g() * 0.72,
-      health_score: r < 0.62 ? 'active' : r < 0.86 ? 'at_risk' : 'cold',
-    })
-  }
-  return out
-})()
-
-const navItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-  { id: 'campaigns', label: 'Campaigns', icon: Mail },
-  { id: 'subscribers', label: 'Subscribers', icon: Users },
-  { id: 'analytics', label: 'Analytics', icon: Globe },
-  { id: 'automations', label: 'Automations', icon: Zap },
-]
 
 export default function DemoPage() {
-  useEffect(() => { document.title = 'Live Demo | Veloce' }, [])
-  const [activeTab, setActiveTab] = useState('dashboard')
+  useEffect(() => { document.title = 'Interactive Demo | Veloce' }, [])
+  const [tab, setTab] = useState('audience')
+  const [eligibleOnly, setEligibleOnly] = useState(false)
+  const [applied, setApplied] = useState(initialArea)
+  const [preview, setPreview] = useState(initialArea)
+  const [headline, setHeadline] = useState('Stay in the loop')
+  const [color, setColor] = useState('#f5e642')
+  const [size, setSize] = useState('medium')
+  const [mobile, setMobile] = useState(false)
+  const [subject, setSubject] = useState('See you this weekend')
+  const [localOnly, setLocalOnly] = useState(false)
+  const [reviewedSubject, setReviewedSubject] = useState(null)
+  const [reviewed, setReviewed] = useState(false)
+  const [simulated, setSimulated] = useState(false)
+  const selected = match(applied)
+  const previewMatches = match(preview)
+  const recipients = (localOnly ? selected : contacts).filter(c => c.status === 'Eligible').length
+  const testValid = reviewedSubject === subject && subject.trim().length > 0
+  const sum = key => broadcasts.reduce((n, c) => n + c[key], 0)
 
-  const totalSent = mockCampaigns.reduce((s, c) => s + c.sent, 0)
-  const totalOpened = mockCampaigns.reduce((s, c) => s + c.opened, 0)
-  const totalClicked = mockCampaigns.reduce((s, c) => s + c.clicked, 0)
-  const avgOpenRate = ((totalOpened / totalSent) * 100).toFixed(1)
-  const avgClickRate = ((totalClicked / totalSent) * 100).toFixed(1)
-  const ctorRate = ((totalClicked / totalOpened) * 100).toFixed(1)
-
-  // GSAP animations on tab switch
-  const contentRef = useRef(null)
-
-  useEffect(() => {
-    if (!contentRef.current) return
-    const ctx = gsap.context(() => {
-      // Stagger rows/tables
-      const staggerEls = gsap.utils.toArray('.demo-stagger')
-      if (staggerEls.length) gsap.fromTo(staggerEls, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.05, ease: 'power2.out' })
-      // Bounce badges
-      const bounceEls = gsap.utils.toArray('.demo-bounce')
-      if (bounceEls.length) gsap.fromTo(bounceEls, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, stagger: 0.08, ease: 'back.out(1.7)' })
-      // Slide cards
-      const slideEls = gsap.utils.toArray('.demo-slide')
-      if (slideEls.length) gsap.fromTo(slideEls, { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, stagger: 0.08, ease: 'power2.out' })
-    }, contentRef)
-    return () => ctx.revert()
-  }, [activeTab])
-
-  return (
-    <div className="space-y-8">
-      <div className="space-y-4">
-        <p className="text-xs font-bold uppercase tracking-[0.25em] text-brutal-fg/40">Interactive Demo</p>
-        <h1 className="text-4xl sm:text-5xl font-heading uppercase tracking-tight leading-none">
-          See <span className="text-brutal-green">Veloce</span> in action
-        </h1>
-        <p className="text-sm text-brutal-muted max-w-lg">
-          Realistic preview of a workspace with 12,453 subscribers, 4 campaigns, 6 automations, and live analytics.
-        </p>
-      </div>
-
-      <div className="flex gap-3">
-        <Link to="/signup" className="px-5 py-2.5 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal active:translate-y-0.5 transition">
-          Create Free Account
-        </Link>
-        <Link to="/login" className="px-5 py-2.5 border-3 border-brutal-fg bg-brutal-yellow font-bold text-xs uppercase tracking-wider hover:shadow-brutal active:translate-y-0.5 transition">
-          Sign In
-        </Link>
-        <a href="/samples/conversation-newsletter.html" target="_blank" rel="noopener" className="px-5 py-2.5 border-3 border-brutal-fg bg-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal active:translate-y-0.5 transition">
-          See a sample newsletter →
-        </a>
-      </div>
-
-      <Panel title="Demo Workspace · 12,453 subscribers" accent="bg-brutal-fg text-white">
-        <div className="flex flex-col sm:flex-row">
-          <aside className="sm:w-52 border-r-0 sm:border-r-3 border-b-3 sm:border-b-0 border-brutal-fg">
-            <nav className="p-3 space-y-1">
-              {navItems.map((item) => {
-                const Icon = item.icon
-                return (
-                  <button key={item.id} onClick={() => setActiveTab(item.id)}
-                    className={`w-full text-left px-3 py-2.5 text-xs font-bold uppercase tracking-wider border-3 transition flex items-center gap-2.5 ${
-                      activeTab === item.id ? 'border-brutal-fg bg-brutal-yellow' : 'border-transparent text-brutal-fg/40 hover:text-brutal-fg hover:border-brutal-fg'
-                    }`}>
-                    <Icon size={15} /> {item.label}
-                  </button>
-                )
-              })}
-            </nav>
-          </aside>
-
-          <div ref={contentRef} className="flex-1 p-5 sm:p-6">
-            {/* ===== DASHBOARD ===== */}
-            {activeTab === 'dashboard' && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {[
-                    { label: 'Subscribers', value: '12,453' },
-                    { label: 'Campaigns Sent', value: '24' },
-                    { label: 'Open Rate', value: `${avgOpenRate}%` },
-                    { label: 'Click Rate', value: `${avgClickRate}%` },
-                  ].map((m) => (
-                    <div key={m.label} className="demo-bounce border-3 border-brutal-fg bg-brutal-bg p-4">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-1">{m.label}</p>
-                      <p className="text-2xl font-heading uppercase leading-none text-brutal-green">{m.value}</p>
-                    </div>
-                  ))}
-                </div>
-
-                {/*
-                  Open on arrival. This page exists to show the product, and the
-                  map is the most showable thing on it - rendering it collapsed
-                  behind a disclosure meant the visitor had to guess there was
-                  anything worth clicking. Nothing else on this page hides.
-                */}
-                <GeoFilter defaultOpen onChange={() => {}} onClear={() => {}} active={false} subscribers={DEMO_GEO_SUBSCRIBERS} />
-
-                <Panel title="Recent Campaigns">
-                  <div className="divide-y-2 divide-brutal-fg/10">
-                    {mockCampaigns.map((c) => (
-                      <div key={c.id} className="demo-stagger px-4 py-3 flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-bold">{c.name}</p>
-                          <p className="text-[10px] text-brutal-muted uppercase">{c.subject}</p>
-                        </div>
-                        <div className="flex items-center gap-4 text-right">
-                          <div><p className="text-xs font-bold text-brutal-green">{rate(c.opened, c.sent)}</p><p className="text-[9px] text-brutal-muted uppercase">Open</p></div>
-                          <div><p className="text-xs font-bold">{c.sent.toLocaleString()}</p><p className="text-[9px] text-brutal-muted uppercase">Sent</p></div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </Panel>
-              </div>
-            )}
-
-            {/* ===== CAMPAIGNS ===== */}
-            {activeTab === 'campaigns' && (
-              <div className="space-y-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted">4 Campaigns</p>
-                <div className="grid sm:grid-cols-2 gap-4">
-                  {mockCampaigns.map((c) => (
-                    <div key={c.id} className="demo-slide border-3 border-brutal-fg p-4 hover:shadow-brutal transition">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider border-2 ${c.status === 'sent' ? 'bg-brutal-green text-white border-brutal-fg' : 'bg-brutal-yellow border-brutal-fg'}`}>{c.status}</span>
-                        <span className="text-[10px] text-brutal-muted font-bold">{c.sent.toLocaleString()} sent</span>
-                      </div>
-                      <h3 className="font-heading text-lg uppercase tracking-wide">{c.name}</h3>
-                      <p className="text-xs text-brutal-muted mt-1">{c.subject}</p>
-                      <div className="flex gap-3 mt-3 pt-3 border-t-2 border-brutal-fg/10">
-                        <span className="text-[10px] font-bold text-brutal-green">{rate(c.opened, c.sent)} opens</span>
-                        <span className="text-[10px] font-bold text-brutal-muted">{rate(c.clicked, c.sent)} clicks</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ===== SUBSCRIBERS ===== */}
-            {activeTab === 'subscribers' && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted">8 shown · 12,453 total</p>
-                  <span className="text-[10px] font-bold px-2 py-0.5 border-2 border-brutal-fg text-brutal-muted uppercase">🌍 6 countries</span>
-                </div>
-                <div className="border-3 border-brutal-fg overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b-2 border-brutal-fg bg-brutal-bg">
-                        <th className="text-left p-2.5 font-bold uppercase tracking-wider">Email</th>
-                        <th className="text-left p-2.5 font-bold uppercase tracking-wider hidden sm:table-cell">Location</th>
-                        <th className="text-left p-2.5 font-bold uppercase tracking-wider hidden md:table-cell">Joined</th>
-                        <th className="text-right p-2.5 font-bold uppercase tracking-wider">Opens</th>
-                        <th className="text-right p-2.5 font-bold uppercase tracking-wider hidden sm:table-cell">Clicks</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {mockSubscribers.map((s, i) => (
-                        <tr key={i} className="demo-stagger border-t border-brutal-fg/10 hover:bg-brutal-yellow/5">
-                          <td className="p-2.5 font-mono font-bold truncate max-w-[180px]">{s.email}</td>
-                          <td className="p-2.5 text-brutal-muted hidden sm:table-cell">{s.location}</td>
-                          <td className="p-2.5 text-brutal-muted hidden md:table-cell">{s.joined}</td>
-                          <td className="p-2.5 text-right font-bold text-brutal-green">{s.opens}</td>
-                          <td className="p-2.5 text-right font-bold hidden sm:table-cell">{s.clicks}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-
-            {/* ===== ANALYTICS ===== */}
-            {activeTab === 'analytics' && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {[
-                    { label: 'Avg Open', value: `${avgOpenRate}%` },
-                    { label: 'Avg Click', value: `${avgClickRate}%` },
-                    { label: 'CTOR', value: `${ctorRate}%` },
-                    { label: 'Bounce', value: '0.3%' },
-                  ].map((m) => (
-                    <div key={m.label} className="border-3 border-brutal-fg bg-white p-4 text-center">
-                      <p className="text-2xl font-heading uppercase leading-none text-brutal-green">{m.value}</p>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted mt-1">{m.label}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <Panel title="Subscriber Growth">
-                  <div className="space-y-3 p-4">
-                    {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].map((m, i) => {
-                      const h = [15, 35, 55, 70, 85, 100][i]
-                      return (
-                        <div key={m} className="flex items-center gap-3">
-                          <span className="text-[10px] font-bold uppercase w-8 text-brutal-muted">{m}</span>
-                          <div className="flex-1 h-4 bg-brutal-surface border border-brutal-fg">
-                            <div className="h-full bg-brutal-green" style={{ width: `${h}%` }} />
-                          </div>
-                          <span className="text-[10px] font-mono font-bold">{Math.round(h * 124.53).toLocaleString()}</span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </Panel>
-
-                <Panel title="Audience by Region">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4">
-                    {[
-                      { region: '🇺🇸 United States', pct: 38 },
-                      { region: '🇬🇧 United Kingdom', pct: 15 },
-                      { region: '🇩🇪 Germany', pct: 12 },
-                      { region: '🇨🇦 Canada', pct: 9 },
-                      { region: '🇦🇺 Australia', pct: 8 },
-                      { region: '🌍 Other', pct: 18 },
-                    ].map((r) => (
-                      <div key={r.region} className="flex items-center justify-between border-2 border-brutal-fg p-3">
-                        <span className="text-xs font-bold">{r.region}</span>
-                        <span className="text-xs font-bold text-brutal-green">{r.pct}%</span>
-                      </div>
-                    ))}
-                  </div>
-                </Panel>
-              </div>
-            )}
-
-            {/* ===== AUTOMATIONS ===== */}
-            {activeTab === 'automations' && (
-              <div className="space-y-5">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-brutal-muted">Pre-built · Toggle on, they just work</p>
-                </div>
-                <div className="grid sm:grid-cols-2 gap-4">
-                  {[
-                    {
-                      icon: '📬', title: 'Confirm & Remind',
-                      desc: 'Reminds unconfirmed subscribers after 48 hours. Removes them after 7 days.',
-                      detail: 'Runs daily at 6am · 3 subscribers in queue', active: true,
-                    },
-                    {
-                      icon: '🧹', title: 'Auto-Clean Cold Subs',
-                      desc: 'Moves 60+ day cold subscribers to a Cold Leads list. Removes at 90 days.',
-                      detail: 'Runs daily at 2am · 47 cold subscribers', active: true,
-                    },
-                    {
-                      icon: '🏷️', title: 'Smart Auto-Tagging',
-                      desc: 'Labels subscribers as engaged, clicker, slipping, mobile, weekend-reader.',
-                      detail: 'Runs daily at 4am · 2,831 tagged this week', active: true,
-                    },
-                    {
-                      icon: '👋', title: 'Welcome Drip',
-                      desc: 'Sends 3 emails over 7 days to new subscribers. Pre-written sequence.',
-                      detail: 'Ready to activate · 3× higher open rates', active: false,
-                    },
-                    {
-                      icon: '📊', title: 'Weekly List Health Report',
-                      desc: 'Every Monday at 8am. Summary of list health with actionable tips.',
-                      detail: 'Ready to activate · next report in 4 days', active: false,
-                    },
-                    {
-                      icon: '🔄', title: 'Re-Engagement Rescue',
-                      desc: 'Detects quiet subscribers and sends win-back emails automatically.',
-                      detail: 'Coming soon', active: false, disabled: true,
-                    },
-                  ].map((auto) => (
-                    <div key={auto.title} className={`demo-slide border-3 border-brutal-fg bg-white p-5 flex flex-col ${auto.disabled ? 'opacity-50' : 'hover:shadow-brutal transition'}`}>
-                      <div className="flex items-start gap-3 mb-2">
-                        <span className="text-2xl shrink-0">{auto.icon}</span>
-                        <div>
-                          <h4 className="font-heading text-lg uppercase tracking-wide leading-none">{auto.title}</h4>
-                          <p className="text-xs text-brutal-muted mt-1 leading-relaxed">{auto.desc}</p>
-                        </div>
-                      </div>
-                      <p className="text-[10px] font-bold text-brutal-fg/60 uppercase tracking-wider mt-2">{auto.detail}</p>
-                      <div className="mt-auto pt-3 border-t border-brutal-fg/20">
-                        <span className={`text-xs font-bold uppercase tracking-wider ${auto.active ? 'text-brutal-green' : 'text-brutal-muted'}`}>
-                          {auto.disabled ? '⏳ Coming Soon' : auto.active ? '✅ Active, runs daily' : '⏸ Paused, toggle to activate'}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </Panel>
-
-      {/* The only CTAs used to sit above the demo. Anyone who actually explored
-          it - the most interested visitors - reached the end with nothing to
-          act on and had to scroll back up. */}
-      <div className="border-3 border-brutal-fg bg-white p-6 sm:p-8 text-center space-y-4 shadow-brutal">
-        <h2 className="font-heading text-2xl sm:text-3xl uppercase tracking-tight leading-none">
-          Ready to build your own?
-        </h2>
-        <p className="text-sm text-brutal-muted max-w-md mx-auto">
-          Everything above works on a real workspace. No monthly fees, no credit card required.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center pt-1">
-          <Link to="/signup" className="px-5 py-2.5 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal active:translate-y-0.5 transition">
-            Create Free Account
-          </Link>
-          <Link to="/login" className="px-5 py-2.5 border-3 border-brutal-fg bg-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal active:translate-y-0.5 transition">
-            Sign In
-          </Link>
+  return <div className="space-y-8">
+    <header className="space-y-3 max-w-3xl">
+      <p className="text-xs font-semibold uppercase tracking-widest text-neutral-600">Interactive product demo</p>
+      <h1 className="text-4xl sm:text-5xl font-heading tracking-tight">Own your audience. <span className="text-brutal-green">Explore Veloce.</span></h1>
+      <p className="text-base text-neutral-600">Try a sample workspace with 200 fictional contacts. Explore permission, location, capture forms, broadcast review and reporting.</p>
+      <p className="text-sm text-neutral-600 border-l-2 border-brutal-green pl-3">All data is illustrative. No account required; no contacts are saved and no emails are sent. Map tiles and place search may use external services.</p>
+    </header>
+    <section className="border border-neutral-200 bg-white" aria-label="Interactive sample workspace">
+      <div className="border-b border-neutral-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Sample workspace</h2><span className="text-xs text-neutral-600">Illustrative data</span></div>
+      <div className="flex flex-col lg:flex-row min-w-0">
+        <nav aria-label="Demo sections" className="lg:w-52 shrink-0 flex lg:flex-col overflow-x-auto border-b lg:border-b-0 lg:border-r border-neutral-200 p-2 gap-1">
+          {tabs.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} onClick={() => setTab(item.id)} className={`flex items-center gap-2 shrink-0 text-sm font-medium px-3 py-2 text-left focus-visible:outline-2 ${tab === item.id ? 'bg-brutal-yellow text-brutal-fg' : 'text-neutral-600 hover:bg-neutral-50'}`}><item.icon size={16} aria-hidden="true"/>{item.label}</button>)}
+        </nav>
+        <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-5">
+          {tab === 'audience' && <>
+            <h2 className="text-xl font-semibold">Audience health</h2>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <Metric label="Contacts on file" value={fmt(contacts.length)}/>
+              <Metric label="Email-eligible" value={fmt(eligible.length)} hint={pct(eligible.length, contacts.length) + ' of contacts'}/>
+              <Metric label="Location coverage" value={fmt(mapped.length)} hint={pct(mapped.length, contacts.length) + ' have coordinates'}/>
+            </div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={eligibleOnly} onChange={e => setEligibleOnly(e.target.checked)} className="accent-brutal-green"/> Email-eligible only</label>
+            <ContactTable rows={eligibleOnly ? eligible : contacts}/>
+            <p className="text-xs text-neutral-600">Eligibility reflects permission and confirmation, not guaranteed delivery.</p>
+            <button onClick={() => setTab('location')} className="text-sm font-semibold text-brutal-green underline">Next: explore local targeting</button>
+          </>}
+          {tab === 'location' && <>
+            <h2 className="text-xl font-semibold">Build a local audience</h2>
+            <p className="text-sm text-neutral-600">Move or resize the Austin radius, then apply it. Overlapping areas count a contact once. Locations in this example are fictional.</p>
+            <GeoFilter defaultOpen initialLocations={applied} active={applied.length > 0} subscribers={contacts} total={contacts.length} coverage={{ located: mapped.length, total: contacts.length }} inRange={preview.length ? previewMatches.length : null} emailEligibleInRange={preview.length ? previewMatches.filter(c => c.status === 'Eligible').length : null} onPreview={({ locations }) => setPreview(locations)} onChange={({ locations }) => { setApplied(locations); setReviewed(false); setSimulated(false) }} onClear={() => { setApplied([]); setReviewed(false); setSimulated(false) }}/>
+            <div className="grid sm:grid-cols-2 gap-3"><Metric label="Applied selection" value={fmt(selected.length)}/><Metric label="Email-eligible in selection" value={fmt(selected.filter(c => c.status === 'Eligible').length)}/></div>
+            <ContactTable rows={selected}/>
+            <button onClick={() => { setLocalOnly(true); setReviewed(false); setSimulated(false); setTab('broadcast') }} className="text-sm font-semibold text-brutal-green underline">Review a broadcast to this selection</button>
+          </>}
+          {tab === 'forms' && <>
+            <h2 className="text-xl font-semibold">Customize a capture form</h2>
+            <p className="text-sm text-neutral-600">Preview the same form renderer used by published forms. This preview cannot submit.</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <label className="text-sm space-y-1">Headline<input className="block w-full border border-neutral-300 px-3 py-2" value={headline} onChange={e => setHeadline(e.target.value)}/></label>
+              <label className="text-sm space-y-1">Accent color<input type="color" className="block h-10 w-full border border-neutral-300" value={color} onChange={e => setColor(e.target.value)}/></label>
+              <label className="text-sm space-y-1">Layout<select className="block w-full border border-neutral-300 px-3 py-2" value={size} onChange={e => setSize(e.target.value)}>{['medium','small','slim','large'].map(v => <option key={v}>{v}</option>)}</select></label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={mobile} onChange={e => setMobile(e.target.checked)}/> Mobile width</label>
+            </div>
+            <div className="mx-auto w-full" style={{ maxWidth: mobile ? 375 : 720 }} inert={true}><CaptureFormView preview widget={{ type: 'newsletter', headline, description: 'Get news and updates from our team.', size, fields: { email: { required: true } }, collect_location: false, button_text: 'Subscribe', styles: { primary_color: color, button_text_color: '#171717' } }}/></div>
+          </>}
+          {tab === 'broadcast' && <>
+            <h2 className="text-xl font-semibold">Review before sending</h2>
+            <p className="text-sm text-neutral-600">This simulation uses local sample counts. It never contacts an email provider.</p>
+            <label className="block text-sm space-y-1">Subject<input className="block w-full border border-neutral-300 px-3 py-2" value={subject} onChange={e => { setSubject(e.target.value); setReviewed(false); setSimulated(false) }}/></label>
+            <label className="block text-sm space-y-1">Audience<select className="block w-full border border-neutral-300 px-3 py-2" value={localOnly ? 'local' : 'all'} onChange={e => { setLocalOnly(e.target.value === 'local'); setReviewed(false); setSimulated(false) }}><option value="all">All confirmed email-eligible contacts</option><option value="local">Applied geographic selection</option></select></label>
+            <Metric label="Eligible sample recipients" value={fmt(recipients)}/>
+            <div className="border border-neutral-200 p-4 space-y-3"><p className="text-sm font-medium">Subject: {subject || 'Not set'}</p><p className="text-sm text-neutral-600">Join us this weekend for our community event.</p><button type="button" disabled={!subject.trim()} onClick={() => { setReviewedSubject(subject); setReviewed(false); setSimulated(false) }} className="border border-neutral-300 px-3 py-2 text-sm font-medium disabled:opacity-50">Simulate test email</button>{testValid && <p role="status" className="text-sm text-brutal-green">Sample test complete. No email was sent.</p>}</div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={!testValid} checked={reviewed} onChange={e => { setReviewed(e.target.checked); setSimulated(false) }}/> I reviewed the sample test and recipients.</label>
+            <button disabled={!testValid || !reviewed || recipients === 0 || simulated} onClick={() => setSimulated(true)} className="bg-brutal-yellow border border-brutal-fg px-4 py-2 text-sm font-semibold disabled:opacity-50">Simulate broadcast</button>
+            {simulated && <p role="status" className="text-sm text-brutal-green">Simulation complete for {fmt(recipients)} sample recipients. No messages sent.</p>}
+          </>}
+          {tab === 'analytics' && <>
+            <h2 className="text-xl font-semibold">Recorded engagement</h2>
+            <p className="text-sm text-neutral-600">Three fictional completed broadcasts. These are illustrative historical results, not activity from the simulation.</p>
+            <div className="grid sm:grid-cols-3 gap-3"><Metric label="Reported sends" value={fmt(sum('sent'))}/><Metric label="Recorded open rate" value={pct(sum('opens'), sum('sent'))}/><Metric label="Recorded click rate" value={pct(sum('clicks'), sum('sent'))}/></div>
+            <div className="space-y-4">{broadcasts.map(c => <div key={c.name} className="border border-neutral-200 p-4 space-y-2"><h3 className="font-medium">{c.name}</h3><p className="text-xs text-neutral-600">{c.sent} sent · {c.opens} opens · {c.clicks} clicks</p><progress className="w-full accent-brutal-green" max={c.sent} value={c.opens} aria-label={c.name + ' open rate'}/><p className="text-xs text-neutral-600">{pct(c.opens,c.sent)} opens · {pct(c.clicks,c.sent)} clicks</p></div>)}</div>
+            <p className="text-xs text-neutral-600">Recorded engagement is not proof of human attention. Automated opens and clicks can influence these metrics.</p>
+          </>}
         </div>
       </div>
-    </div>
-  )
+    </section>
+    <section className="border border-neutral-200 bg-white p-6 sm:p-8 space-y-3"><h2 className="text-2xl font-semibold">Stop renting your audience.</h2><p className="text-sm text-neutral-600">Build your own workspace and connect your own sending provider.</p><div className="flex flex-wrap gap-3"><Link to="/signup" className="bg-brutal-yellow border border-brutal-fg px-4 py-2 font-semibold text-sm">Create Free Account</Link><Link to="/docs/quickstart" className="border border-neutral-300 px-4 py-2 text-sm">Read the quickstart</Link></div></section>
+  </div>
 }

@@ -24,6 +24,19 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 15, 2026",
+      items: [
+        {
+          title: "Explore a guided interactive demo",
+          body: "Filter a fictional audience, apply geographic selections, customize a real form preview and simulate a broadcast review without sending an email. Sample analytics use clearly labeled fictional results.",
+        },
+        {
+          title: "A clearer introduction to Veloce",
+          body: "The homepage explains how capture forms, geographic lists, broadcast review and analytics fit together. The sample audience can be filtered, illustrative data is clearly marked, and eligibility is described separately from delivery. The original Stop Renting Your Audience headline remains.",
+        },
+      ],
+    },
+    {
       date: "December 14, 2026",
       items: [
         {

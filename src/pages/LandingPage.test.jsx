@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import LandingPage from './LandingPage'
 
@@ -27,15 +27,23 @@ function renderPage() {
 }
 
 describe('LandingPage', () => {
+  it('labels illustrative data and filters example contacts without a backend', () => {
+    renderPage()
+    expect(screen.getByText(/sample workspace/i, { selector: 'span' })).toBeInTheDocument()
+    expect(screen.getByText('sam@example.com')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: /email-eligible only/i }))
+    expect(screen.queryByText('sam@example.com')).not.toBeInTheDocument()
+    expect(screen.getByText('dana@example.com')).toBeInTheDocument()
+  })
   it('mounts and renders the headline', () => {
     renderPage()
-    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /stop renting your audience/i })).toBeInTheDocument()
   })
 
   it('states the product thesis above the fold', () => {
     renderPage()
     expect(
-      screen.getByText(/know who you can reach, why you can reach them, and when to talk to them/i)
+      screen.getByText(/own your contacts. understand your audience. control how you reach them/i)
     ).toBeInTheDocument()
   })
 
@@ -118,8 +126,8 @@ describe('LandingPage', () => {
   it('uses one wording for the account CTA and one for the demo', () => {
     renderPage()
     expect(screen.getAllByRole('button', { name: /^create free account$/i }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('button', { name: /^see the live demo$/i }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: /^explore the demo$/i }).length).toBeGreaterThan(0)
     // The old second phrasing must not come back alongside it.
-    expect(screen.queryByRole('button', { name: /explore the demo/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /see the live demo/i })).toBeNull()
   })
 })
