@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 14, 2026",
       items: [
         {
+          title: "More honest radius targeting counts",
+          body: "The contact map labels estimates when a live count is unavailable, explains whether the estimate comes from map clusters or loaded contacts, and refreshes the count when the selected area changes.",
+        },
+        {
           title: "A lighter start and more resilient navigation",
           body: "Dashboard search, keyboard shortcuts and help now load with the dashboard rather than the public pages. If an application update leaves your browser requesting an old file, automatic recovery is limited so a persistent connection problem does not trap you in a reload loop.",
         },
