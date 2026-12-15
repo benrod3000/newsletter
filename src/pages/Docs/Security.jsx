@@ -43,7 +43,7 @@ export default function Security() {
       </Section>
 
       <Section title="Location and consent">
-        <p className="text-sm text-neutral-600">Location collection is optional for new capture forms. Approximate location may differ from actual location; precise browser coordinates require visitor permission. Suppression is checked before email dispatch. Review the recorded permission and collect only what you need.</p>
+        <p className="text-sm text-neutral-600">New capture forms enable automatic IP enrichment by default, with an operator control to disable it. Published forms disclose collection to visitors. Approximate location may differ from actual location; precise browser coordinates require visitor permission. Suppression is checked before email dispatch. Review the recorded permission and collect only what you need.</p>
       </Section>
 
       <Section title="Audit Logging">

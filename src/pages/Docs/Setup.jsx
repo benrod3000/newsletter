@@ -75,7 +75,7 @@ export default function Setup() {
           <li>Go to <strong>Capture Forms</strong></li>
           <li>Create a form and choose its type (newsletter signup, lead magnet, event RSVP, coupon or feedback)</li>
           <li>Customize the fields, wording and styling. Preview desktop and mobile layouts.</li>
-          <li>Choose whether to collect location; new forms default to off. Review marketing permission separately from the requested download or feedback.</li>
+          <li>Review automatic IP enrichment, enabled by default on new forms. Disable it when appropriate and ensure your privacy notice describes the collection. Device location sharing is optional. Review marketing permission separately from the requested download or feedback.</li>
           <li>Save the form, copy the embed code and paste it on your website. Test it with an address you control; published forms may create real contact records.</li>
         </ol>
       </Section>

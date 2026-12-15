@@ -283,7 +283,7 @@ export default function CaptureFormView({
                 </form>
                 {locationNotice && (
                   <div className="mt-3 space-y-1 text-xs text-neutral-600">
-                    <p>Approximate location may be inferred from your IP address. Sharing precise location is optional.</p>
+                    <p>When you submit, we collect your IP address and available approximate location from it. Sharing precise device location is optional. <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Privacy notice</a></p>
                     <button type="button" onClick={requestGeolocation} disabled={geoLoading || !!geoCoords || preview} className="font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60">
                       {geoLoading ? 'Finding location…' : geoCoords ? 'Location shared' : 'Use my precise location'}
                     </button>

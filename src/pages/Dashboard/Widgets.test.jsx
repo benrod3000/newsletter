@@ -58,6 +58,7 @@ describe('capture form safety', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next: review' }))
     expect(screen.getByRole('button', { name: 'Publish form' })).toBeInTheDocument()
     expect(screen.getByText('Location collection')).toBeInTheDocument()
+    expect(screen.getByText('On: automatic IP enrichment; device location optional')).toBeInTheDocument()
     expect(m.create).not.toHaveBeenCalled()
   })
 

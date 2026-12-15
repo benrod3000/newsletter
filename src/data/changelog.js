@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 15, 2026",
       items: [
         {
+          title: "Automatic IP enrichment for new Capture Forms",
+          body: "New forms enable IP-derived geographic information by default. The public form explains what is collected on submission, device location sharing stays optional, and existing form settings are unchanged. Operators can disable enrichment.",
+        },
+        {
           title: "Verify tested broadcasts on the server",
           body: "Broadcast review now requires a server-verified test receipt for the saved draft revision. Changed or expired reviews are rejected before sending or scheduling, and scheduled broadcasts must be unscheduled before editing.",
         },

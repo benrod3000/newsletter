@@ -14,14 +14,14 @@ export default function PrivacyPage() {
       </div>
       <div className="flex-1 max-w-3xl mx-auto px-4 sm:px-8 py-12 sm:py-20 space-y-6">
         <h1 className="text-4xl font-heading uppercase tracking-tight">Privacy Policy</h1>
-        <p className="text-sm text-brutal-muted">Last updated: July 2026</p>
+        <p className="text-sm text-brutal-muted">Last updated: December 2026</p>
         <div className="space-y-4 text-sm leading-relaxed">
           <h2 className="font-heading text-2xl uppercase mt-8">1. Who We Are</h2>
           <p>Veloce is an email newsletter platform operated in California. This policy explains how we handle personal information when you use our platform, whether you are a workspace operator or a newsletter subscriber.</p>
 
           <h2 className="font-heading text-2xl uppercase mt-8">2. Information We Collect</h2>
           <p><strong>Account information:</strong> When you create an account, we collect your email address and workspace name. Passwords are hashed and never stored in plain text. A welcome email is sent to your address after signup.</p>
-          <p><strong>Subscriber information:</strong> When someone subscribes to a newsletter, we collect their email address and, with consent, approximate location (city, region, postal code derived from IP address). Optional fields include first name, last name, and phone number for SMS campaigns.</p>
+          <p><strong>Subscriber information:</strong> When someone submits a capture form, we collect their email address and any configured fields they provide. When IP enrichment is enabled, we automatically collect the observed network IP address and available approximate geographic information, such as country, region, city, postal code, coordinates and time zone. Device location is shared only when the visitor chooses to provide it. IP location may be inaccurate and is not a verified home address. Marketing permission is separate from location collection.</p>
           <p><strong>Usage data:</strong> Email opens, link clicks, and campaign engagement metrics.</p>
           <p><strong>Device data:</strong> IP address, browser type, and operating system for analytics and abuse prevention.</p>
 
@@ -48,13 +48,14 @@ export default function PrivacyPage() {
           <p>To exercise your California privacy rights, contact us at support@brod3000.com. We will verify your identity before processing your request. You may also designate an authorized agent to make a request on your behalf.</p>
 
           <h2 className="font-heading text-2xl uppercase mt-8">5. Data Retention</h2>
-          <p>We retain subscriber data until the workspace operator deletes it. When a subscriber unsubscribes, they are excluded from all further sending immediately, and we keep a suppression record of the address so that the opt-out continues to be honoured even if the address is imported again. Retaining that record is what allows us to guarantee the address is not mailed again; it is not used for any other purpose.</p>
+          <p>We retain subscriber data until the workspace operator deletes it. Capture form submissions may also contain the observed IP address and location details. Operators should limit retention to what is needed and respond to applicable privacy requests. When a subscriber unsubscribes, they are excluded from all further sending immediately, and we keep a suppression record of the address so that the opt-out continues to be honoured even if the address is imported again. Retaining that record is what allows us to guarantee the address is not mailed again; it is not used for any other purpose.</p>
           <p>Account data is retained until the account is deleted. On deletion, subscriber records and their associated activity are permanently removed within 30 days. A subscriber who wants erasure rather than suppression can request it, and the workspace operator can delete their record directly.</p>
 
           <h2 className="font-heading text-2xl uppercase mt-8">6. Data Sharing</h2>
           <p>We share data only with:</p>
           <ul className="list-disc list-inside space-y-1">
           <li><strong>Supabase</strong> (database hosting), our infrastructure provider</li>
+          <li><strong>Vercel</strong> (application hosting and IP-derived request location information)</li>
           <li><strong>Twilio</strong> // SMS message delivery, once that feature is available and enabled by the workspace operator</li>
           <li><strong>Resend, SendGrid, or AWS SES</strong>, your chosen email delivery provider</li>
           </ul>
