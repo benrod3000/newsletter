@@ -44,10 +44,13 @@ export default function DocsLayout() {
         </div>
       </nav>
 
+      <nav aria-label="Documentation pages" className="md:hidden px-4 py-3 bg-white border-b border-neutral-200 flex flex-wrap gap-x-4 gap-y-2">
+        {SIDEBAR.flatMap(section => section.links).map(link => <Link key={link.to} to={link.to} aria-current={location.pathname === link.to ? 'page' : undefined} className={`text-sm font-medium ${location.pathname === link.to ? 'text-brutal-green underline' : 'text-neutral-600'}`}>{link.label}</Link>)}
+      </nav>
       <div className="flex flex-1 max-w-7xl mx-auto w-full">
         {/* Sidebar */}
         <aside className="w-56 shrink-0 border-r-3 border-brutal-fg bg-white hidden md:block">
-          <nav className="p-4 space-y-6">
+          <nav aria-label="Documentation pages" className="p-4 space-y-6">
             {SIDEBAR.map((section) => (
               <div key={section.heading}>
                 <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted mb-2">{section.heading}</p>
@@ -60,6 +63,7 @@ export default function DocsLayout() {
                       <li key={link.to}>
                         <Link
                           to={link.to}
+                          aria-current={isActive ? 'page' : undefined}
                           className={`block px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
                             isActive
                               ? 'bg-brutal-yellow text-brutal-fg border-l-3 border-brutal-fg'
@@ -78,7 +82,7 @@ export default function DocsLayout() {
         </aside>
 
         {/* Content */}
-        <main className="flex-1 p-6 sm:p-10 max-w-3xl">
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 p-4 sm:p-10 max-w-3xl">
           <Outlet />
         </main>
       </div>
