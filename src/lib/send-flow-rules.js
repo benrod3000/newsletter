@@ -46,7 +46,7 @@ export function validRecipientCount(count) {
   return Number.isSafeInteger(count) && count > 0
 }
 
-export function isFutureSchedule(value, now) {
+export function isFutureSchedule(value, now = Date.now()) {
   return Number.isFinite(now) && new Date(value).getTime() > now
 }
 
