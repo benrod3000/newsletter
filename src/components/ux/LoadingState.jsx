@@ -1,9 +1,9 @@
 export default function LoadingState({ label = "Loading" }) {
   return (
-    <div className="border-3 border-brutal-fg bg-white p-8 space-y-6" role="status" aria-live="polite" aria-busy="true">
+    <div className="border border-neutral-200 bg-white p-6 sm:p-8 space-y-6" role="status" aria-live="polite" aria-busy="true">
       <div className="flex items-center gap-3">
-        <div className="h-3 w-3 bg-brutal-fg animate-skeleton" />
-        <p className="text-xs font-bold uppercase tracking-[0.15em] text-brutal-fg/50">
+        <div className="h-3 w-3 bg-brutal-fg motion-safe:animate-skeleton" />
+        <p className="text-sm font-medium text-neutral-600">
           {label}
         </p>
       </div>
