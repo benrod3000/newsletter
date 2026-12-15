@@ -73,6 +73,10 @@ function Sparkline({ points }) {
 
 export default function DashboardHome() {
   const { email, workspaceId, role, workspaceName } = useAuthStore()
+  return <WorkspaceHome key={JSON.stringify([workspaceId, email, role])} email={email} workspaceId={workspaceId} role={role} workspaceName={workspaceName} />
+}
+
+function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
   const ref = useRef(null)
   const [stats, setStats] = useState(null)
   const [activities, setActivities] = useState([])
@@ -517,25 +521,24 @@ export default function DashboardHome() {
         </Card>
       )}
 
-      {/* Onboarding Checklist // show when workspace is empty */}
-      {!loading && !error && stats && stats.total_subscribers === 0 && stats.campaigns_sent === 0 && (
-        <Card padding="p-6" className="shadow-brutal">
-          <h3 className="font-heading text-xl uppercase tracking-wide mb-4">Get started in three steps</h3>
+      {!loading && !error && stats && (stats.total_subscribers === 0 || (reachable === 0) || (provider?.configured === false)) && (
+        <Card padding="p-6">
+          <h3 className="text-xl font-semibold tracking-tight">Set up your first broadcast</h3>
+          <p className="text-sm text-neutral-600 mt-2 mb-4">Prepare your sending account and audience before submitting a broadcast.</p>
           <div className="space-y-3">
             {[
-              { step: 1, label: 'Create a capture form', desc: 'Embed a signup form on your website to start collecting subscribers.', to: '/dashboard/widgets' },
-              { step: 2, label: 'Import or add subscribers', desc: 'Upload a CSV or manually add your first subscribers.', to: '/dashboard/subscribers' },
-              { step: 3, label: 'Send your first newsletter', desc: 'Write and send your first email to your audience.', to: '/dashboard/campaigns' },
-            ].map((item) => (
-              <Link key={item.step} to={item.to} className="flex items-center gap-4 p-4 border border-neutral-200/20 hover:border-brutal-fg hover:border-neutral-400 transition">
-                <span className="w-8 h-8 border border-neutral-200 bg-brutal-yellow flex items-center justify-center font-heading text-lg shrink-0">{item.step}</span>
-                <div>
-                  <p className="text-sm font-medium">{item.label}</p>
-                  <p className="text-[10px] text-brutal-muted mt-0.5">{item.desc}</p>
-                </div>
+              { step: 1, label: 'Connect your email provider', desc: provider?.configured === true ? 'Provider configured. Verify the sender and test credentials.' : 'Configure and test your own sending account.', to: role === 'owner' ? '/dashboard/settings' : '/docs/setup' },
+              { step: 2, label: 'Build your contacts', desc: 'Create a capture form or import contacts with permission.', to: '/dashboard/widgets' },
+              { step: 3, label: 'Review email eligibility', desc: 'Check confirmation, marketing consent and suppression before choosing a list.', to: '/dashboard/subscribers' },
+              { step: 4, label: 'Compose, test and review', desc: 'Check the message, eligible recipients and timing before submitting.', to: '/dashboard/campaigns' },
+            ].map(item => (
+              <Link key={item.step} to={item.to} className="flex items-start gap-3 p-4 border border-neutral-200 hover:border-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-2 transition">
+                <span className="w-8 h-8 border border-neutral-200 bg-brutal-yellow flex items-center justify-center font-semibold text-sm shrink-0" aria-hidden="true">{item.step}</span>
+                <div><p className="text-sm font-medium">{item.label}</p><p className="text-xs text-neutral-600 mt-1">{item.desc}</p></div>
               </Link>
             ))}
           </div>
+          <Link to="/docs/quickstart" className="inline-block mt-4 text-sm font-semibold text-brutal-green underline underline-offset-2">Read the first broadcast guide</Link>
         </Card>
       )}
 
