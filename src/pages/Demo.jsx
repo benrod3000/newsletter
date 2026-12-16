@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Users, MapPin, Mail, Share2, BarChart3, Target } from 'lucide-react'
+import { Users, MapPin, Mail, Share2, BarChart3, Target, Route } from 'lucide-react'
 import GeoFilter from '../components/GeoFilter'
 import AudienceLens from '../components/AudienceLens'
+import TourPlanner, { tourContacts } from '../components/TourPlanner'
 import CaptureFormView from '../components/CaptureFormView'
 import { pointInAnyRadius } from '../lib/geo-count'
 
 const tabs = [
   { id: 'lens', label: 'Audience Lens', icon: Target },
+  { id: 'tour', label: 'Tour Planner', icon: Route },
   { id: 'audience', label: 'Audience', icon: Users },
   { id: 'location', label: 'Location', icon: MapPin },
   { id: 'forms', label: 'Capture forms', icon: Share2 },
@@ -71,12 +73,13 @@ export default function DemoPage() {
   const [subject, setSubject] = useState('See you this weekend')
   const [audienceMode, setAudienceMode] = useState('all')
   const [lensSnapshot, setLensSnapshot] = useState(null)
+  const [tourSnapshot, setTourSnapshot] = useState(null)
   const [reviewedSubject, setReviewedSubject] = useState(null)
   const [reviewed, setReviewed] = useState(false)
   const [simulated, setSimulated] = useState(false)
   const selected = match(applied)
   const previewMatches = match(preview)
-  const recipients = (audienceMode === 'lens' ? contacts.filter(c => lensSnapshot?.ids.includes(c.id)) : audienceMode === 'local' ? (applied.length ? selected : []) : contacts).filter(c => c.status === 'Eligible').length
+  const recipients = (audienceMode === 'tour' ? tourContacts.filter(c => tourSnapshot?.ids.includes(c.id)) : audienceMode === 'lens' ? contacts.filter(c => lensSnapshot?.ids.includes(c.id)) : audienceMode === 'local' ? (applied.length ? selected : []) : contacts).filter(c => c.status === 'Eligible').length
   const testValid = reviewedSubject === subject && subject.trim().length > 0
   const sum = key => broadcasts.reduce((n, c) => n + c[key], 0)
 
@@ -84,7 +87,7 @@ export default function DemoPage() {
     <header className="space-y-3 max-w-3xl">
       <p className="text-xs font-semibold uppercase tracking-widest text-neutral-600">Interactive product demo</p>
       <h1 className="text-4xl sm:text-5xl font-heading tracking-tight">Own your audience. <span className="text-brutal-green">Explore Veloce.</span></h1>
-      <p className="text-base text-neutral-600">Try a sample workspace with 200 fictional contacts. Start with Audience Lens, then explore permission, location, capture forms, broadcast review and reporting.</p>
+      <p className="text-base text-neutral-600">Try a sample workspace with 200 fictional contacts. Start with Audience Lens, or try Tour Planner with its separate fictional tour audience. Explore permission, location, capture forms, broadcast review and reporting.</p>
       <p className="text-sm text-neutral-600 border-l-2 border-brutal-green pl-3">All data is illustrative. No account required; no contacts are saved and no emails are sent. Audience Lens runs locally; the separate Location tab uses map tiles and place search that may use external services.</p>
     </header>
     <section className="border border-neutral-200 bg-white" aria-label="Interactive sample workspace">
@@ -95,6 +98,7 @@ export default function DemoPage() {
         </nav>
         <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-5">
           {tab === 'lens' && <AudienceLens contacts={contacts} onReview={snapshot => { setLensSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('lens'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }}/>}
+          {tab === 'tour' && <TourPlanner onReview={snapshot => { setTourSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('tour'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }}/>}
           {tab === 'audience' && <>
             <h2 className="text-xl font-semibold">Audience health</h2>
             <div className="grid sm:grid-cols-3 gap-3">
@@ -130,7 +134,7 @@ export default function DemoPage() {
             <h2 className="text-xl font-semibold">Review before sending</h2>
             <p className="text-sm text-neutral-600">This simulation uses local sample counts. It never contacts an email provider.</p>
             <label className="block text-sm space-y-1">Subject<input className="block w-full border border-neutral-300 px-3 py-2" value={subject} onChange={e => { setSubject(e.target.value); setReviewedSubject(null); setReviewed(false); setSimulated(false) }}/></label>
-            <label className="block text-sm space-y-1">Audience<select className="block w-full border border-neutral-300 px-3 py-2" value={audienceMode} onChange={e => { setAudienceMode(e.target.value); setReviewed(false); setSimulated(false) }}><option value="all">All confirmed email-eligible contacts</option><option value="local" disabled={!applied.length}>Applied geographic selection</option>{lensSnapshot && <option value="lens">{lensSnapshot.label}</option>}</select></label>
+            <label className="block text-sm space-y-1">Audience<select className="block w-full border border-neutral-300 px-3 py-2" value={audienceMode} onChange={e => { setAudienceMode(e.target.value); setReviewed(false); setSimulated(false) }}><option value="all">All confirmed email-eligible contacts</option><option value="local" disabled={!applied.length}>Applied geographic selection</option>{lensSnapshot && <option value="lens">{lensSnapshot.label}</option>}{tourSnapshot && <option value="tour">{tourSnapshot.label}</option>}</select></label>
             <Metric label="Eligible sample recipients" value={fmt(recipients)}/>
             <div className="border border-neutral-200 p-4 space-y-3"><p className="text-sm font-medium">Subject: {subject || 'Not set'}</p><p className="text-sm text-neutral-600">Join us this weekend for our community event.</p><button type="button" disabled={!subject.trim()} onClick={() => { setReviewedSubject(subject); setReviewed(false); setSimulated(false) }} className="border border-neutral-300 px-3 py-2 text-sm font-medium disabled:opacity-50">Simulate test email</button>{testValid && <p role="status" className="text-sm text-brutal-green">Sample test complete. No email was sent.</p>}</div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={!testValid} checked={reviewed} onChange={e => { setReviewed(e.target.checked); setSimulated(false) }}/> I reviewed the sample test and recipients.</label>
