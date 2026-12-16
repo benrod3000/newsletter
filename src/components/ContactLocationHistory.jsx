@@ -18,7 +18,7 @@ function Field({ label, value: val }) {
 }
 function Submission({ record, includesIp }) {
   const network = record.ip_context && typeof record.ip_context === 'object' && !Array.isArray(record.ip_context) ? record.ip_context : null
-  const source = SOURCES[record.location_source] || 'Source unknown (legacy)'
+  const source = Object.hasOwn(SOURCES, record.location_source) ? SOURCES[record.location_source] : 'Source unknown (legacy)'
   const date = record.created_at && !Number.isNaN(Date.parse(record.created_at)) ? new Date(record.created_at).toLocaleString() : 'Date unavailable'
   return <article className="border border-neutral-200 rounded-sm p-3 space-y-3">
     <div className="flex items-start justify-between gap-2"><span className="font-semibold text-sm">{source}</span><time className="text-xs text-neutral-600 text-right">{date}</time></div>
