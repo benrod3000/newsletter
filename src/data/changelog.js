@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 15, 2026",
       items: [
         {
+          title: "Filter contacts by location source",
+          body: "Distinguish IP-derived estimates, visitor-shared coordinates, mapped contacts with unknown sources, and missing coordinates. The source filter applies to Contacts, saved filters, radius counts and filtered exports. Background map markers remain workspace-wide. Invalid radius selections are rejected instead of silently broadening the audience.",
+        },
+        {
           title: "Location intelligence in contact profiles",
           body: "Review recent capture form submissions separately from the saved contact location. IP estimates and visitor-shared device coordinates are labeled by source, with unknown historical data clearly identified. Owners can see the recorded network IP.",
         },
