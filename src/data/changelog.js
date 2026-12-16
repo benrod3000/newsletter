@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 15, 2026",
       items: [
         {
+          title: "Location intelligence in contact profiles",
+          body: "Review recent capture form submissions separately from the saved contact location. IP estimates and visitor-shared device coordinates are labeled by source, with unknown historical data clearly identified. Owners can see the recorded network IP.",
+        },
+        {
           title: "Automatic IP enrichment for new Capture Forms",
           body: "New forms enable IP-derived geographic information by default. The public form explains what is collected on submission, device location sharing stays optional, and existing form settings are unchanged. Operators can disable enrichment.",
         },
