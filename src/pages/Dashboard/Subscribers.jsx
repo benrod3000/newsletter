@@ -15,11 +15,7 @@ import ConfirmModal from '../../components/ConfirmModal'
 import PromptModal from '../../components/PromptModal'
 import { STATUS_FILTERS, HEALTH_STYLES } from './Subscribers/constants'
 
-const LOCATION_SOURCES = [
-  ['all', 'All location sources'], ['ip_estimate', 'IP-derived estimate'],
-  ['browser_reported', 'Visitor-shared coordinates'], ['unknown', 'Unknown source (mapped)'], ['missing', 'Missing or invalid coordinates'],
-]
-const isLocationSource = value => LOCATION_SOURCES.some(([key]) => key === value)
+import { LOCATION_SOURCES, isLocationSource, sourceResponseMatches } from '../../lib/location-source'
 
 export default function SubscribersPage() {
   const { workspaceId, email } = useAuthStore()
@@ -31,7 +27,8 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
   const toast = useToast()
   const [subscribers, setSubscribers] = useState([])
   const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
+  const [requestLoading, setLoading] = useState(true)
+  const [resolvedFilterKey, setResolvedFilterKey] = useState(null)
   const [error, setError] = useState(null)
   const [statusFilter, setStatusFilter] = useState('')
   const [coordinateSource, setCoordinateSource] = useState('all')
@@ -149,6 +146,8 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
   const [savingSegment, setSavingSegment] = useState(false)
   const [page, setPage] = useState(1)
   const [perPage] = useState(50)
+  const filterKey = JSON.stringify([workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, search, coordinateSource])
+  const loading = requestLoading || filterKey !== resolvedFilterKey
 
   useEffect(() => {
     const timer = setTimeout(() => { if (workspaceId) loadSubscribers() }, 250)
@@ -187,7 +186,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
         .then(({ data }) => {
           if (cancelled) return
           const payload = data?.data ?? data ?? {}
-          if (coordinateSource !== 'all' && payload.coordinate_source !== coordinateSource) throw new Error('Location source filter unavailable')
+          if (!sourceResponseMatches(coordinateSource, payload)) throw new Error('Location source filter unavailable')
           setGeoSummary({
             workspaceId, coordinateSource, areas: geoPreviewAreas, clusters: payload.clusters ?? [],
             inRange: typeof payload.inRange === 'number' ? payload.inRange : null,
@@ -267,7 +266,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
       const params = { ...activeFilterParams(), limit: perPage, offset: (page - 1) * perPage }
       const { data } = await subscribersAPI.list(workspaceId, params)
       if (seq !== loadSeq.current) return // A newer request has already answered.
-      if (coordinateSource !== 'all' && data.coordinate_source !== coordinateSource) throw new Error('Location source filter unavailable')
+      if (!sourceResponseMatches(coordinateSource, data)) throw new Error('Location source filter unavailable')
       setSubscribers(data.subscribers || [])
       setTotal(data.total ?? data.subscribers?.length ?? 0)
     } catch (err) {
@@ -277,7 +276,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
       setTotal(0)
       setError('Could not load contacts. Try again.')
     } finally {
-      if (seq === loadSeq.current) setLoading(false)
+      if (seq === loadSeq.current) { setResolvedFilterKey(filterKey); setLoading(false) }
     }
   }
 
@@ -357,7 +356,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
       const { data } = await subscribersAPI.list(workspaceId, {
         ...activeFilterParams(), limit: PAGE, offset,
       })
-      if (coordinateSource !== 'all' && data.coordinate_source !== coordinateSource) throw new Error('Location source filter unavailable')
+      if (!sourceResponseMatches(coordinateSource, data)) throw new Error('Location source filter unavailable')
       const rows = data.subscribers || []
       out.push(...rows.map((s) => s.id))
       const totalMatching = data.total ?? out.length
@@ -570,6 +569,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
    * saying which set it means.
    */
   async function exportCsv({ selection = false } = {}) {
+    if (!selection && (loading || error)) { toast.addToast('Load the matching contacts before exporting.', 'error'); return }
     const ids = selection ? [...selectedIds] : []
     if (selection && ids.length === 0) return
 
@@ -581,6 +581,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
       const params = selection ? { ids: ids.join(',') } : activeFilterParams()
 
       const response = await subscribersAPI.exportCsv(workspaceId, params)
+      if (!selection && coordinateSource !== 'all' && response.headers?.['x-velo-coordinate-source'] !== coordinateSource) throw new Error('Location source filter unavailable')
       const blob = response.data
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
