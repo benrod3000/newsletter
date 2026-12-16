@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Users, MapPin, Mail, Share2, BarChart3 } from 'lucide-react'
+import { Users, MapPin, Mail, Share2, BarChart3, Target } from 'lucide-react'
 import GeoFilter from '../components/GeoFilter'
+import AudienceLens from '../components/AudienceLens'
 import CaptureFormView from '../components/CaptureFormView'
 import { pointInAnyRadius } from '../lib/geo-count'
 
 const tabs = [
+  { id: 'lens', label: 'Audience Lens', icon: Target },
   { id: 'audience', label: 'Audience', icon: Users },
   { id: 'location', label: 'Location', icon: MapPin },
   { id: 'forms', label: 'Capture forms', icon: Share2 },
@@ -22,6 +24,7 @@ const contacts = Array.from({ length: 200 }, (_, i) => ({
   status: i % 10 === 0 ? 'Unconfirmed' : i % 10 === 1 ? 'Unsubscribed' : 'Eligible',
   health_score: i % 5 === 0 ? 'cold' : 'active',
   source: i % 3 === 0 ? 'CSV import' : 'Capture form',
+  coordinate_source: i >= 180 || i % 3 === 0 ? null : i % 4 === 0 ? 'browser_reported' : 'ip_estimate',
 }))
 const eligible = contacts.filter(c => c.status === 'Eligible')
 const mapped = contacts.filter(c => c.latitude !== null)
@@ -57,7 +60,7 @@ function ContactTable({ rows }) {
 
 export default function DemoPage() {
   useEffect(() => { document.title = 'Interactive Demo | Veloce' }, [])
-  const [tab, setTab] = useState('audience')
+  const [tab, setTab] = useState('lens')
   const [eligibleOnly, setEligibleOnly] = useState(false)
   const [applied, setApplied] = useState(initialArea)
   const [preview, setPreview] = useState(initialArea)
@@ -66,13 +69,14 @@ export default function DemoPage() {
   const [size, setSize] = useState('medium')
   const [mobile, setMobile] = useState(false)
   const [subject, setSubject] = useState('See you this weekend')
-  const [localOnly, setLocalOnly] = useState(false)
+  const [audienceMode, setAudienceMode] = useState('all')
+  const [lensSnapshot, setLensSnapshot] = useState(null)
   const [reviewedSubject, setReviewedSubject] = useState(null)
   const [reviewed, setReviewed] = useState(false)
   const [simulated, setSimulated] = useState(false)
   const selected = match(applied)
   const previewMatches = match(preview)
-  const recipients = (localOnly ? selected : contacts).filter(c => c.status === 'Eligible').length
+  const recipients = (audienceMode === 'lens' ? contacts.filter(c => lensSnapshot?.ids.includes(c.id)) : audienceMode === 'local' ? (applied.length ? selected : []) : contacts).filter(c => c.status === 'Eligible').length
   const testValid = reviewedSubject === subject && subject.trim().length > 0
   const sum = key => broadcasts.reduce((n, c) => n + c[key], 0)
 
@@ -80,8 +84,8 @@ export default function DemoPage() {
     <header className="space-y-3 max-w-3xl">
       <p className="text-xs font-semibold uppercase tracking-widest text-neutral-600">Interactive product demo</p>
       <h1 className="text-4xl sm:text-5xl font-heading tracking-tight">Own your audience. <span className="text-brutal-green">Explore Veloce.</span></h1>
-      <p className="text-base text-neutral-600">Try a sample workspace with 200 fictional contacts. Explore permission, location, capture forms, broadcast review and reporting.</p>
-      <p className="text-sm text-neutral-600 border-l-2 border-brutal-green pl-3">All data is illustrative. No account required; no contacts are saved and no emails are sent. Map tiles and place search may use external services.</p>
+      <p className="text-base text-neutral-600">Try a sample workspace with 200 fictional contacts. Start with Audience Lens, then explore permission, location, capture forms, broadcast review and reporting.</p>
+      <p className="text-sm text-neutral-600 border-l-2 border-brutal-green pl-3">All data is illustrative. No account required; no contacts are saved and no emails are sent. Audience Lens runs locally; the separate Location tab uses map tiles and place search that may use external services.</p>
     </header>
     <section className="border border-neutral-200 bg-white" aria-label="Interactive sample workspace">
       <div className="border-b border-neutral-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Sample workspace</h2><span className="text-xs text-neutral-600">Illustrative data</span></div>
@@ -90,6 +94,7 @@ export default function DemoPage() {
           {tabs.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} onClick={() => setTab(item.id)} className={`flex items-center gap-2 shrink-0 text-sm font-medium px-3 py-2 text-left focus-visible:outline-2 ${tab === item.id ? 'bg-brutal-yellow text-brutal-fg' : 'text-neutral-600 hover:bg-neutral-50'}`}><item.icon size={16} aria-hidden="true"/>{item.label}</button>)}
         </nav>
         <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-5">
+          {tab === 'lens' && <AudienceLens contacts={contacts} onReview={snapshot => { setLensSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('lens'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }}/>}
           {tab === 'audience' && <>
             <h2 className="text-xl font-semibold">Audience health</h2>
             <div className="grid sm:grid-cols-3 gap-3">
@@ -108,7 +113,7 @@ export default function DemoPage() {
             <GeoFilter defaultOpen initialLocations={applied} active={applied.length > 0} subscribers={contacts} total={contacts.length} coverage={{ located: mapped.length, total: contacts.length }} inRange={preview.length ? previewMatches.length : null} emailEligibleInRange={preview.length ? previewMatches.filter(c => c.status === 'Eligible').length : null} onPreview={({ locations }) => setPreview(locations)} onChange={({ locations }) => { setApplied(locations); setReviewed(false); setSimulated(false) }} onClear={() => { setApplied([]); setReviewed(false); setSimulated(false) }}/>
             <div className="grid sm:grid-cols-2 gap-3"><Metric label="Applied selection" value={fmt(selected.length)}/><Metric label="Email-eligible in selection" value={fmt(selected.filter(c => c.status === 'Eligible').length)}/></div>
             <ContactTable rows={selected}/>
-            <button onClick={() => { setLocalOnly(true); setReviewed(false); setSimulated(false); setTab('broadcast') }} className="text-sm font-semibold text-brutal-green underline">Review a broadcast to this selection</button>
+            <button disabled={!applied.length} onClick={() => { setAudienceMode('local'); setReviewed(false); setSimulated(false); setTab('broadcast') }} className="text-sm font-semibold text-brutal-green underline">Review a broadcast to this selection</button>
           </>}
           {tab === 'forms' && <>
             <h2 className="text-xl font-semibold">Customize a capture form</h2>
@@ -124,8 +129,8 @@ export default function DemoPage() {
           {tab === 'broadcast' && <>
             <h2 className="text-xl font-semibold">Review before sending</h2>
             <p className="text-sm text-neutral-600">This simulation uses local sample counts. It never contacts an email provider.</p>
-            <label className="block text-sm space-y-1">Subject<input className="block w-full border border-neutral-300 px-3 py-2" value={subject} onChange={e => { setSubject(e.target.value); setReviewed(false); setSimulated(false) }}/></label>
-            <label className="block text-sm space-y-1">Audience<select className="block w-full border border-neutral-300 px-3 py-2" value={localOnly ? 'local' : 'all'} onChange={e => { setLocalOnly(e.target.value === 'local'); setReviewed(false); setSimulated(false) }}><option value="all">All confirmed email-eligible contacts</option><option value="local">Applied geographic selection</option></select></label>
+            <label className="block text-sm space-y-1">Subject<input className="block w-full border border-neutral-300 px-3 py-2" value={subject} onChange={e => { setSubject(e.target.value); setReviewedSubject(null); setReviewed(false); setSimulated(false) }}/></label>
+            <label className="block text-sm space-y-1">Audience<select className="block w-full border border-neutral-300 px-3 py-2" value={audienceMode} onChange={e => { setAudienceMode(e.target.value); setReviewed(false); setSimulated(false) }}><option value="all">All confirmed email-eligible contacts</option><option value="local" disabled={!applied.length}>Applied geographic selection</option>{lensSnapshot && <option value="lens">{lensSnapshot.label}</option>}</select></label>
             <Metric label="Eligible sample recipients" value={fmt(recipients)}/>
             <div className="border border-neutral-200 p-4 space-y-3"><p className="text-sm font-medium">Subject: {subject || 'Not set'}</p><p className="text-sm text-neutral-600">Join us this weekend for our community event.</p><button type="button" disabled={!subject.trim()} onClick={() => { setReviewedSubject(subject); setReviewed(false); setSimulated(false) }} className="border border-neutral-300 px-3 py-2 text-sm font-medium disabled:opacity-50">Simulate test email</button>{testValid && <p role="status" className="text-sm text-brutal-green">Sample test complete. No email was sent.</p>}</div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={!testValid} checked={reviewed} onChange={e => { setReviewed(e.target.checked); setSimulated(false) }}/> I reviewed the sample test and recipients.</label>
