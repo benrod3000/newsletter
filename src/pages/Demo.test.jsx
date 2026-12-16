@@ -12,9 +12,34 @@ function renderDemo() {
 }
 
 describe('interactive sample workspace', () => {
+  it('opens with the lens and carries an exact eligible selection into review', () => {
+    renderDemo()
+    expect(screen.getByRole('heading', { name: 'Find the right people. Not just more people.' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /regional launch/i }))
+    fireEvent.change(screen.getByLabelText('Saved location source'), { target: { value: 'ip_estimate' } })
+    const count = Number(screen.getByText('eligible contacts', { exact: true }).parentElement.textContent.split(' ')[0])
+    expect(count).toBeGreaterThan(0)
+    expect(count).toBeLessThan(160)
+    fireEvent.click(screen.getByRole('button', { name: 'Review this audience' }))
+    expect(screen.getByRole('combobox', { name: 'Audience' })).toHaveValue('lens')
+    expect(screen.getByRole('textbox', { name: 'Subject' })).toHaveValue('Something new is coming to your area')
+    expect(screen.getByText(String(count))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Simulate broadcast' })).toBeDisabled()
+  })
+  it('does not restore a previously tested subject after changing it', () => {
+    renderDemo()
+    fireEvent.click(screen.getByRole('button', { name: 'Broadcast review' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate test email' }))
+    const subject = screen.getByRole('textbox', { name: 'Subject' })
+    const original = subject.value
+    fireEvent.change(subject, { target: { value: 'Changed' } })
+    fireEvent.change(subject, { target: { value: original } })
+    expect(screen.getByRole('checkbox', { name: /reviewed the sample test/i })).toBeDisabled()
+  })
   it('shows sample data and filters eligible contacts', () => {
     renderDemo()
     expect(screen.getByText(/200 fictional contacts/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Audience', exact: true }))
     expect(screen.getByText('contact1@example.com')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Email-eligible only' }))
     expect(screen.queryByText('contact1@example.com')).not.toBeInTheDocument()
