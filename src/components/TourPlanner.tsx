@@ -14,7 +14,7 @@ export const tourContacts = Array.from({length: 600}, (_, i) => {
   const index = Math.floor(i / markets.length)
   const angle = index * 2.39996
   const spread = .035 + (index % 24) * .018
-  return { id: 'tour-'+i, latitude: i % 15 === 0 ? null : city.lat + Math.sin(angle)*spread, longitude: i % 15 === 0 ? null : city.lng + Math.cos(angle)*spread, status: i % 10 === 0 ? 'Unconfirmed' : i % 10 === 1 ? 'Unsubscribed' : 'Eligible' }
+  return { id: 'tour-'+i, latitude: (index + i % markets.length) % 15 === 0 ? null : city.lat + Math.sin(angle)*spread, longitude: (index + i % markets.length) % 15 === 0 ? null : city.lng + Math.cos(angle)*spread, status: (index + i % markets.length) % 10 === 0 ? 'Unconfirmed' : (index + i % markets.length) % 10 === 1 ? 'Unsubscribed' : 'Eligible' }
 })
 type Contact = typeof tourContacts[number]
 type Stop = typeof markets[number]
@@ -58,7 +58,7 @@ export default function TourPlanner({onReview}: {onReview: (snapshot: Snapshot)=
           {Array.from({length:5},(_,i)=><path key={'h'+i} d={`M 10 ${25+i*55} H 370`} stroke="#d4d4ce" strokeDasharray="2 5"/>)}
           {stops.length>1 && <polyline points={stops.map(s=>{const p=project(s.lat,s.lng);return p.x+','+p.y}).join(' ')} fill="none" stroke="#2f7f5f" strokeDasharray="4 4"/>}
           {stops.map(s=>{const p=project(s.lat,s.lng);return <circle key={s.id} cx={p.x} cy={p.y} r={radius*.85} fill="#2f7f5f" fillOpacity=".10" stroke="#2f7f5f" strokeWidth="1"/>})}
-          {markets.map(s=>{const p=project(s.lat,s.lng),on=selected.includes(s.id);return <g key={s.id}><circle cx={p.x} cy={p.y} r={on?5:3} fill={on?'#2f7f5f':'#999'} stroke="white" strokeWidth="1.5"/><text x={p.x+(s.id==='la'?-5:7)} y={p.y+(s.id==='oc'?17:-9)} fontSize="10" fontWeight={on?'600':'400'} textAnchor={s.id==='la'?'end':'start'} fill="#171717">{s.name}</text></g>})}
+          {markets.map(s=>{const p=project(s.lat,s.lng),on=selected.includes(s.id);return <g key={s.id}><circle cx={p.x} cy={p.y} r={on?5:3} fill={on?'#2f7f5f':'#999'} stroke="white" strokeWidth="1.5"/><text x={p.x+7} y={p.y+(s.id==='oc'?17:-9)} fontSize="10" fontWeight={on?'600':'400'} textAnchor="start" fill="#171717">{s.name}</text></g>})}
         </svg>
         <p className="text-xs text-neutral-600">Illustrative market diagram, not navigation or a street map. Radius calculations use geographic distances, not drawing scale. No map API.</p>
       </div>
