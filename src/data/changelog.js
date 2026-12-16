@@ -24,6 +24,23 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 16, 2026",
+      items: [
+        {
+          title: "Explore Audience Passport and Audience Health",
+          body: "Inspect sample contact acquisition, permission and location evidence. Compare transparent audience coverage metrics and open a matching contact profile directly from a data-quality cohort. Both views use the existing fictional demo audience with no external services.",
+        },
+        {
+          title: "Plan a sample tour across multiple markets",
+          body: "Tour Planner compares local email-eligible audiences across five fictional tour stops, reveals overlap, and carries one deduplicated selection into simulated broadcast review. Runs locally with no map API or real sends.",
+        },
+        {
+          title: "Meet Audience Lens in the interactive demo",
+          body: "Explore a fictional audience with local campaign presets, an interactive radius, location-source filters and a permission-aware audience breakdown. Carry the exact sample selection into a simulated broadcast review without an account or real email sends. The Lens schematic runs locally without a map API.",
+        },
+      ],
+    },
+    {
       date: "December 15, 2026",
       items: [
         {
