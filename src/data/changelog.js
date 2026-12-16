@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Filter contacts by location source",
+          body: "Distinguish IP-derived estimates, visitor-shared coordinates, mapped contacts with unknown sources, and missing coordinates. The source filter applies to Contacts, saved filters, radius counts and filtered exports. Background map markers remain workspace-wide. Invalid radius selections are rejected instead of silently broadening the audience.",
+        },
+        {
           title: "Explore Audience Passport and Audience Health",
           body: "Inspect sample contact acquisition, permission and location evidence. Compare transparent audience coverage metrics and open a matching contact profile directly from a data-quality cohort. Both views use the existing fictional demo audience with no external services.",
         },
