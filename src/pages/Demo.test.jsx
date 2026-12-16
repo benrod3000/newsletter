@@ -12,6 +12,18 @@ function renderDemo() {
 }
 
 describe('interactive sample workspace', () => {
+  it('carries the deduplicated tour audience into broadcast review', () => {
+    renderDemo()
+    fireEvent.click(screen.getByRole('button', { name: 'Tour Planner' }))
+    expect(screen.getByRole('heading', { name: 'One tour. Different audiences.' })).toBeInTheDocument()
+    const count = Number(screen.getByText('Unique eligible contacts').nextElementSibling.textContent)
+    expect(count).toBeGreaterThan(0)
+    expect(Number(screen.getByText('Contacts near multiple stops').nextElementSibling.textContent)).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Review tour announcement' }))
+    expect(screen.getByRole('combobox', { name: 'Audience' })).toHaveValue('tour')
+    expect(screen.getByText(String(count))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Simulate broadcast' })).toBeDisabled()
+  })
   it('opens with the lens and carries an exact eligible selection into review', () => {
     renderDemo()
     expect(screen.getByRole('heading', { name: 'Find the right people. Not just more people.' })).toBeInTheDocument()
@@ -38,7 +50,7 @@ describe('interactive sample workspace', () => {
   })
   it('shows sample data and filters eligible contacts', () => {
     renderDemo()
-    expect(screen.getByText(/200 fictional contacts/)).toBeInTheDocument()
+    expect(screen.getAllByText(/200 fictional contacts/).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: 'Audience', exact: true }))
     expect(screen.getByText('contact1@example.com')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Email-eligible only' }))
