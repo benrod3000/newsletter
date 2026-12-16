@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { sourceRangeLabel } from '../lib/location-source'
 import { MapPin, Loader2, X, Search, LocateFixed, Users } from 'lucide-react'
 import { resolveZip, searchPlaces } from '../lib/geo'
 import { milesBetween, pointInAnyRadius, resolveInRange } from '../lib/geo-count'
@@ -817,7 +818,7 @@ export default function GeoFilter({
           </p>
 
           {/* Hero count / coverage summary */}
-          {locations.length > 0 && sourceFiltered && <div className="border border-neutral-200 p-3 space-y-1" aria-live="polite"><p className="text-sm font-medium">Source-matched contacts in range</p><p className="text-2xl font-semibold tabular-nums">{summaryLoading ? 'Calculating…' : inRange == null ? 'Unavailable' : inRange.toLocaleString()}</p></div>}
+          {locations.length > 0 && sourceFiltered && <div className="border border-neutral-200 p-3 space-y-1" aria-live="polite"><p className="text-sm font-medium">Source-matched contacts in range</p><p className="text-2xl font-semibold tabular-nums">{sourceRangeLabel(inRange, summaryLoading)}</p></div>}
           {locations.length > 0 && !sourceFiltered && (
             hasPlottable ? (
               <div className="border-3 border-brutal-fg bg-brutal-green text-white px-4 py-3 flex items-center justify-between gap-3">
