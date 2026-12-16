@@ -152,7 +152,12 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
   useEffect(() => {
     const timer = setTimeout(() => { if (workspaceId) loadSubscribers() }, 250)
     document.title = 'Contacts | Veloce'
-    return () => { clearTimeout(timer); loadSeq.current++ }
+    return () => {
+      clearTimeout(timer)
+      // Invalidate all outstanding requests, including those started after this effect.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      loadSeq.current++
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, search, coordinateSource])
 
