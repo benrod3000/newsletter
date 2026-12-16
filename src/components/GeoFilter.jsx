@@ -76,7 +76,7 @@ function AnimatedStat({ value }) {
 export default function GeoFilter({
   onChange, onClear, loading = false, active = false, subscribers = [], total = null,
   clusters = null, inRange = null, summaryLoading = false, onPreview = null,
-  defaultOpen = false, initialLocations = [], emailEligibleInRange = null, coverage = null,
+  defaultOpen = false, initialLocations = [], emailEligibleInRange = null, coverage = null, sourceFiltered = false,
 }) {
   // The Contacts page owns applied radius persistence; the demo has no storage.
   const [open, setOpen] = useState(() => defaultOpen || initialLocations.length > 0)
@@ -813,11 +813,12 @@ export default function GeoFilter({
             />
           </div>
           <p className="text-[10px] text-brutal-muted -mt-2">
-            Tip: click the map to drop a pin, or drag a pin to fine-tune it.
+            Tip: click the map to drop a pin, or drag a pin to fine-tune it. {sourceFiltered && 'Map markers show all workspace locations; counts respect the selected location source.'}
           </p>
 
           {/* Hero count / coverage summary */}
-          {locations.length > 0 && (
+          {locations.length > 0 && sourceFiltered && <div className="border border-neutral-200 p-3 space-y-1" aria-live="polite"><p className="text-sm font-medium">Source-matched contacts in range</p><p className="text-2xl font-semibold tabular-nums">{summaryLoading ? 'Calculating…' : inRange == null ? 'Unavailable' : inRange.toLocaleString()}</p></div>}
+          {locations.length > 0 && !sourceFiltered && (
             hasPlottable ? (
               <div className="border-3 border-brutal-fg bg-brutal-green text-white px-4 py-3 flex items-center justify-between gap-3">
                 <div className="flex items-baseline gap-2 min-w-0">
@@ -856,7 +857,7 @@ export default function GeoFilter({
           {validCoverage && (
             <div className="border border-neutral-200 p-3 space-y-2 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-medium">Location coverage</span>
+                <span className="font-medium">Workspace location coverage</span>
                 <span className="font-semibold tabular-nums">{coverage.located.toLocaleString()} / {coverage.total.toLocaleString()}</span>
               </div>
               {coverage.total > 0 && <progress className="w-full h-2 accent-brutal-green" max={coverage.total} value={coverage.located} aria-label="Contacts with coordinates" />}
