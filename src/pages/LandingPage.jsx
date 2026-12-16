@@ -122,7 +122,7 @@ export default function LandingPage() {
             </Btn>
           </div>
 
-          <p className="text-sm text-neutral-600">Try Audience Lens and Tour Planner in the demo: discover local audiences, compare markets, and review a sample broadcast. No account required.</p>
+          <p className="text-sm text-neutral-600">Explore Audience Lens, Tour Planner and Audience Passport in the interactive demo. Discover local audiences, compare markets, and see the evidence behind each sample contact. No account required.</p>
 
           <p className="text-[10px] text-brutal-muted font-bold uppercase tracking-wider">
             Free to start · Bring your own provider · Provider sending costs apply
