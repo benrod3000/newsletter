@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { notesAPI, getAuthToken } from '../lib/api'
 import { useToast } from './Toast'
+import ContactLocationHistory from './ContactLocationHistory'
 
 export default function SubscriberDetailPanel({ subscriber, onClose, onRemove, onNameSaved }) {
   const toast = useToast()
@@ -213,9 +214,9 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove, o
             {(subscriber.phone || subscriber.phone_number) && <Row label="Phone" value={subscriber.phone || subscriber.phone_number} />}
             {subscriber.sms_consent && <Row label="SMS Consent" value="Yes" />}
             {subscriber.date_of_birth && <Row label="Date of Birth" value={subscriber.date_of_birth} />}
-            {location && <Row label="Location" value={location} />}
+            {location && <Row label="Saved location" value={location} />}
             {subscriber.postal_code && <Row label="ZIP / Postal" value={subscriber.postal_code} />}
-            {(subscriber.latitude && subscriber.longitude) && (
+            {(Number.isFinite(subscriber.latitude) && Number.isFinite(subscriber.longitude) && Math.abs(subscriber.latitude) <= 90 && Math.abs(subscriber.longitude) <= 180) && (
               <div className="flex items-center justify-between py-1.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Map</span>
                 <a
@@ -231,6 +232,8 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove, o
             {subscriber.timezone && <Row label="Timezone" value={subscriber.timezone} />}
             <Row label="Joined" value={subscriber.created_at ? new Date(subscriber.created_at).toLocaleDateString() : 'None'} />
           </Section>
+
+          {workspaceId && <ContactLocationHistory key={JSON.stringify([workspaceId, subscriber.id])} workspaceId={workspaceId} subscriberId={subscriber.id} />}
 
           {/* Subscriber Journey Timeline */}
           <Section title="Journey">
