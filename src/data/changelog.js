@@ -24,6 +24,15 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 16, 2026",
+      items: [
+        {
+          title: "Meet Audience Lens in the interactive demo",
+          body: "Explore a fictional audience with local campaign presets, an interactive radius, location-source filters and a permission-aware audience breakdown. Carry the exact sample selection into a simulated broadcast review without an account or real email sends. The Lens schematic runs locally without a map API.",
+        },
+      ],
+    },
+    {
       date: "December 15, 2026",
       items: [
         {
