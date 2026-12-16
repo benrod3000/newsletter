@@ -77,6 +77,8 @@ export const authAPI = {
 // ── Subscribers ──
 
 export const subscribersAPI = {
+  submissions: (workspaceId: string, id: string, signal?: AbortSignal) =>
+    api.get(`/api/clients/${workspaceId}/subscribers/${id}/submissions`, { signal }),
   list: (workspaceId: string, params?: Record<string, unknown>) =>
     api.get<ApiResponse<{ subscribers: Subscriber[]; total: number }>>(`/api/clients/${workspaceId}/subscribers`, { params }),
   create: (workspaceId: string, data: Record<string, unknown>) =>
