@@ -12,6 +12,27 @@ function renderDemo() {
 }
 
 describe('interactive sample workspace', () => {
+  it('opens a missing-location cohort contact in the passport without inventing evidence', () => {
+    renderDemo()
+    fireEvent.click(screen.getByRole('button', { name: 'Audience Health', exact: true }))
+    expect(screen.getByText('80%')).toBeInTheDocument()
+    expect(screen.getByText('90%')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /No usable coordinates/ }))
+    expect(screen.getByText('20 matching contacts')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /contact181@example.com/ }))
+    expect(screen.getByRole('heading', { name: 'contact181@example.com' })).toBeInTheDocument()
+    expect(screen.getByText('Not eligible')).toBeInTheDocument()
+    expect(screen.getByText('Not established')).toBeInTheDocument()
+    expect(screen.getAllByText('Not recorded')).toHaveLength(2)
+  })
+  it('links a directory record to its matching passport', () => {
+    renderDemo()
+    fireEvent.click(screen.getByRole('button', { name: 'Audience', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'contact2@example.com', exact: true }))
+    expect(screen.getByRole('heading', { name: 'contact2@example.com' })).toBeInTheDocument()
+    expect(screen.getByText(/sample contact opted out/)).toBeInTheDocument()
+    expect(screen.getByText('IP-derived estimate')).toBeInTheDocument()
+  })
   it('carries the deduplicated tour audience into broadcast review', () => {
     renderDemo()
     fireEvent.click(screen.getByRole('button', { name: 'Tour Planner' }))
