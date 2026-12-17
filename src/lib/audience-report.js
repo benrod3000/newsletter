@@ -1,4 +1,5 @@
 import { coverageMetric, observedRate } from './analytics-metrics'
+import { sources, validCaptureReport } from './capture-report'
 
 const count = n => Number.isSafeInteger(n) && n >= 0 ? n.toLocaleString('en-US') : 'Not measured'
 const percent = n => Number.isFinite(n) && n >= 0 ? n.toFixed(1)+'%' : 'Not measured'
@@ -27,6 +28,10 @@ export function buildAudienceReport(overview, days, title='Audience report') {
       metric('Recorded open rate',percent(observedRate(overview.avg_open_rate,overview.email_messages_sent)),'Based on recorded email activity.'),
       metric('Recorded click rate',percent(observedRate(overview.avg_click_rate,overview.email_messages_sent)),'Based on recorded email activity.'),
     ],
+    extraSections:[{heading:'Capture activity',metrics:[
+      metric('Recorded form submissions',count(overview.lead_magnet?.submissions),'Stored submission activity, not unique people or attributed acquisitions.'),
+      metric('Recorded capture clicks',count(overview.lead_magnet?.clicks),'Recorded clicks, not verified human intent.'),
+    ]}],
     notes:[
       'Current audience coverage is a snapshot, not a historical count for the selected window.',
       'Coordinate coverage counts stored pairs; it does not establish valid coordinates, accuracy or a verified address.',
@@ -34,6 +39,57 @@ export function buildAudienceReport(overview, days, title='Audience report') {
       'Recorded engagement can be affected by automated opens, scanners and tracking restrictions.',
       'This aggregate report contains no individual contact identifiers or raw IP data. It does not attribute new acquisitions to forms or forecast attendance or sales.',
     ]
+  }
+}
+
+const metric=(label,value,detail)=>({label,value:count(value),detail})
+const safeTitle=(title,fallback)=>typeof title==='string'?title.trim().slice(0,100)||fallback:fallback
+
+export function buildCapturePrintReport(r,id,days,title) {
+  if(!validCaptureReport(r,id,days)) throw new Error('Invalid capture evidence')
+  return {
+    title:safeTitle(title,'Capture intelligence report'),
+    period:r.period.start+' to '+r.period.end+' (UTC)',
+    snapshotAt:r.period.end,
+    sections:[
+      {heading:'Recorded submissions',metrics:[
+        metric('Stored submission rows',r.submission_rows,'Repeated submissions count separately.'),
+        metric('Unlinked submission rows',r.unlinked_submission_rows,'No current linked contact.'),
+        metric('Valid submission coordinate pairs',r.submission_coordinate_pairs,'Numeric pairs, not verified addresses.'),
+      ]},
+      {heading:'Current linked contacts',metrics:[
+        metric('Distinct linked contacts',r.distinct_linked_contacts,'Current contacts linked to stored submissions.'),
+        metric('Currently email eligible',r.current_email_eligible,'Current canonical eligibility, not guaranteed delivery.'),
+        metric('Current contacts with valid coordinates',r.current_contacts_with_coordinates,'Current numeric pairs, not verified addresses.'),
+      ]},
+      {heading:'Recorded submission location sources',metrics:sources.map(([key,label])=>metric(label,r.location_sources[key],'Recorded source label.'))},
+    ],
+    notes:['Contacts may predate these submissions or appear in other forms. These are not attributed acquisitions, confirmations or unique visitors.','IP-derived locations can be coarse or inaccurate. Device coordinates are not verified addresses.','Current permissions and coordinates may change.','No individual identifiers, coordinates or raw IP data are included.'],
+  }
+}
+
+export function buildMarketPrintReport(result,locations,measuredAt) {
+  if(!result || !Array.isArray(locations) || !Array.isArray(result.areas) || locations.length<1 || locations.length>5 || result.areas.length!==locations.length || !Number.isFinite(Date.parse(measuredAt))) throw new Error('Invalid market evidence')
+  const sourceLabels={all:'All recorded sources',ip:'IP-derived',ip_estimate:'IP-derived',browser:'Device-reported',browser_reported:'Device-reported',unknown:'Unknown historical source',missing:'Missing coordinates'}
+  const source=sourceLabels[result.coordinate_source]|| (result.coordinate_source===''?'All recorded sources':'Selected source filter')
+  return {
+    title:'Geographic audience report',
+    period:'Current applied market comparison · '+source,
+    snapshotAt:measuredAt,
+    sections:[
+      {heading:'Combined audience (deduplicated)',metrics:[
+        metric('Unique matched contacts',result.unique_matched,'Contacts within one or more selected areas.'),
+        metric('Unique email-eligible contacts',result.unique_email_eligible,'Current eligibility, not guaranteed delivery.'),
+        metric('Eligible contacts near multiple areas',result.overlapping_email_eligible,'Overlap across selected markets.'),
+        metric('Repeated eligible matches removed',result.repeated_email_matches,'Repeated matches excluded from combined count.'),
+      ]},
+      {heading:'Selected markets',metrics:locations.map((loc,i)=>metric(
+        ([loc.city,loc.state].filter(Boolean).join(', ')||'Area '+(i+1)).slice(0,120)+' · '+loc.radius+' mi',
+        result.areas[i].email_eligible,
+        count(result.areas[i].matched)+' matched contacts; displayed value is email eligible.'
+      ))},
+    ],
+    notes:['Only the applied areas and location source are represented. Individual market counts can overlap.','Saved coordinates may be approximate and do not establish home addresses.','These are not forecasts of sales, attendance or delivery. Current permission can change.','No individual contact identifiers, raw IP addresses or precise coordinates are included.'],
   }
 }
 
@@ -62,10 +118,11 @@ export function renderPrintReport(doc, report, printAction) {
   `)
   doc.head.replaceChildren(meta,style)
   const main=node('main'),header=node('header')
-  header.append(node('p','VELOCE / AUDIENCE INTELLIGENCE','brand'),node('h1',report.title),node('p','Activity window: '+report.period,'meta'),node('p','Audience snapshot reported at: '+report.snapshotAt,'meta'))
+  header.append(node('p','VELOCE / AUDIENCE INTELLIGENCE','brand'),node('h1',report.title),node('p','Reporting scope: '+report.period,'meta'),node('p','Audience snapshot reported at: '+report.snapshotAt,'meta'))
   main.append(header)
   const actions=node('div',undefined,'actions'),button=node('button','Print / Save as PDF');button.type='button';button.addEventListener('click',printAction);actions.append(button);main.append(actions)
-  for(const [heading,metrics] of [['Current audience',report.audience],['Recorded campaign activity',report.activity]]){
+  const sections=report.sections??[{heading:'Current audience',metrics:report.audience},{heading:'Recorded campaign activity',metrics:report.activity},...(report.extraSections??[])]
+  for(const {heading,metrics} of sections){
     const section=node('section');section.append(node('h2',heading))
     for(const m of metrics){const row=node('div',undefined,'metric');row.append(node('span',m.label),node('strong',m.value),node('p',m.detail,'detail'));section.append(row)}
     main.append(section)
