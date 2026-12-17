@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="index,follow">
+<title>Private Audience Discovery | Veloce</title>
+<meta name="description" content="Analyze audience CSV data in your browser. No account, upload or external enrichment.">
+<link rel="stylesheet" href="/audience-discovery.css">
+<script type="module" src="/audience-discovery.js"></script>
+</head>
+<body>
+<header class="nav"><a class="brand" href="/">VELOCE<span></span></a><nav><a href="/demo">Explore demo</a><a href="/privacy">Privacy</a></nav></header>
+<main id="main-content">
+<section class="intro"><p class="eyebrow">PRIVATE AUDIENCE DISCOVERY</p><h1>What do you know about your audience?</h1><p class="lead">Discover gaps, duplicates and geographic coverage in your own CSV before creating an account.</p><p class="notice">Your file is read locally in this page. No CSV upload, external enrichment, analytics or session replay is included here. The site host still receives normal page and asset requests. Close this page or clear the analysis to discard its in-memory results.</p></section>
+<section class="panel" aria-labelledby="choose-title"><h2 id="choose-title">1. Choose a CSV</h2><p>UTF-8, comma-separated, up to 5 MB or 50,000 data rows. Header row required. Use a file you are authorized to analyze.</p><label for="csv-file" class="file-label">Choose a contact CSV</label><input id="csv-file" type="file" accept=".csv,text/csv,text/plain"><div class="actions"><button id="sample" type="button">Try a fictional sample</button><button id="clear" type="button">Clear analysis</button></div><p id="status" role="status" aria-live="polite"></p><p id="error" role="alert" hidden></p></section>
+<section class="panel" id="mapping" hidden aria-labelledby="map-title"><h2 id="map-title">2. Match columns</h2><p>Only an email column is required. Optional fields are analyzed as supplied, not verified. Ambiguous header matches are left unselected.</p><div id="fields" class="fields"></div><button id="analyze" class="primary" type="button">Analyze locally</button></section>
+<section id="results" hidden aria-labelledby="results-title"><div class="heading"><p class="eyebrow">YOUR AUDIENCE REPORT</p><h2 id="results-title">Evidence, not assumptions.</h2><p id="summary"></p></div><div id="metrics" class="metrics"></div><section class="panel"><h3>Subscription status labels</h3><p>Labels in the file are not verified marketing consent. Conflicting duplicates are classified separately, never promoted to eligible.</p><div id="statuses"></div></section><section class="panel"><h3>Geographic concentration</h3><p>Counts use supplied city, region and country labels, not geocoded locations. Only groups of at least three distinct email-shaped addresses are shown. No addresses or exact coordinates are displayed.</p><div id="markets"></div></section><section class="panel"><h3>Next steps</h3><ul id="steps"></ul><div class="actions"><button id="download" type="button" class="primary">Download aggregate report</button><button id="clear-results" type="button">Clear analysis</button></div><p class="small">The report excludes email addresses, coordinates, filenames and locality values. Review your source file and permission evidence before sending.</p></section></section>
+<section class="panel"><h2>Explore what Veloce can do</h2><p>Try geographic campaign planning with fictional data or create your own workspace when you are ready. Your analysis is not transferred to either page.</p><div class="actions"><a class="button primary" href="/demo">Explore the demo</a><a class="button" href="/signup">Create free account</a></div></section>
+</main>
+<footer>Veloce · Own your audience. <a href="/privacy">Privacy policy</a></footer>
+</body></html>
