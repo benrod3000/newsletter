@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Printable capture and geographic audience evidence",
+          body: "Save a form-level capture intelligence report or a deduplicated comparison of applied geographic markets as a browser PDF. Analytics reports now include recorded capture activity. Aggregate evidence only, with source and measurement caveats; no contact identifiers or external report services.",
+        },
+        {
           title: "Printable audience reports",
           body: "Prepare a Veloce-branded aggregate report from the selected Analytics window, with current audience coverage, recorded campaign activity and clear measurement caveats. Opens a separate printable document with no external resources or contact identifiers. Save as PDF using your browser; no server-side PDF service.",
         },
