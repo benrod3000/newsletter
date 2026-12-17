@@ -10,6 +10,7 @@ import SubscriberDetailPanel from '../../components/SubscriberDetailPanel'
 import { useCommandAction } from '../../components/useCommandAction'
 import { relativeTime } from '../../lib/time'
 import GeoFilter from '../../components/GeoFilter'
+import AudienceCompare from '../../components/AudienceCompare'
 import { formatDistance } from '../../lib/geo'
 import { normalizeRadiusFilter, radiusStorageKey, readRadiusFilter, writeRadiusFilter } from '../../lib/radius-storage'
 import Btn from '../../components/ui/Button'
@@ -1045,6 +1046,8 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
         sourceFiltered={coordinateSource !== 'all'}
         onPreview={setGeoPreview}
       />
+
+      {geoFilter?.locations?.length > 1 && <AudienceCompare key={JSON.stringify([workspaceId, geoFilter.locations, coordinateSource, statusFilter, dateFrom, dateTo, search.trim()])} workspaceId={workspaceId} locations={geoFilter.locations} source={coordinateSource} otherFilters={Boolean(statusFilter || dateFrom || dateTo || search.trim())} />}
 
       {/*
         What to do with the contacts a filter just found.

@@ -20,7 +20,7 @@ export default function AudienceCommandCenter({stats, provider, role}: {stats:St
   const providerBlocked = provider?.configured === false || provider?.key_valid === false
   const providerKnown = provider?.configured === true && provider?.key_valid === true
   const actions = [
-    { icon: Target, title: 'Plan a local audience', detail: 'Choose a radius, review location evidence and create a list from matching contacts.', to:'/dashboard/subscribers?view=geography', label:'Open geographic targeting' },
+    { icon: Target, title: 'Plan a local audience', detail: 'Choose one or more radii, compare markets and create a list from matching contacts.', to:'/dashboard/subscribers?view=geography', label:'Open geographic targeting' },
     { icon: Database, title: 'Review location evidence', detail: 'Inspect records with missing or invalid coordinates, without assuming where anyone lives.', to:'/dashboard/subscribers?coordinate_source=missing', label:'Review location gaps' },
     { icon: Compass, title: 'Review historical provenance', detail: 'Find mapped records whose original coordinate source is unknown.', to:'/dashboard/subscribers?coordinate_source=unknown', label:'Review unknown sources' },
   ]

@@ -77,6 +77,8 @@ export const authAPI = {
 // ── Subscribers ──
 
 export const subscribersAPI = {
+  geoCompare: (workspaceId: string, params: Record<string, unknown>, signal?: AbortSignal) =>
+    api.get(`/api/clients/${workspaceId}/subscribers/geo-compare`, { params, signal }),
   submissions: (workspaceId: string, id: string, signal?: AbortSignal) =>
     api.get(`/api/clients/${workspaceId}/subscribers/${id}/submissions`, { signal }),
   list: (workspaceId: string, params?: Record<string, unknown>) =>
