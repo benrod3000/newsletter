@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "A clearer broadcast publishing workflow",
+          body: "Broadcasts open in a compact card view. Sent broadcasts are read-only; scheduled broadcasts can be explicitly returned to draft for a fresh review. Improved editor spacing, narrow preview and mobile review steps keep the existing verified test, recipient recount and final acknowledgment safeguards.",
+        },
+        {
           title: "A more cohesive workspace navigation",
           body: "Navigation now follows Audience, Acquisition, Messaging, Reporting and Workspace workflows. Mobile search and help are available from the header, current section is visible, and shared workspace buttons use consistent restrained borders, typography and touch sizing. The public site and embedded form styling remain unchanged.",
         },
