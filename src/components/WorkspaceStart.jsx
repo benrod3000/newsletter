@@ -1,27 +1,6 @@
 import {Link} from 'react-router-dom'
 import {ArrowRight,CheckCircle, Circle, HelpCircle} from 'lucide-react'
-import {coverageMetric} from '../lib/analytics-metrics'
-
-const validCount=n=>Number.isSafeInteger(n)&&n>=0
-
-export function startEvidence(stats,provider,role){
-  if(role!=='owner'&&role!=='editor')return null
-  const total=validCount(stats?.total_subscribers)?stats.total_subscribers:null
-  const eligible=coverageMetric(stats?.reachable_email_subscribers,total)?.part??null
-  const ready=provider?.configured===false||provider?.key_valid===false?'needs attention':
-    provider?.configured===true&&provider?.key_valid===true?'recorded':'unknown'
-  const noActivity=stats?.campaigns_sent===0&&stats?.period?.truncated===false
-  if(total===null||!(total===0||eligible===0||ready==='needs attention'||(eligible>0&&noActivity)))return null
-  return {
-    total,eligible,ready,
-    steps:[
-      {title:'Build your contact base',status:total>0?'recorded':'needs attention',detail:total>0?'Contact records exist. Review their permission before sending.':'Create an opt-in form or import a permission-based list.',to:total>0?'/dashboard/subscribers':'/dashboard/widgets',label:total>0?'Review contacts':'Create capture form'},
-      {title:'Check email eligibility',status:eligible===null?'unknown':eligible>0?'recorded':'needs attention',detail:eligible===null?'Eligibility could not be measured.':eligible>0?'Eligible contacts are recorded; review your selected audience.':'Review confirmation, consent and suppression before sending.',to:'/dashboard/subscribers',label:'Review eligibility'},
-      {title:'Prepare your sending account',status:ready,detail:ready==='recorded'?'Provider configuration and key check are recorded; delivery is not guaranteed.':role==='owner'?'Configure your provider and verify sender details.':'Ask your workspace owner to configure and verify sending.',to:role==='owner'?'/dashboard/settings':'/docs/setup',label:role==='owner'?'Review sending setup':'Read provider guide'},
-      {title:'Compose and test a broadcast',status:'next',detail:'Draft a message, test with an address you control and review current eligibility before sending.',to:'/dashboard/campaigns',label:'Open broadcasts'}
-    ]
-  }
-}
+import {startEvidence} from '../lib/workspace-start'
 
 const states={
   recorded:{label:'Evidence recorded',Icon:CheckCircle},

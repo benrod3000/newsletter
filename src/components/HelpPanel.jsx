@@ -5,7 +5,7 @@ import { HelpCircle, ArrowRight } from 'lucide-react'
 const PAGE_HELP = {
   '/dashboard': {
     title: 'Audience Command Center',
-    what: 'Your home base. See contact counts, recent broadcasts, and live activity at a glance.',
+    what: 'Review audience coverage, email eligibility and workspace activity. Collect, explore and present your audience evidence.',
     actions: [
       { label: 'View your contacts', path: '/dashboard/subscribers' },
       { label: 'Create a broadcast', path: '/dashboard/campaigns' },
@@ -21,7 +21,7 @@ const PAGE_HELP = {
       { label: 'Find people near a location', tip: 'Open geographic targeting, choose areas, then apply the filter.' },
       { label: 'Search by email or name', tip: 'Type in the search box above the table' },
     ],
-    next: 'After you have contacts, create your first broadcast.',
+    next: 'Review consent and location evidence, compare applied geographic areas, or prepare a broadcast when ready.',
     nextPath: '/dashboard/campaigns',
   },
   '/dashboard/campaigns': {
@@ -47,13 +47,13 @@ const PAGE_HELP = {
   },
   '/dashboard/analytics': {
     title: 'Analytics',
-    what: 'Track broadcast performance. See open rates, click rates, and contact growth. Live Pulse shows real-time activity.',
+    what: 'Review recorded broadcast activity, contact growth and coverage. Prepare printable audience reports and, with editing permission, media kits.',
     actions: [
       { label: 'Change date range', tip: 'Use the 7d / 14d / 30d / 90d buttons in the header' },
-      { label: 'See live activity', tip: 'The Live Pulse section at the top shows opens and clicks as they happen' },
+      { label: 'Prepare a report', tip: 'Use Audience Report or Audience Media Kit when a complete reporting window is available' },
       { label: 'Recorded open times', tip: 'The heatmap shows when recorded opens cluster; it does not establish the best send time.' },
     ],
-    next: 'Analytics auto-refreshes every minute. Send more broadcasts to build up your history.',
+    next: 'Use the selected reporting window. Recorded engagement may include automated activity, and current audience counts are not historical measurements.',
   },
   '/dashboard/deliverability': {
     title: 'Deliverability',
@@ -74,7 +74,7 @@ const PAGE_HELP = {
       { label: 'Create a form', tip: 'Click + to start. Choose a type: lead magnet, newsletter, event RSVP, coupon, or feedback' },
       { label: 'Pick fields to collect', tip: 'Toggle First Name, Last Name, Phone, ZIP, or browser location' },
       { label: 'Get embed code', tip: 'After creating, click the embed button to copy the HTML snippet' },
-      { label: 'Paste on your site', tip: 'Works on WordPress, Squarespace, Webflow, or custom HTML' },
+      { label: 'Review Capture Intelligence', tip: 'Owners and editors can explore linked contacts and recorded location sources for a form' },
     ],
     next: 'Capture forms are the fastest way to grow your audience. Put one on your homepage.',
   },
@@ -169,7 +169,7 @@ export default function HelpPanel() {
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh]" onClick={() => setOpen(false)}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[5vh] sm:pt-[10vh]" onClick={() => setOpen(false)}>
       <div className="absolute inset-0 bg-brutal-fg/20" />
       <div
         ref={panelRef}
@@ -177,10 +177,10 @@ export default function HelpPanel() {
         aria-modal="true"
         aria-labelledby="help-panel-title"
         tabIndex={-1}
-        className="relative w-full max-w-md border-3 border-brutal-fg bg-white shadow-brutal animate-bounce-in focus:outline-none"
+        className="relative w-full max-w-md max-h-[85vh] overflow-y-auto border border-neutral-200 bg-white shadow-lg focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="border-b-3 border-brutal-fg bg-brutal-yellow px-5 py-3 flex items-center justify-between">
+        <div className="border-b border-neutral-200 bg-white px-5 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <HelpCircle size={16} />
             <h2 id="help-panel-title" className="font-heading text-xl uppercase tracking-wide">Help</h2>

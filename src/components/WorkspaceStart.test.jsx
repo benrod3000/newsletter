@@ -1,7 +1,8 @@
 import {describe,it,expect} from 'vitest'
 import {render,screen} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
-import WorkspaceStart,{startEvidence} from './WorkspaceStart'
+import WorkspaceStart from './WorkspaceStart'
+import {startEvidence} from '../lib/workspace-start'
 
 describe('workspace start guide',()=>{
   it('prioritizes collection for an empty workspace and keeps unknown provider status distinct',()=>{

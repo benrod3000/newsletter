@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Find audience tools faster",
+          body: "Workspace search now recognizes media kits, capture intelligence, market comparisons and the sample workspace. Search has a close button, keyboard focus containment and corrected contact navigation. Help and keyboard shortcut wording follow current workspace names, with compact mobile-friendly panels.",
+        },
+        {
           title: "A more focused workspace start",
           body: "New or not-yet-send-ready workspaces now have one audience-first guide instead of repeated setup cards. Explore fictional demo data, collect permission-based contacts, check email eligibility and configure sending when ready. Setup states distinguish recorded evidence from unknown information; no extra requests or automatic sends.",
         },
