@@ -1,8 +1,8 @@
 # Veloce / Design principles
 
-**Wow, but don't overcomplicate.**
+**Independent by design. Useful by default.**
 
-Independent by design. The attitude of an independent record label, the precision of an audience intelligence tool, the clarity of a consumer product.
+The attitude of an independent record label, the precision of an audience intelligence tool, the clarity of a consumer product.
 
 ## Identity
 
@@ -11,6 +11,7 @@ Independent by design. The attitude of an independent record label, the precisio
 - Let headlines and editorial composition carry the personality. Use normal sentence case for labels, explanations and errors. No unnecessary icons, decoration, gradients or animation.
 - Reserve strong contrast and heavy borders for moments that deserve emphasis. Everyday work should be calm and readable.
 - Keep "STOP RENTING YOUR AUDIENCE." as the core brand statement. Do not repeat slogans on every screen.
+- Public copy is confident, understated and specific. Never use “wow” in customer-facing language or tell customers how impressed they should be. Demonstrate the value with useful actions and measured evidence. Avoid hype, unnecessary emojis and em dashes.
 
 ## Product rules
 
@@ -39,7 +40,7 @@ Only develop one signature prototype at a time. Prove the simplest useful versio
 - Does it look and sound like Veloce, rather than a generic dashboard?
 - Can someone understand it in five seconds and act without instruction?
 - Does it answer a real question or reduce work?
-- Is the impressive moment supported by real evidence?
+- Is every product claim supported by real evidence?
 - Can a control, step or explanation be removed without compromising safety?
 - Does it preserve mobile usability and existing behavior?
 
