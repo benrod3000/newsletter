@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Compare geographic audiences in your workspace",
+          body: "Apply multiple radius areas in Contacts to compare market counts, unique email-eligible contacts and overlap. Comparison honors the selected location source and never sums duplicate recipients. Clear unrelated filters before comparing. Preview results are aggregate only and are not authorization to send.",
+        },
+        {
           title: "Your audience command center",
           body: "The workspace home now brings actual contact totals, email eligibility and recorded coordinate coverage together, with direct links to geographic targeting and missing or unknown location evidence. Explicit links start a fresh filter rather than inheriting a saved radius. Provider readiness and recorded email engagement remain separate from audience eligibility.",
         },
