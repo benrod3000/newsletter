@@ -480,7 +480,7 @@ function WorkspaceWidgets({ workspaceId }) {
   if (loading) return <LoadingState />
 
   return (
-    <div className="space-y-8">
+    <div className="dashboard-stack">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-5">
         <div>

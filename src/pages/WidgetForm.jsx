@@ -28,7 +28,9 @@ function PublicCaptureForm({ id }) {
   const [message, setMessage] = useState('')
   const [geoCoords, setGeoCoords] = useState(null)
   const [geoLoading, setGeoLoading] = useState(false)
-  // Ask at most once per visit, whether or not the answer was yes.
+  // Invalidate pending callbacks when a visitor cancels or leaves.
+  const geoRequest = useRef(0)
+  useEffect(() => () => { geoRequest.current++ }, [])
   const [geoRequested, setGeoRequested] = useState(false)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -73,19 +75,29 @@ function PublicCaptureForm({ id }) {
 
   // Request precise coordinates only when the visitor chooses to share them.
   const requestGeolocation = useCallback(() => {
-    if (!collectLocation || geoCoords || geoLoading) return
+    if (!collectLocation || geoCoords || geoLoading || submitLock.current) return
+    const request = ++geoRequest.current
     if (!navigator.geolocation) { setGeoRequested(true); return }
     setGeoRequested(true)
     setGeoLoading(true)
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (request !== geoRequest.current) return
         setGeoCoords({ latitude: pos.coords.latitude, longitude: pos.coords.longitude })
         setGeoLoading(false)
       },
-      () => setGeoLoading(false),
+      () => { if (request === geoRequest.current) setGeoLoading(false) },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 300000 }
     )
   }, [collectLocation, geoCoords, geoLoading])
+
+  function clearGeolocation() {
+    if (submitLock.current) return
+    geoRequest.current++
+    setGeoCoords(null)
+    setGeoLoading(false)
+    setGeoRequested(false)
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -96,6 +108,9 @@ function PublicCaptureForm({ id }) {
       return
     }
     submitLock.current = true
+    // Submitting without a completed device fix must not silently attach one later.
+    geoRequest.current++
+    setGeoLoading(false)
     setSubmitting(true)
     try {
       const payload = { email: email.trim() };
@@ -172,7 +187,7 @@ function PublicCaptureForm({ id }) {
       {...{ email, firstName, lastName, phone, smsConsent, postal, message,
         geoCoords, geoLoading, geoRequested, submitting, submitted, downloadUrl, emailSent, error,
         setEmail, setFirstName, setLastName, setPhone, setSmsConsent, setPostal,
-        setMessage, setError, requestGeolocation, handleSubmit }}
+        setMessage, setError, requestGeolocation, clearGeolocation, handleSubmit }}
     />
   )
 }

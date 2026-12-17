@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { MapPin, Check, X } from 'lucide-react'
 
 const noop = () => {}
 
@@ -12,7 +13,7 @@ export default function CaptureFormView({
   downloadUrl = null, emailSent = false, error = '',
   setEmail = noop, setFirstName = noop, setLastName = noop, setPhone = noop,
   setSmsConsent = noop, setPostal = noop, setMessage = noop, setError = noop,
-  requestGeolocation = noop, handleSubmit = (event) => event.preventDefault(),
+  requestGeolocation = noop, clearGeolocation = noop, handleSubmit = (event) => event.preventDefault(),
 }) {
   const prefix = useId()
   const fields = widget.fields || { email: { required: true } }
@@ -282,12 +283,17 @@ export default function CaptureFormView({
                   </button>
                 </form>
                 {locationNotice && (
-                  <div className="mt-3 space-y-1 text-xs text-neutral-600">
-                    <p>When you submit, we collect your IP address and available approximate location from it. Sharing precise device location is optional. <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Privacy notice</a></p>
-                    <button type="button" onClick={requestGeolocation} disabled={geoLoading || !!geoCoords || preview} className="font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60">
-                      {geoLoading ? 'Finding location…' : geoCoords ? 'Location shared' : 'Use my precise location'}
-                    </button>
-                    {geoRequested && !geoLoading && !geoCoords && <p role="status">Location was not shared. You can still submit this form.</p>}
+                  <div className="mt-2 space-y-1 text-xs leading-relaxed text-neutral-700">
+                    <p>On submission, we collect your IP address and available approximate location. Precise device location is optional. <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 font-medium">Privacy notice</a></p>
+                    {geoCoords || geoLoading ? (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span role="status" className="inline-flex items-center gap-1.5 font-medium text-brutal-green">{geoCoords ? <Check size={14} aria-hidden="true"/> : <MapPin size={14} aria-hidden="true"/>}{geoCoords ? 'Device location ready to share' : 'Finding device location…'}</span>
+                        <button type="button" onClick={clearGeolocation} disabled={preview || submitting} className="inline-flex items-center gap-1 min-h-9 font-medium underline underline-offset-2 disabled:opacity-60"><X size={13} aria-hidden="true"/>{geoCoords ? 'Remove device location' : 'Cancel location request'}</button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={requestGeolocation} disabled={preview || submitting} className="inline-flex items-center gap-1.5 min-h-9 font-medium text-brutal-green underline underline-offset-2 disabled:opacity-60"><MapPin size={14} aria-hidden="true"/>Use my precise location</button>
+                    )}
+                    {geoRequested && !geoLoading && !geoCoords && <p role="status">Device location unavailable. You can still submit this form.</p>}
                   </div>
                 )}
                 {/* Slim has no room inline, so errors sit under the strip. */}
