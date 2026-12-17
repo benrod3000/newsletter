@@ -1126,7 +1126,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
 
                   <FormPerformance row={currentReport?.rows.find(row => row.id === w.id)} />
                   {(role === "owner" || role === "editor") && <div className="border-t border-neutral-200 px-4 py-2"><button type="button" aria-expanded={intelligenceId === w.id} onClick={()=>setIntelligenceId(prev=>prev===w.id?null:w.id)} className="min-h-10 text-sm font-semibold text-brutal-green underline underline-offset-2">{intelligenceId===w.id?"Hide capture intelligence":"Explore capture intelligence"}</button></div>}
-                  {(role === "owner" || role === "editor") && intelligenceId===w.id && <CaptureIntelligence key={JSON.stringify([workspaceId,w.id,reportDays,reportVersion])} workspaceId={workspaceId} widgetId={w.id} days={reportDays}/>}
+                  {(role === "owner" || role === "editor") && intelligenceId===w.id && <CaptureIntelligence key={JSON.stringify([workspaceId,w.id,reportDays,reportVersion])} workspaceId={workspaceId} widgetId={w.id} days={reportDays} widgetName={w.name}/>}
 
                   {/* Embed code panel (inline expand) */}
                   {showEmbed === w.id && (

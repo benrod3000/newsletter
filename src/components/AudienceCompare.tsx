@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { GitCompare, RefreshCw } from 'lucide-react'
 import { subscribersAPI } from '../lib/api'
 import WorkspaceTourPlanner from './WorkspaceTourPlanner'
+import { PrintEvidenceButton } from './AudienceReport'
+import { buildMarketPrintReport } from '../lib/audience-report'
 
 type Location = {lat:number;lng:number;radius:number;city?:string;state?:string}
 type Result = {areas:{matched:number;email_eligible:number}[];unique_matched:number;unique_email_eligible:number;overlapping_email_eligible:number;repeated_email_matches:number;coordinate_source:string}
@@ -59,6 +61,7 @@ export default function AudienceCompare({workspaceId,locations,source,otherFilte
       <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr className="border-b border-neutral-200"><th scope="col" className="p-2">Applied area</th><th scope="col" className="p-2 text-right">Matched</th><th scope="col" className="p-2 text-right">Email eligible</th></tr></thead><tbody>{locations.map((loc,i)=><tr key={i} className="border-b border-neutral-200"><th scope="row" className="p-2 font-medium">{[loc.city,loc.state].filter(Boolean).join(', ')||'Area '+(i+1)} <span className="text-xs text-neutral-600">· {loc.radius} mi</span></th><td className="p-2 text-right tabular-nums">{result.areas[i].matched.toLocaleString()}</td><td className="p-2 text-right tabular-nums">{result.areas[i].email_eligible.toLocaleString()}</td></tr>)}</tbody></table></div>
       <p className="text-sm text-neutral-600">{result.repeated_email_matches.toLocaleString()} repeated eligible matches removed from the combined count. Create a list from the applied filter below to work with the matching contacts; broadcast review rechecks eligibility.</p>
       <p className="text-xs text-neutral-600">Saved coordinates may be approximate. These counts are not predicted sales, attendance or delivery.</p>
+      <PrintEvidenceButton label="Print market report / save PDF" buildReport={()=>{if(!validComparison(result,locations.length,source))throw new Error('Invalid market evidence');return buildMarketPrintReport(result,locations,measuredAt)}}/>
       <WorkspaceTourPlanner locations={locations} result={result} measuredAt={measuredAt}/>
     </div>}
   </section>

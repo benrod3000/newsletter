@@ -3,8 +3,10 @@ import { BarChart3, MapPin, ShieldCheck, RefreshCw } from 'lucide-react'
 import { widgetsAPI } from '../lib/api'
 
 import {sources,validCaptureReport} from '../lib/capture-report'
+import { buildCapturePrintReport } from '../lib/audience-report'
+import { PrintEvidenceButton } from './AudienceReport'
 
-export default function CaptureIntelligence({workspaceId,widgetId,days}) {
+export default function CaptureIntelligence({workspaceId,widgetId,days,widgetName}) {
   const [version,setVersion]=useState(0)
   const [state,setState]=useState(null)
   const key=JSON.stringify([workspaceId,widgetId,days,version])
@@ -43,6 +45,7 @@ export default function CaptureIntelligence({workspaceId,widgetId,days}) {
         <p className="text-xs text-neutral-600">{r.submission_coordinate_pairs.toLocaleString()} stored submissions have valid coordinate pairs. {r.unlinked_submission_rows.toLocaleString()} submission rows have no current linked contact.</p>
       </div>
       <p className="text-xs text-neutral-600">Linked contacts may have existed before the form submission or be linked to other forms. These counts do not measure new acquisitions, attributed confirmations, unique visitors or delivery. Current contact permissions and coordinates may change.</p>
+      <PrintEvidenceButton label="Print capture report / save PDF" buildReport={()=>buildCapturePrintReport(r,widgetId,days,widgetName ? 'Capture report: '+widgetName : undefined)}/>
       <p className="text-xs text-neutral-600">Aggregate report only. No email addresses, contact identifiers or raw IP addresses are returned. Window: {new Date(r.period.start).toLocaleDateString()} to {new Date(r.period.end).toLocaleDateString()}.</p>
     </>}
   </section>
