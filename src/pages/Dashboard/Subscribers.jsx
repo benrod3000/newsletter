@@ -12,6 +12,7 @@ import { relativeTime } from '../../lib/time'
 import GeoFilter from '../../components/GeoFilter'
 import AudienceCompare from '../../components/AudienceCompare'
 import AudienceReceipt from '../../components/AudienceReceipt'
+import { validateContactPage, collectMatchingContactIds } from '../../lib/filtered-contact-ids'
 import ContactPagination from '../../components/ContactPagination'
 import { MapPin } from 'lucide-react'
 import { formatDistance } from '../../lib/geo'
@@ -59,7 +60,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
     // Through the same confirmation as the button. Triggering a full export of
     // personal data from a keyboard palette, with no count and no pause, is the
     // version of this that most deserves one.
-    else if (id === 'export-csv') setConfirmExport(true)
+    else if (id === 'export-csv' && canEdit) setConfirmExport(true)
     else if (id === 'import-csv') setShowImport(true)
   }, [action?.timestamp])
 
@@ -284,8 +285,9 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       const { data } = await subscribersAPI.list(workspaceId, params)
       if (seq !== loadSeq.current) return // A newer request has already answered.
       if (!sourceResponseMatches(coordinateSource, data)) throw new Error('Location source filter unavailable')
-      setSubscribers(data.subscribers || [])
-      setTotal(data.total ?? data.subscribers?.length ?? 0)
+      validateContactPage(data, params.offset, params.limit)
+      setSubscribers(data.subscribers)
+      setTotal(data.total)
     } catch (err) {
       if (seq !== loadSeq.current) return
       console.error('Failed to load subscribers:', err)
@@ -367,26 +369,17 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
    * was on screen. 1000 is the server's per-request ceiling.
    */
   async function fetchAllMatchingIds() {
-    const PAGE = 1000
-    const out = []
-    for (let offset = 0; ; offset += PAGE) {
-      const { data } = await subscribersAPI.list(workspaceId, {
-        ...activeFilterParams(), limit: PAGE, offset,
-      })
+    const filters = activeFilterParams()
+    return collectMatchingContactIds(total, async (offset, limit) => {
+      const { data } = await subscribersAPI.list(workspaceId, { ...filters, limit, offset })
       if (!sourceResponseMatches(coordinateSource, data)) throw new Error('Location source filter unavailable')
-      const rows = data.subscribers || []
-      out.push(...rows.map((s) => s.id))
-      const totalMatching = data.total ?? out.length
-      if (rows.length < PAGE || out.length >= totalMatching) break
-      // A filter matching the whole workspace is a mis-click, not a request.
-      if (out.length >= 25000) throw new Error('Too many matching contacts')
-    }
-    return out
+      return data
+    })
   }
 
   async function createListFromFilter(name) {
     setFilterListPromptOpen(false)
-    if (!canEdit || loading || error || !filterActive || !total) return
+    if (!canEdit || loading || error || !filterActive || !total || bulkMoving) return
     setBulkMoving(true)
     try {
       const ids = await fetchAllMatchingIds()
@@ -396,7 +389,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       }
       await createListWithMembers(name, ids)
     } catch {
-      toast.addToast('Could not read the filtered contacts.', 'error')
+      toast.addToast('Could not verify the full selection. Refresh your filters and try again (maximum 25,000 contacts).', 'error')
     } finally {
       setBulkMoving(false)
     }
@@ -587,6 +580,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
    * saying which set it means.
    */
   async function exportCsv({ selection = false } = {}) {
+    if (!canEdit) return
     if (!selection && (loading || error)) { toast.addToast('Load the matching contacts before exporting.', 'error'); return }
     const ids = selection ? [...selectedIds] : []
     if (selection && ids.length === 0) return
@@ -746,14 +740,15 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
             log as a subscriber export, so it is an action worth being sure
             about.
           */}
-          <Btn
+          {canEdit && <Btn
             variant="secondary"
             size="md"
+            disabled={loading || Boolean(error)}
             onClick={() => setConfirmExport(true)}
             title={filterActive ? 'Export the contacts matching your filter' : 'Export all contacts'}
           >
             Export CSV
-          </Btn>
+          </Btn>}
           <Btn
             variant="secondary"
             size="md"
@@ -1172,13 +1167,13 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
             {selectedIds.size} selected
           </span>
           <span className="flex-1" />
-          <Btn
+          {canEdit && <Btn
             variant="secondary"
             size="md"
             onClick={() => exportCsv({ selection: true })}
           >
             Export {selectedIds.size} Selected
-          </Btn>
+          </Btn>}
           <div className="relative">
             <button
               onClick={() => setShowListPicker(!showListPicker)}
@@ -1486,7 +1481,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
         to, and that the file carries personal data.
       */}
       <ConfirmModal
-        open={confirmExport && !loading && !error}
+        open={confirmExport && canEdit && !loading && !error}
         title={filterActive ? 'Export filtered contacts' : 'Export every contact'}
         message={
           filterActive

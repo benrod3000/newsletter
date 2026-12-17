@@ -26,7 +26,7 @@ export default function AudienceReceipt({total,loading,failed,areas,sourceLabel,
       {otherFilters && <p className="text-xs text-neutral-600">Includes the current status, date or search filters.</p>}
       <p className="text-xs text-neutral-600">This is the applied contact count, not the map draft or a count of email-eligible recipients. Broadcast review checks permission again.</p>
       {known && !total && <p className="text-sm font-medium">No contacts match. Adjust your filters to try again.</p>}
-      {actionable && <div className="flex flex-wrap gap-2">
+      {actionable && canEdit && <div className="flex flex-wrap gap-2">
         {canEdit && <button type="button" disabled={busy} onClick={onCreateList} className="min-h-11 px-4 py-2 bg-brutal-yellow border border-brutal-fg text-sm font-semibold disabled:opacity-50">{busy ? 'Working…' : 'Create list from these'}</button>}
         <button type="button" onClick={onExport} className="min-h-11 px-4 py-2 bg-white border border-neutral-300 text-sm font-medium">Export these {total.toLocaleString()}</button>
       </div>}

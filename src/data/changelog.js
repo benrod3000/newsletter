@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 17, 2026",
       items: [
         {
+          title: "More reliable contact selections",
+          body: "Contacts require an exact count before offering filtered actions. Creating a list from a filter refuses incomplete, duplicated or changing page totals, with a 25,000-contact limit. CSV export controls respect editing permissions. A changing audience is not a frozen snapshot.",
+        },
+        {
           title: "Get to the interactive demo faster",
           body: "A shorter introduction and compact mobile section selector put the audience experience first. All ten sample tools remain accessible, and the geographic example uses the Atlas presentation. Simulated broadcasts still require review and never send email.",
         },

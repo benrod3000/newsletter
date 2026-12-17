@@ -27,9 +27,9 @@ describe('applied audience receipt',()=>{
   expect(screen.getByText('0')).toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
  })
- it('keeps list creation restricted to editing roles',()=>{
+ it('keeps list creation and CSV export restricted to editing roles',()=>{
   render(<AudienceReceipt {...props} canEdit={false}/>)
   expect(screen.queryByRole('button',{name:'Create list from these'})).not.toBeInTheDocument()
-  expect(screen.getByRole('button',{name:'Export these 72'})).toBeInTheDocument()
+  expect(screen.queryByRole('button',{name:'Export these 72'})).not.toBeInTheDocument()
  })
 })
