@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { sourceRangeLabel } from '../lib/location-source'
-import { MapPin, Loader2, X, Search, LocateFixed, Users } from 'lucide-react'
+import { MapPin, Loader2, X, Search, LocateFixed, Users, ChevronDown, ChevronUp } from 'lucide-react'
 import { resolveZip, searchPlaces } from '../lib/geo'
 import { milesBetween, pointInAnyRadius, resolveInRange } from '../lib/geo-count'
 import gsap from 'gsap'
+import { geoSelectionKey, isMappablePoint } from '../lib/geo-selection'
 import L from 'leaflet'
 
 /*
@@ -99,7 +100,9 @@ export default function GeoFilter({
   const locationsRef = useRef([])
 
   const [locations, setLocations] = useState(() => initialLocations)
-  const [applied, setApplied] = useState(() => initialLocations.length > 0)
+  const [appliedLocations, setAppliedLocations] = useState(() => initialLocations)
+  const applied = appliedLocations.length > 0
+  const draftChanged = geoSelectionKey(locations) !== geoSelectionKey(appliedLocations)
   const mapElementRef = useRef(null)
 
   // The map can be remounted when a saved filter or workspace changes.
@@ -249,15 +252,10 @@ export default function GeoFilter({
     )
   }
 
-  // ─── Remove a location with a GSAP exit (guard against double-remove) ───
+  // Remove immediately, so rapid removals never act on an obsolete index.
   function removeLocation(index) {
-    const chipEl = chipsRef.current[index]
-    if (!chipEl || chipEl.dataset.removing === 'true') return
-    chipEl.dataset.removing = 'true'
-    gsap.to(chipEl, {
-      scale: 0.5, opacity: 0, duration: 0.2, ease: 'power2.in',
-      onComplete: () => setLocations(prev => prev.filter((_, i) => i !== index)),
-    })
+    setLocations(prev => prev.filter((_, i) => i !== index))
+    setSelectedLocIdx(prev => prev > index ? prev - 1 : prev)
   }
 
   // ─── GSAP-animated circle grow (radius tween → Leaflet) ───
@@ -312,7 +310,7 @@ export default function GeoFilter({
 
   const hasPlottable = countSource === 'server' || (plottedClusters
     ? plottedClusters.length > 0
-    : subscribers.some(s => Number.isFinite(s.latitude) && Number.isFinite(s.longitude)))
+    : subscribers.some(s => isMappablePoint(s.latitude, s.longitude)))
 
   /*
    * What the closed teaser can claim about this workspace, for free.
@@ -355,7 +353,7 @@ export default function GeoFilter({
 
     const filtering = locations.length > 0
     subscribers.forEach(s => {
-      if (!s.latitude || !s.longitude) return
+      if (!isMappablePoint(s.latitude, s.longitude)) return
       const sizes = { active: 7, at_risk: 5, cold: 3 }
       const inRange = !filtering || inRangeIds.has(s.id)
       L.circleMarker([s.latitude, s.longitude], {
@@ -589,13 +587,13 @@ export default function GeoFilter({
   // ─── Actions ───
   function applyFilter() {
     if (locations.length === 0) return
-    setApplied(true)
+    setAppliedLocations(locations.map(loc => ({ ...loc })))
     onChange({ locations })
   }
 
   function clearFilter() {
     setQuery(''); setSuggestions([]); setLocations([])
-    setApplied(false); setOpen(false)
+    setAppliedLocations([]); setOpen(false)
     onClear?.()
   }
 
@@ -604,7 +602,7 @@ export default function GeoFilter({
 
   // ─── Render ───
   return (
-    <div className="border-3 border-brutal-fg bg-white">
+    <section aria-label="Geographic targeting" className="border border-neutral-200 bg-white">
       {/*
         Closed with nothing applied, this is a pitch rather than a control.
 
@@ -618,7 +616,7 @@ export default function GeoFilter({
         visit, and most sessions came here to find one person. The fix for
         discoverability is to say what is behind the door, not to remove it.
       */}
-      {!open && !applied && !active ? (
+      {!open && !applied && !active && !draftChanged ? (
         <button
           aria-expanded={false}
           onClick={() => setOpen(true)}
@@ -653,27 +651,30 @@ export default function GeoFilter({
           }`}
         >
           <MapPin size={14} />
-          {applied && locations.length > 0
-            ? `${locations[0].city || 'Pin'}, ${locations[0].state || '-'}${locations.length > 1 ? ` +${locations.length - 1} more` : ''} · ${locations[0]?.radius ?? 10} mi`
+          {applied
+            ? `${appliedLocations[0].city || 'Selected point'}${appliedLocations[0].state ? ', '+appliedLocations[0].state : ''}${appliedLocations.length > 1 ? ` +${appliedLocations.length - 1} more` : ''} · ${appliedLocations[0]?.radius ?? 10} mi`
             : 'Filter by location'}
-          <span className="ml-auto text-[10px] opacity-60">{open ? '▲' : '▼'}</span>
+          {draftChanged && <span className="normal-case text-xs font-medium">Unapplied edits</span>}
+          <span className="ml-auto shrink-0">{open ? <ChevronUp size={16} aria-hidden="true"/> : <ChevronDown size={16} aria-hidden="true"/>}</span>
         </button>
       )}
 
-      <div ref={panelRef} inert={!open} style={{ height: '0px', overflow: 'hidden' }} className="border-t-3 border-brutal-fg">
-        <div className="p-5 sm:p-6 space-y-5">
+      <div ref={panelRef} inert={!open} style={{ height: '0px', overflow: 'hidden' }} className="border-t border-neutral-200">
+        <div className="p-3 sm:p-5 space-y-3">
+          <p className="text-xs text-neutral-600" aria-live="polite">{draftChanged ? (applied ? "Map preview changed. The contact list still uses the last applied areas." : "Preview your areas, then apply to filter contacts.") : applied ? "These areas are applied to the contact list." : "Choose a city, ZIP or map point to begin."}</p>
           {/* Search: city / place / ZIP + use my location */}
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
               Add a city, place, or ZIP
             </label>
             <div className="flex gap-2">
-              <div className="relative flex-1">
+              <div className="relative flex-1 min-w-0">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-brutal-muted">
                   {searching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
                 </span>
                 <input
                   type="text"
+                  aria-label="Search city, place or ZIP"
                   value={query}
                   onChange={e => handleQueryChange(e.target.value)}
                   onKeyDown={handleKeyDown}
@@ -731,19 +732,16 @@ export default function GeoFilter({
                   <div
                     key={`${loc.zip}-${i}`}
                     ref={el => { chipsRef.current[i] = el }}
-                    onClick={() => setSelectedLocIdx(i)}
                     className={`flex items-center gap-1.5 px-2.5 py-1.5 border-2 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
                       isSelected
                         ? 'border-brutal-fg bg-brutal-yellow text-brutal-fg'
                         : 'border-brutal-fg bg-white text-brutal-fg/70 hover:bg-brutal-yellow/20'
                     }`}
                   >
-                    <span className="inline-block w-2 h-2 rounded-full border border-brutal-fg shrink-0" style={{ background: color }} />
-                    <span>{loc.city || 'Pin'}, {loc.state || '-'}</span>
-                    <span className="text-brutal-green">· {locRadius}mi</span>
+                    <button type="button" aria-pressed={isSelected} onClick={() => setSelectedLocIdx(i)} className="inline-flex items-center gap-1.5 min-h-8 text-left"><span className="inline-block w-2 h-2 rounded-full border border-brutal-fg shrink-0" style={{ background: color }} /><span>{loc.city || 'Selected point'}{loc.state ? ', '+loc.state : ''}</span><span className="text-brutal-green">· {locRadius} mi</span></button>
                     <button
                       onClick={(e) => { e.stopPropagation(); removeLocation(i) }}
-                      className="ml-0.5 p-0.5 hover:bg-brutal-red/10 rounded transition-colors"
+                      className="ml-0.5 p-2 hover:bg-brutal-red/10 transition-colors"
                       aria-label={`Remove ${loc.city || 'location'}`}
                     >
                       <X size={12} />
@@ -754,9 +752,53 @@ export default function GeoFilter({
               {locations.length > 1 && (
                 <button onClick={() => { setLocations([]); setQuery('') }}
                   className="px-2 py-1.5 border-2 border-brutal-fg text-[9px] font-bold uppercase tracking-wider text-brutal-red hover:bg-brutal-red/10 transition">
-                  Clear all
+                  Clear draft areas
                 </button>
               )}
+            </div>
+          )}
+
+          {/* Per-location radius slider */}
+          {locations.length > 0 && locations[safeIdx] && (
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-fg/60 mb-2">
+                Radius {locations.length > 1 ? `· ${locations[safeIdx].city || `#${safeIdx + 1}`}` : ''}: <span className="text-brutal-green font-heading text-base">{selRadius} mi</span>
+              </label>
+              <input
+                aria-label="Radius in miles"
+                aria-valuetext={`${selRadius} miles`}
+                type="range" min={1} max={100}
+                value={selRadius}
+                onChange={e => updateLocationRadius(safeIdx, Number(e.target.value))}
+                className="w-full h-2.5 border-2 border-brutal-fg appearance-none cursor-pointer
+                  [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5
+                  [&::-webkit-slider-thumb]:bg-brutal-green [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-brutal-fg
+                  [&::-webkit-slider-thumb]:shadow-brutal [&::-webkit-slider-thumb]:cursor-pointer
+                  [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:bg-brutal-green
+                  [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-brutal-fg [&::-moz-range-thumb]:cursor-pointer"
+                style={{ background: `linear-gradient(to right, #2b7657 0%, #2b7657 ${fillPct}%, #e8e8e0 ${fillPct}%, #e8e8e0 100%)` }}
+              />
+            </div>
+          )}
+
+          {/* Preset chips */}
+          {locations.length > 0 && locations[safeIdx] && (
+            <div className="flex flex-wrap gap-2">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted self-center">Quick:</span>
+              {PRESETS.map(mi => (
+                <button
+                  key={mi}
+                  aria-pressed={selRadius === mi}
+                  onClick={() => updateLocationRadius(safeIdx, mi)}
+                  className={`px-3 py-1.5 border-2 text-[10px] font-bold uppercase tracking-wider transition ${
+                    selRadius === mi
+                      ? 'border-brutal-fg bg-brutal-green text-white'
+                      : 'border-brutal-fg/30 text-brutal-muted hover:border-brutal-fg hover:text-brutal-fg'
+                  }`}
+                >
+                  {mi} mi
+                </button>
+              ))}
             </div>
           )}
 
@@ -771,7 +813,7 @@ export default function GeoFilter({
                 holding a selection. Naming what they are costs two words.
               */}
               {hasPlottable && (
-                <span className="flex items-center gap-2">
+                <span className="flex flex-wrap items-center gap-2">
                   {/*
                     With clusters, one circle is many contacts, so the legend has
                     to say that - otherwise a big dot reads as one important
@@ -809,12 +851,12 @@ export default function GeoFilter({
             */}
             <div
               ref={mapElementRef}
-              className="h-[300px] sm:h-[360px]"
+              className="h-[250px] sm:h-[340px]"
               style={{ width: '100%', background: '#e8e8e0', touchAction: 'auto', isolation: 'isolate' }}
             />
           </div>
           <p className="text-[10px] text-brutal-muted -mt-2">
-            Tip: click the map to drop a pin, or drag a pin to fine-tune it. {sourceFiltered && 'Map markers show all workspace locations; counts respect the selected location source.'}
+            Tap or click the map to add a pin. Drag a pin to adjust it. {sourceFiltered && 'Map markers show all workspace locations; counts respect the selected location source.'}
           </p>
 
           {/* Hero count / coverage summary */}
@@ -858,11 +900,11 @@ export default function GeoFilter({
           {validCoverage && (
             <div className="border border-neutral-200 p-3 space-y-2 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-medium">Workspace location coverage</span>
+                <span className="font-medium">Workspace recorded coordinate pairs</span>
                 <span className="font-semibold tabular-nums">{coverage.located.toLocaleString()} / {coverage.total.toLocaleString()}</span>
               </div>
               {coverage.total > 0 && <progress className="w-full h-2 accent-brutal-green" max={coverage.total} value={coverage.located} aria-label="Contacts with coordinates" />}
-              <p className="text-xs text-neutral-600">{(coverage.total - coverage.located).toLocaleString()} contacts have missing coordinates and cannot be matched by radius. Stored coordinates may be approximate.</p>
+              <p className="text-xs text-neutral-600">{(coverage.total - coverage.located).toLocaleString()} contacts lack a recorded pair. This count does not verify coordinate accuracy or valid ranges.</p>
             </div>
           )}
           {locations.length > 0 && (
@@ -873,48 +915,6 @@ export default function GeoFilter({
             </div>
           )}
 
-          {/* Per-location radius slider */}
-          {locations.length > 0 && locations[safeIdx] && (
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-fg/60 mb-2">
-                Radius {locations.length > 1 ? `· ${locations[safeIdx].city || `#${safeIdx + 1}`}` : ''}: <span className="text-brutal-green font-heading text-base">{selRadius} mi</span>
-              </label>
-              <input
-                aria-label="Radius in miles"
-                type="range" min={1} max={100}
-                value={selRadius}
-                onChange={e => updateLocationRadius(safeIdx, Number(e.target.value))}
-                className="w-full h-2.5 border-2 border-brutal-fg appearance-none cursor-pointer
-                  [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5
-                  [&::-webkit-slider-thumb]:bg-brutal-green [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-brutal-fg
-                  [&::-webkit-slider-thumb]:shadow-brutal [&::-webkit-slider-thumb]:cursor-pointer
-                  [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:bg-brutal-green
-                  [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-brutal-fg [&::-moz-range-thumb]:cursor-pointer"
-                style={{ background: `linear-gradient(to right, #2b7657 0%, #2b7657 ${fillPct}%, #e8e8e0 ${fillPct}%, #e8e8e0 100%)` }}
-              />
-            </div>
-          )}
-
-          {/* Preset chips */}
-          {locations.length > 0 && locations[safeIdx] && (
-            <div className="flex flex-wrap gap-2">
-              <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted self-center">Quick:</span>
-              {PRESETS.map(mi => (
-                <button
-                  key={mi}
-                  onClick={() => updateLocationRadius(safeIdx, mi)}
-                  className={`px-3 py-1.5 border-2 text-[10px] font-bold uppercase tracking-wider transition ${
-                    selRadius === mi
-                      ? 'border-brutal-fg bg-brutal-green text-white'
-                      : 'border-brutal-fg/30 text-brutal-muted hover:border-brutal-fg hover:text-brutal-fg'
-                  }`}
-                >
-                  {mi} mi
-                </button>
-              ))}
-            </div>
-          )}
-
           {/* Actions */}
           <div className="flex gap-3 pt-2 border-t border-brutal-fg/20">
             <button
@@ -922,23 +922,19 @@ export default function GeoFilter({
               disabled={locations.length === 0 || loading}
               className="flex-1 px-4 py-2.5 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal disabled:opacity-40 disabled:cursor-not-allowed transition active:translate-y-0.5"
             >
-              {loading
-                ? 'Loading...'
-                : hasPlottable && locations.length > 0 && !summaryLoading
-                  ? `Show ${sampling ? '~' : ''}${totalInRange.toLocaleString()} subscribers`
-                  : 'Show contacts'}
+              {loading ? 'Loading contacts…' : 'Apply geographic filter'}
             </button>
-            {applied && (
+            {(applied || locations.length > 0) && (
               <button
                 onClick={clearFilter}
                 className="px-4 py-2.5 border-3 border-brutal-fg bg-white text-brutal-fg font-bold text-xs uppercase tracking-wider hover:bg-brutal-red/10 transition"
               >
-                Clear
+                Clear filter
               </button>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }

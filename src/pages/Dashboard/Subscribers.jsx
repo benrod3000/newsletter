@@ -952,6 +952,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
           {STATUS_FILTERS.map((f) => (
             <button
               key={f.value}
+              aria-pressed={statusFilter === f.value}
               onClick={() => { setPage(1); setSelectedIds(new Set()); setActiveSegmentId(null); setStatusFilter(f.value) }}
               className={`shrink-0 px-4 py-2 text-xs font-medium border-r border-brutal-fg last:border-r-0 transition ${
                 statusFilter === f.value
@@ -1004,9 +1005,9 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 border border-neutral-200 p-3">
+      <div className="flex flex-wrap items-center gap-2 border border-neutral-200 bg-neutral-50 p-3">
         <label htmlFor="coordinate-source" className="text-sm font-medium">Saved location source</label>
-        <select id="coordinate-source" value={coordinateSource} onChange={e => { setPage(1); setSelectedIds(new Set()); setActiveSegmentId(null); setCoordinateSource(e.target.value) }} className="text-sm border border-neutral-200 p-2 bg-white focus-visible:outline-2">
+        <select id="coordinate-source" value={coordinateSource} onChange={e => { setPage(1); setSelectedIds(new Set()); setActiveSegmentId(null); setCoordinateSource(e.target.value) }} className="text-sm border border-neutral-200 p-2 bg-white max-w-full min-h-10 focus-visible:outline-2">
           {LOCATION_SOURCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <span className="text-xs text-neutral-600">Device and IP locations are not verified addresses.</span>
@@ -1389,7 +1390,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
                         className="w-4 h-4 accent-brutal-fg cursor-pointer"
                       />
                     </td>
-                    <td className="p-3 font-medium max-w-[220px] sm:max-w-none" title={s.email}><button type="button" className="text-left break-all hover:underline" onClick={(e) => { e.stopPropagation(); setSelectedSubscriber(s) }}>{s.email}</button></td>
+                    <td className="p-3 font-medium max-w-[220px] sm:max-w-none" title={s.email}><button type="button" className="text-left break-all hover:underline" onClick={(e) => { e.stopPropagation(); setSelectedSubscriber(s) }}>{s.email}</button><span className="block sm:hidden mt-1 text-xs font-normal text-neutral-600">{s.suppressed ? (s.suppressed_reason === 'unsubscribe' ? 'Unsubscribed' : 'Suppressed') : s.confirmed ? 'Confirmed' : 'Pending'}</span></td>
                     <td className="p-3 text-brutal-muted hidden sm:table-cell" title={name || undefined}>{name || 'None'}</td>
                     <td className="p-3 hidden sm:table-cell" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center gap-2">
@@ -1398,7 +1399,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
                         </span>
                         {s.health_score && HEALTH_STYLES[s.health_score] && (
                           <span className={`text-xs font-bold px-2 py-1 border border-brutal-fg ${HEALTH_STYLES[s.health_score]}`}>
-                            {s.health_score === 'active' ? '🟢' : s.health_score === 'at_risk' ? '🟡' : '🔴'}
+                            {s.health_score === 'active' ? 'Active' : s.health_score === 'at_risk' ? 'At risk' : 'Cold'}
                           </span>
                         )}
                       </div>

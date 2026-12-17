@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Clearer geographic targeting workflow",
+          body: "Area radius controls appear before the map. Draft edits are distinguished from applied contact filters, area controls are keyboard-accessible, and the apply action is explicit. Zero coordinates are supported in map markers. Mobile contact rows show confirmation status, with text health labels rather than emojis.",
+        },
+        {
           title: "Clearer optional device location controls",
           body: "Capture forms now distinguish device location ready to share from a completed submission, offer cancellation or removal before submitting, and ignore obsolete location callbacks. IP collection disclosure stays visible. Capture Forms also uses the compact dashboard rhythm.",
         },
