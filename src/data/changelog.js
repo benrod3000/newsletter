@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Audience media kits for partners and promoters",
+          body: "Prepare a partner-facing printable audience introduction from Analytics or an applied market comparison. Choose a purpose, preview rounded-down audience and activity counts, and acknowledge external sharing before opening the PDF-ready document. Counts below 20 and narrow or small market cohorts are withheld. No public link or new report service.",
+        },
+        {
           title: "Printable capture and geographic audience evidence",
           body: "Save a form-level capture intelligence report or a deduplicated comparison of applied geographic markets as a browser PDF. Analytics reports now include recorded capture activity. Aggregate evidence only, with source and measurement caveats; no contact identifiers or external report services.",
         },
