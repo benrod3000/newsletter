@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Clearer sending settings and workspace administration",
+          body: "Sender identity, delivery configuration and branding have separate compact panels. Provider checks describe saved configuration without claiming verified delivery. Unsaved edits must be saved before testing, and stored SES keys use the same write-only controls as other providers. Automation cards avoid unverified schedule and performance claims.",
+        },
+        {
           title: "A clearer broadcast publishing workflow",
           body: "Broadcasts open in a compact card view. Sent broadcasts are read-only; scheduled broadcasts can be explicitly returned to draft for a fresh review. Improved editor spacing, narrow preview and mobile review steps keep the existing verified test, recipient recount and final acknowledgment safeguards.",
         },
