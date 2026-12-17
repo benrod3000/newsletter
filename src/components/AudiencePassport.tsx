@@ -1,45 +1,82 @@
-import { useState } from 'react'
-import { UserRound, ShieldCheck, MapPin, Fingerprint, ArrowRight } from 'lucide-react'
+import { useState, useId } from 'react'
+import { Link } from 'react-router-dom'
+import { ChevronDown } from 'lucide-react'
+import { coverageMetric } from '../lib/analytics-metrics'
+import { buildAudienceReport } from '../lib/audience-report'
+import AudienceReport from './AudienceReport'
+import AudienceMediaKit from './AudienceMediaKit'
 
-export type SampleContact = {
-  id: string; email: string; latitude: number | null; longitude: number | null;
-  status: string; source: string; coordinate_source: string | null
+type Overview = {
+  total_subscribers?: number | null
+  reachable_email_subscribers?: number | null
+  located_subscribers?: number | null
+  period?: { days: number; start: string; end: string; truncated: boolean }
+  [key: string]: unknown
 }
-export function hasCoordinates(c: SampleContact) {
-  return typeof c.latitude === 'number' && Number.isFinite(c.latitude) && Math.abs(c.latitude) <= 90 &&
-    typeof c.longitude === 'number' && Number.isFinite(c.longitude) && Math.abs(c.longitude) <= 180
+type Props = {
+  overview: Overview | null
+  days: number
+  workspaceId: string
+  role: string
+  refreshing: boolean
 }
-export function coordinateLabel(c: SampleContact) {
-  if (!hasCoordinates(c)) return 'Not recorded'
-  if (c.coordinate_source === 'ip_estimate') return 'IP-derived estimate'
-  if (c.coordinate_source === 'browser_reported') return 'Visitor-shared coordinates'
-  return 'Unknown historical source'
+
+const count = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n.toLocaleString() : 'Not measured'
+
+function Coverage({label,metric,hint}: {label: string; metric: ReturnType<typeof coverageMetric>; hint: string}) {
+  return <div className="min-w-0 space-y-1">
+    <p className="text-xs text-neutral-600">{label}</p>
+    <p className="font-heading text-3xl leading-tight tabular-nums break-words text-brutal-green">{count(metric?.part)}</p>
+    {metric?.percent != null && <>
+      <progress className="w-full h-2 accent-brutal-green" max={metric.total} value={metric.part} aria-label={label}/>
+      <p className="text-xs text-neutral-600">{metric.percent.toFixed(1)}% of contacts · {count(metric.missing)} outside this group</p>
+    </>}
+    <p className="text-xs text-neutral-600">{hint}</p>
+  </div>
 }
-function Field({label, value}: {label:string;value:string}) {
-  return <div className="border-t border-neutral-200 flex flex-wrap justify-between gap-2 py-3 text-sm"><dt className="text-neutral-600">{label}</dt><dd className="font-medium text-right break-all">{value}</dd></div>
-}
-export default function AudiencePassport({contacts, selectedId, onSelect, onExplore}: {contacts:SampleContact[];selectedId:string;onSelect:(id:string)=>void;onExplore:()=>void}) {
-  const [search,setSearch] = useState('')
-  const visible = contacts.filter(c=>c.email.toLowerCase().includes(search.toLowerCase().trim()))
-  const selected = contacts.find(c=>c.id===selectedId) ?? contacts[0]
-  const allowed = selected?.status==='Eligible'
-  if (!selected) return <p>No sample contacts.</p>
-  return <section className="space-y-5" aria-label="Audience Passport">
-    <div className="space-y-2"><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brutal-green"><Fingerprint size={16} aria-hidden="true"/> Audience Passport</p><h2 className="text-2xl sm:text-3xl font-heading">More than an email address.</h2><p className="text-sm text-neutral-600">Explore the evidence behind an individual sample contact: acquisition, permission and saved location. Unknown information stays unknown.</p></div>
-    <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3">
-      <div className="border border-neutral-200 p-3 space-y-3">
-        <label htmlFor="passport-search" className="block text-xs font-semibold">Find a sample contact</label>
-        <input id="passport-search" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search sample email" className="w-full border border-neutral-300 px-3 py-2 text-sm"/>
-        <p className="text-xs text-neutral-600">{visible.length} matches · showing up to 12</p>
-        <div className="max-h-80 overflow-y-auto space-y-1">{visible.slice(0,12).map(c=><button key={c.id} type="button" aria-pressed={selected.id===c.id} onClick={()=>onSelect(c.id)} className={`w-full text-left border p-2 text-xs break-all focus-visible:outline-2 ${selected.id===c.id?'border-brutal-fg bg-brutal-yellow':'border-transparent hover:bg-neutral-50'}`}><span className="font-semibold">{c.email}</span><span className="block mt-1">{c.status}</span></button>)}</div>
+
+export default function AudiencePassport({overview,days,workspaceId,role,refreshing}: Props) {
+  const [reportsOpen,setReportsOpen] = useState(false)
+  const panelId = useId()
+  const total = overview?.total_subscribers
+  const reach = coverageMetric(overview?.reachable_email_subscribers,total)
+  const location = coverageMetric(overview?.located_subscribers,total)
+  const canEdit = role === 'owner' || role === 'editor'
+  let reportAvailable = false
+  try { buildAudienceReport(overview,days); reportAvailable = true } catch { /* incomplete reporting window */ }
+  return <section aria-label="Audience Passport" className="border border-neutral-200 bg-white min-w-0">
+    <div className="border-l-4 border-brutal-yellow bg-brutal-fg text-white p-4 sm:p-5">
+      <p className="text-xs font-semibold uppercase tracking-widest text-brutal-yellow">Veloce / Audience Passport</p>
+      <h3 className="font-heading uppercase text-3xl sm:text-4xl leading-tight mt-1">Your audience. On record.</h3>
+      <p className="text-xs text-white/80 mt-1">Current workspace snapshot, separate from the reporting window.</p>
+    </div>
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 sm:p-5">
+      <div className="col-span-2 sm:col-span-1 border-b border-neutral-200 pb-3 sm:border-b-0 sm:pb-0 min-w-0 space-y-1">
+        <p className="text-xs text-neutral-600">Contacts on file</p>
+        <p className="font-heading text-5xl leading-tight tabular-nums break-words">{count(total)}</p>
+        <p className="text-xs text-neutral-600">Includes contacts who cannot receive marketing email.</p>
       </div>
-      <div className="border border-neutral-200 p-4 sm:p-5 space-y-5">
-        <div className="flex items-start gap-3"><div className="bg-neutral-100 p-3"><UserRound size={22} aria-hidden="true"/></div><div className="min-w-0"><p className="text-xs text-neutral-600 uppercase tracking-wider">Fictional contact</p><h3 className="font-semibold break-all">{selected.email}</h3><p className={`text-xs mt-1 font-medium ${allowed?'text-brutal-green':'text-neutral-600'}`}>{allowed?'Email eligible':selected.status}</p></div></div>
-        <div className="space-y-2"><h4 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck size={16} aria-hidden="true"/> Permission evidence</h4><p className="text-sm text-neutral-600">{allowed?'This sample contact meets email eligibility rules.':selected.status==='Unsubscribed'?'This sample contact opted out and is excluded from email targeting.':'This sample contact is not confirmed and is excluded from the confirmed email audience.'}</p><dl><Field label="Acquisition" value={selected.source}/><Field label="Email eligibility" value={allowed?'Eligible':'Not eligible'}/></dl></div>
-        <div className="space-y-2"><h4 className="flex items-center gap-2 text-sm font-semibold"><MapPin size={16} aria-hidden="true"/> Location evidence</h4><dl><Field label="Saved coordinate source" value={coordinateLabel(selected)}/><Field label="Saved coordinates" value={hasCoordinates(selected)?selected.latitude!.toFixed(3)+', '+selected.longitude!.toFixed(3):'Not recorded'}/><Field label="Verified home address" value="Not established"/><Field label="Raw network IP" value="Not included in this sample"/></dl></div>
-        <p className="text-xs text-neutral-600">Illustrative data, not a real person's record. Eligibility is not a delivery guarantee.</p>
+      <Coverage label="Confirmed email-eligible" metric={reach} hint="Confirmed, consented, not suppressed. Not a delivery guarantee."/>
+      <Coverage label="Recorded coordinate pairs" metric={location} hint="Stored pairs, not verified addresses or coordinate accuracy."/>
+    </div>
+    <div className="flex flex-wrap gap-x-5 gap-y-2 px-4 pb-4 text-sm">
+      <Link to="/dashboard/subscribers" className="font-medium text-brutal-green underline underline-offset-2">Manage contacts</Link>
+      <Link to="/dashboard/subscribers?view=geography" className="font-medium text-brutal-green underline underline-offset-2">Explore markets</Link>
+      {canEdit && <Link to="/dashboard/widgets" className="font-medium text-brutal-green underline underline-offset-2">Review capture forms</Link>}
+    </div>
+    <div className="border-t border-neutral-200">
+      <button type="button" aria-expanded={reportsOpen} aria-controls={panelId} onClick={()=>setReportsOpen(v=>!v)} className="w-full min-h-12 flex items-center justify-between gap-3 text-left px-4 py-3 bg-neutral-50 hover:bg-brutal-yellow/10 focus-visible:outline-2">
+        <span><span className="block font-semibold text-sm">Reports{canEdit ? ' & media kit' : ''}</span><span className="block text-xs text-neutral-600">Prepare a printable snapshot from the selected {days}-day window.</span></span>
+        <ChevronDown size={18} className={reportsOpen?'rotate-180 shrink-0':'shrink-0'} aria-hidden="true"/>
+      </button>
+      <div id={panelId} hidden={!reportsOpen}>
+        {reportsOpen && <div className="p-3 sm:p-4 space-y-3">
+          {!reportAvailable ? <p role="status" className="text-sm text-neutral-600">Complete reporting evidence is unavailable. Refresh analytics before preparing a report.</p> : <>
+            {refreshing ? <p role="status" className="text-sm text-neutral-600">Refreshing evidence. Printable reports will be available after the refresh.</p> : <AudienceReport overview={overview} days={days}/>}
+            {canEdit && <AudienceMediaKit overview={overview} days={days} workspaceId={workspaceId} refreshing={refreshing}/>}
+          </>}
+        </div>}
       </div>
     </div>
-    <button type="button" onClick={onExplore} className="inline-flex gap-2 items-center text-sm font-semibold text-brutal-green underline">Explore the audience behind these profiles <ArrowRight size={16} aria-hidden="true"/></button>
   </section>
 }

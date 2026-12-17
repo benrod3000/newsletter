@@ -24,6 +24,15 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 17, 2026",
+      items: [
+        {
+          title: "Audience Passport: your audience on record",
+          body: "Analytics now opens with a concise current audience snapshot, including permission and recorded location coverage. Printable audience reports and partner media kits are grouped behind one optional report panel so they do not crowd the analytics view. Report scope, refresh safeguards and external sharing review remain intact. No new API or navigation item.",
+        },
+      ],
+    },
+    {
       date: "December 16, 2026",
       items: [
         {
