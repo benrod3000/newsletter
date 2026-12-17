@@ -23,8 +23,8 @@ export function healthCohort(contacts: SampleContact[], cohort: Cohort) {
     }
   })
 }
-export default function AudienceHealth({contacts,onInspect,onExplore}: {contacts:SampleContact[];onInspect:(id:string)=>void;onExplore:()=>void}) {
-  const [cohort,setCohort] = useState<Cohort>('all')
+export default function AudienceHealth({contacts,onInspect,onExplore,initialCohort='all'}: {contacts:SampleContact[];onInspect:(id:string)=>void;onExplore:()=>void;initialCohort?:Cohort}) {
+  const [cohort,setCohort] = useState<Cohort>(initialCohort)
   const total=contacts.length
   const count=(id:Cohort)=>healthCohort(contacts,id).length
   const mapped=total-count('missing')
