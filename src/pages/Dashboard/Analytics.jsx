@@ -42,9 +42,9 @@ function Delta({ current, previous, unit = 'count', periodDays }) {
 
 function AnimatedStatCard({ label, value, current, previous, unit, periodDays, hint }) {
   return (
-    <div className="border border-neutral-200 bg-white p-4 sm:p-6">
+    <div className="border border-neutral-200 bg-white p-3 sm:p-5 min-w-0">
       <p className="text-xs font-medium text-neutral-600">{label}</p>
-      <p className="text-3xl font-semibold mt-2 text-brutal-fg tracking-tight tabular-nums">
+      <p className="text-xl sm:text-3xl break-words font-semibold mt-2 text-brutal-fg tracking-tight tabular-nums">
         {typeof value === 'number' ? value.toLocaleString() : value}
       </p>
       {hint && <p className="text-xs text-neutral-600 mt-1">{hint}</p>}
@@ -503,19 +503,19 @@ function AudienceHealth({ overview }) {
   const reach = coverageMetric(overview?.reachable_email_subscribers, total)
   const location = coverageMetric(overview?.located_subscribers, total)
   return (
-    <section className="border border-neutral-200 bg-white p-4 sm:p-6 space-y-5" aria-label="Audience health">
+    <section className="border border-neutral-200 bg-white p-4 sm:p-5 space-y-3" aria-label="Audience health">
       <div>
         <h3 className="text-lg font-semibold tracking-tight">Audience health</h3>
         <p className="text-xs text-neutral-600 mt-1">Current workspace snapshot, independent of the selected reporting window.</p>
       </div>
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <p className="text-xs text-neutral-600">Contacts on file</p>
           <p className="text-3xl font-semibold tabular-nums mt-1">{fmt(total)}</p>
           <p className="text-xs text-neutral-600 mt-2">Includes contacts who cannot receive marketing email.</p>
         </div>
         <Coverage label="Confirmed email-eligible" metric={reach} hint="Confirmed, consented, not suppressed. Eligibility is not a delivery guarantee." />
-        <Coverage label="Location coverage" metric={location} hint="Stored coordinates may be approximate; contacts without them cannot match a radius." />
+        <Coverage label="Recorded coordinate pairs" metric={location} hint="Both coordinates recorded; this count does not verify accuracy or valid ranges." />
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
         <Link to="/dashboard/subscribers" className="font-medium text-brutal-green underline underline-offset-2">Manage contacts</Link>
@@ -729,7 +729,7 @@ function WorkspaceAnalytics({ workspaceId }) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="dashboard-stack">
       {/* Header with period selector + refresh */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <h2 className="text-3xl font-semibold tracking-tight leading-tight">
@@ -781,7 +781,7 @@ function WorkspaceAnalytics({ workspaceId }) {
           action={{ label: 'Retry', onClick: () => loadOverview(true) }}
         />
       ) : (
-        <div className="space-y-8">
+        <div className="dashboard-stack">
           {/* Active cross-filter */}
           {focused && (
             <div className="border border-neutral-200 bg-brutal-yellow px-4 py-2.5 flex items-center gap-3 flex-wrap">
@@ -811,7 +811,7 @@ function WorkspaceAnalytics({ workspaceId }) {
           <p className="text-xs text-neutral-600">Reporting window: last {days} days. Engagement is measured for broadcasts sent in the window, observed through its end. Recent broadcasts have had less time to collect engagement. Privacy proxies and automated clicks can affect these rates.</p>
 
           {/* STAT CARDS */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
             <AnimatedStatCard
               label="New contacts"
               value={overview?.new_subscribers ?? NOT_MEASURED}
@@ -902,7 +902,9 @@ function WorkspaceAnalytics({ workspaceId }) {
           )}
 
           {/* GROWTH CHART */}
-          {growth.length > 0 ? (
+          {growth.length > 0 && growth.every(p => p.count === 0) ? (
+            <section className="border border-neutral-200 bg-white p-4 sm:p-5"><h3 className="text-lg font-semibold tracking-tight">New contact records</h3><p className="text-sm text-neutral-600 mt-2">No new contact records in this reporting window.</p></section>
+          ) : growth.length > 0 ? (
             <AnimatedGrowthChart key={`${days}-${growth.length}`} points={growth} />
           ) : (
             <EmptyState
@@ -912,7 +914,7 @@ function WorkspaceAnalytics({ workspaceId }) {
           )}
 
           {/* CAMPAIGN PERFORMANCE + HEATMAP side by side on desktop */}
-          <div className="grid lg:grid-cols-2 gap-6">
+          <div className="grid lg:grid-cols-2 gap-3">
             {/* Email Open Heatmap */}
             <ErrorBoundary>
               <OpenTimeHeatmap key={days} heatmap={heatmap} loading={heatmapLoading} error={heatmapError} days={days} />

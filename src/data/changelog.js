@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "A more compact workspace on mobile",
+          body: "Command Center and Analytics use tighter section spacing, consistent dashboard panels, compact metrics and a meaningful zero-growth state. Contacts now has pagination above the table, selectable 10/25/50 rows, page-local selection, and clearer approximate-distance labels. Existing filtering and data definitions remain intact.",
+        },
+        {
           title: "Plan a tour using your own audience",
           body: "After comparing multiple applied radius areas, add a temporary plan name and optional event dates. Review each stop\u0027s exact geographic and source-filtered contacts in a new tab, or download an aggregate tour plan. Counts reuse Audience Compare. Dates are planning notes only, never scheduled broadcasts.",
         },

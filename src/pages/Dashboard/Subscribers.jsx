@@ -11,6 +11,8 @@ import { useCommandAction } from '../../components/useCommandAction'
 import { relativeTime } from '../../lib/time'
 import GeoFilter from '../../components/GeoFilter'
 import AudienceCompare from '../../components/AudienceCompare'
+import ContactPagination from '../../components/ContactPagination'
+import { MapPin } from 'lucide-react'
 import { formatDistance } from '../../lib/geo'
 import { normalizeRadiusFilter, radiusStorageKey, readRadiusFilter, writeRadiusFilter } from '../../lib/radius-storage'
 import Btn from '../../components/ui/Button'
@@ -151,8 +153,10 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
   const [segmentName, setSegmentName] = useState('')
   const [savingSegment, setSavingSegment] = useState(false)
   const [page, setPage] = useState(1)
-  const [perPage] = useState(50)
-  const filterKey = JSON.stringify([workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, search, coordinateSource])
+  const [perPage, setPerPage] = useState(25)
+  function changePage(next) { setSelectedIds(new Set()); setPage(next) }
+  function changePageSize(next) { setSelectedIds(new Set()); setPage(1); setPerPage(next) }
+  const filterKey = JSON.stringify([workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, perPage, search, coordinateSource])
   const loading = requestLoading || filterKey !== resolvedFilterKey
 
   useEffect(() => {
@@ -165,7 +169,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
       loadSeq.current++
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, search, coordinateSource])
+  }, [workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, perPage, search, coordinateSource])
 
   useEffect(() => {
     if (!workspaceId) return
@@ -714,10 +718,10 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="dashboard-stack">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-3xl font-semibold tracking-tight leading-tight"><span className="text-brutal-green">Contacts</span></h2>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-2 max-w-full">
           {/*
             Export sits beside Import, where someone looking for it would look.
 
@@ -965,7 +969,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
           they were two blank boxes between the status pills and the search
           field with nothing to say what they were or that they took a date.
         */}
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2 max-w-full">
           <label className="flex flex-col gap-1">
             <span className="text-xs font-medium text-brutal-muted">Joined after</span>
             <input type="date" value={dateFrom} onChange={(e) => { setPage(1); setSelectedIds(new Set()); setActiveSegmentId(null); setDateFrom(e.target.value) }}
@@ -990,7 +994,8 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
           value={search}
           onChange={(e) => { setPage(1); setSelectedIds(new Set()); setActiveSegmentId(null); setSearch(e.target.value) }}
           placeholder="Search by email or name..."
-          className="flex-1 max-w-sm px-4 py-2.5 bg-white border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+          aria-label="Search contacts"
+          className="w-full sm:flex-1 min-w-0 max-w-sm px-4 py-2.5 bg-white border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
         />
         {!loading && !error && (
           <span className="text-xs font-bold text-brutal-muted uppercase tracking-wider ml-auto">
@@ -1346,8 +1351,9 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
           action={!search ? { label: '+ Add Subscriber', onClick: () => setShowAddForm(true) } : undefined}
         />
       ) : (
-        <div className="border border-neutral-200 overflow-x-auto bg-white">
-          <table className="w-full text-sm border-collapse">
+        <div className="border border-neutral-200 bg-white">
+          <ContactPagination page={page} perPage={perPage} total={total} onPage={changePage} onSize={changePageSize} disabled={bulkMoving || bulkRemoving || bulkTagging}/>
+          <div className="overflow-x-auto"><table className="w-full text-sm border-collapse">
             <thead>
               <tr className="border-b border-neutral-200 bg-brutal-bg">
                 <th className="w-10 p-3 hidden md:table-cell">
@@ -1383,7 +1389,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
                         className="w-4 h-4 accent-brutal-fg cursor-pointer"
                       />
                     </td>
-                    <td className="p-3 font-medium" title={s.email}><button type="button" className="text-left hover:underline" onClick={(e) => { e.stopPropagation(); setSelectedSubscriber(s) }}>{s.email}</button></td>
+                    <td className="p-3 font-medium max-w-[220px] sm:max-w-none" title={s.email}><button type="button" className="text-left break-all hover:underline" onClick={(e) => { e.stopPropagation(); setSelectedSubscriber(s) }}>{s.email}</button></td>
                     <td className="p-3 text-brutal-muted hidden sm:table-cell" title={name || undefined}>{name || 'None'}</td>
                     <td className="p-3 hidden sm:table-cell" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center gap-2">
@@ -1425,8 +1431,8 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
                     </td>
                     {geoFilter && (
                       <td className="p-3 text-right">
-                        <span className="text-xs font-bold text-brutal-green animate-bounce-in" title={`${s.distance} miles`}>
-                          🏠 {formatDistance(s.distance)}
+                        <span className="text-xs font-bold text-brutal-green inline-flex items-center gap-1 whitespace-nowrap" title="Approximate straight-line distance">
+                          <MapPin size={12} aria-hidden="true"/> {formatDistance(s.distance)}
                         </span>
                       </td>
                     )}
@@ -1445,33 +1451,8 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
               })}
             </tbody>
           </table>
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="border-t border-neutral-200 bg-brutal-bg px-4 py-3 flex items-center justify-between">
-              <span className="text-[10px] font-bold text-brutal-muted uppercase tracking-wider">
-                Page {page} of {totalPages}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page <= 1}
-                  className="px-3 py-1.5 border border-neutral-200 bg-white text-[10px] font-bold uppercase tracking-wider hover:border-neutral-400 transition disabled:opacity-30 disabled:hover:shadow-none"
-                >
-                  ← Previous
-                </button>
-                <span className="text-[10px] font-bold text-brutal-muted px-2">
-                  {((page - 1) * perPage) + 1}-{Math.min(page * perPage, total)} of {total.toLocaleString()}
-                </span>
-                <button
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
-                  className="px-3 py-1.5 border border-neutral-200 bg-white text-[10px] font-bold uppercase tracking-wider hover:border-neutral-400 transition disabled:opacity-30 disabled:hover:shadow-none"
-                >
-                  Next →
-                </button>
-              </div>
-            </div>
-          )}
+          </div>
+          {totalPages > 1 && <ContactPagination page={page} perPage={perPage} total={total} onPage={changePage} onSize={changePageSize} position="bottom" disabled={bulkMoving || bulkRemoving || bulkTagging}/>}
         </div>
       )}
 

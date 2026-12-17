@@ -318,3 +318,7 @@ button:disabled, input:disabled, select:disabled, textarea:disabled, [disabled] 
     scroll-behavior: auto !important;
   }
 }
+
+/* Dashboard rhythm: explicit gaps, unaffected by conditional siblings. */
+.dashboard-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+@media (min-width: 640px) { .dashboard-stack { gap: 24px; } }
