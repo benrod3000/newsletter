@@ -132,12 +132,8 @@ function WorkspaceSettings({ workspaceId, role }) {
     twilio_phone_number: '',
   })
   const [automations, setAutomations] = useState([])
-  const [showNewAutomation, setShowNewAutomation] = useState(false)
-  const [newAutomation, setNewAutomation] = useState({
-    name: '',
-    trigger_type: 'subscriber_joined',
-    action_type: 'send_email',
-  })
+  const [automationsLoading, setAutomationsLoading] = useState(true)
+  const [automationsError, setAutomationsError] = useState(false)
   const [showSecretKey, setShowSecretKey] = useState(false)
   const [testSending, setTestSending] = useState(false)
   const [providerStatus, setProviderStatus] = useState(null)
@@ -345,11 +341,17 @@ function WorkspaceSettings({ workspaceId, role }) {
   }
 
   async function loadAutomations() {
+    setAutomationsLoading(true)
+    setAutomationsError(false)
     try {
       const { data } = await automationsAPI.list(workspaceId)
-      setAutomations(data.automations || [])
-    } catch (error) {
-      console.error('Failed to load automations:', error)
+      if (!Array.isArray(data?.automations)) throw new Error('Saved automations unavailable')
+      setAutomations(data.automations)
+    } catch {
+      setAutomations([])
+      setAutomationsError(true)
+    } finally {
+      setAutomationsLoading(false)
     }
   }
 
@@ -414,34 +416,6 @@ function WorkspaceSettings({ workspaceId, role }) {
       toast.addToast(msg, 'error')
     } finally {
       setTestSending(false)
-    }
-  }
-
-  async function createAutomation() {
-    if (!newAutomation.name.trim()) {
-      toast.addToast('Please enter automation name', 'warning')
-      return
-    }
-    setLoading(true)
-    try {
-      await automationsAPI.create(workspaceId, {
-        ...newAutomation,
-        trigger_config: {},
-        action_config: {},
-      })
-      setNewAutomation({
-        name: '',
-        trigger_type: 'subscriber_joined',
-        action_type: 'send_email',
-      })
-      setShowNewAutomation(false)
-      await loadAutomations()
-      toast.addToast('Automation created successfully!', 'success')
-    } catch (error) {
-      console.error('Failed to create automation:', error)
-      toast.addToast('Failed to create automation', 'error')
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -905,25 +879,27 @@ function WorkspaceSettings({ workspaceId, role }) {
       {activeTab === 'automations' && <div className="dashboard-stack">
           <div>
             <h3 className="text-xl font-semibold tracking-tight mb-1">Smart Automations</h3>
-            <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Review available automation routines and recent activity.</p>
+            <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Review saved configurations and recorded activity. Background automation execution is paused.</p>
           </div>
 
-          {/* Pre-built automation toggle cards */}
+          {/* Read-only automation availability cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             {[
               {
                 id: 'confirm-remind',
                 icon: Mail,
                 title: 'Confirm & Remind',
-                desc: 'Reminds unconfirmed subscribers after 48 hours. Removes them after 7 days.',
-                status: 'Keeps your list clean automatically.',
+                desc: 'Automatic follow-up reminders and seven-day removal are paused. Initial signup confirmations are unchanged.',
+                status: 'Pending contacts are preserved.',
+                availability: 'Paused',
               },
               {
                 id: 'auto-clean',
                 icon: ListFilter,
                 title: 'Auto-Clean Cold Subs',
                 desc: 'Permanent deletion based on missing engagement is not recommended. Existing contacts and opt-outs should be preserved.',
-                status: 'Do not enable automatic deletion during review.',
+                status: 'Automatic deletion is paused.',
+                availability: 'Paused',
               },
               {
                 id: 'smart-tags',
@@ -931,27 +907,33 @@ function WorkspaceSettings({ workspaceId, role }) {
                 title: 'Recorded activity',
                 desc: 'Contact cards show recorded opens and clicks from the past 45 days when permitted. Saved tags are kept separately.',
                 status: 'Calculated when you open a contact.',
+                availability: 'On demand',
               },
               {
                 id: 'welcome-drip',
                 icon: Mail,
                 title: 'Welcome Drip',
-                desc: 'Sends 3 emails over 7 days to new subscribers. Pre-written, ready to go.',
-                status: 'Review welcome messages and their delivery results.',
+                desc: 'A future welcome sequence for consenting new contacts.',
+                status: 'Not available for sending.',
+                availability: 'Coming soon',
+                disabled: true,
               },
               {
                 id: 'weekly-report',
                 icon: BarChart3,
                 title: 'Weekly List Health Report',
-                desc: 'Summarizes list health and suggested next steps.',
-                status: 'Catch problems before they hurt your deliverability.',
+                desc: 'Review current audience evidence in Analytics.',
+                status: 'Automatic reports are not available.',
+                availability: 'Coming soon',
+                disabled: true,
               },
               {
                 id: 're-engagement',
                 icon: RotateCw,
                 title: 'Re-Engagement Rescue',
-                desc: 'When subscribers go quiet, sends win-back emails to bring them back.',
-                status: 'Coming soon.',
+                desc: 'A future permission-aware follow-up workflow.',
+                status: 'Not available for sending.',
+                availability: 'Coming soon',
                 disabled: true,
               },
             ].map((auto) => (
@@ -965,8 +947,8 @@ function WorkspaceSettings({ workspaceId, role }) {
                 </div>
                 <p className="text-[10px] font-bold text-brutal-fg/60 uppercase tracking-wider mb-3">{auto.status}</p>
                 <div className="mt-auto pt-3 border-t border-brutal-fg/20 flex items-center justify-between">
-                  <span className={`text-xs font-bold uppercase tracking-wider ${auto.disabled ? 'text-brutal-muted' : 'text-brutal-green'}`}>
-                    {auto.disabled ? 'Coming soon' : auto.id === 'smart-tags' ? 'On demand' : 'Schedule status not verified'}
+                  <span className={`text-xs font-bold uppercase tracking-wider ${auto.availability === 'On demand' ? 'text-brutal-green' : 'text-brutal-muted'}`}>
+                    {auto.availability}
                   </span>
 
                 </div>
@@ -1022,107 +1004,18 @@ function WorkspaceSettings({ workspaceId, role }) {
           </div>
 
           <div className="border-t-3 border-brutal-fg pt-8">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-semibold tracking-tight">Custom Automations</h3>
-              <Btn
-                variant="primary"
-                size="md"
-                onClick={() => setShowNewAutomation(!showNewAutomation)}
-              >
-                + New Automation
-              </Btn>
-            </div>
-
-          {/* New Automation Form */}
-          {showNewAutomation && (
-            <div className="border border-neutral-200 bg-white p-4 sm:p-5 mb-8">
-              <h4 className="text-lg font-semibold tracking-tight mb-6">Create New Automation</h4>
-              <div className="space-y-5">
-                <div>
-                  <label className="block text-xs font-medium text-neutral-700 mb-1.5">
-                    Automation Name
-                  </label>
-                  <input
-                    type="text"
-                    value={newAutomation.name}
-                    onChange={(e) =>
-                      setNewAutomation({ ...newAutomation, name: e.target.value })
-                    }
-                    placeholder="e.g., Welcome Email"
-                    className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-5">
-                  <div>
-                    <label className="block text-xs font-medium text-neutral-700 mb-1.5">
-                      When should this run?
-                    </label>
-                    <select
-                      value={newAutomation.trigger_type}
-                      onChange={(e) =>
-                        setNewAutomation({
-                          ...newAutomation,
-                          trigger_type: e.target.value,
-                        })
-                      }
-                      className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-bold focus-visible:outline-2"
-                    >
-                      <option value="subscriber_joined">When someone subscribes</option>
-                      <option value="lead_magnet_claimed">When a lead magnet is downloaded</option>
-                      <option value="location_change">When a subscriber moves locations</option>
-                      <option value="custom_webhook">When an external app notifies us</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-neutral-700 mb-1.5">
-                      What should happen?
-                    </label>
-                    <select
-                      value={newAutomation.action_type}
-                      onChange={(e) =>
-                        setNewAutomation({
-                          ...newAutomation,
-                          action_type: e.target.value,
-                        })
-                      }
-                      className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-bold focus-visible:outline-2"
-                    >
-                      <option value="send_email">Send an email</option>
-                      <option value="add_to_list">Add to a list</option>
-                      <option value="send_notification">Send a notification</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <Btn
-                    variant="primary"
-                    size="md"
-                    onClick={createAutomation}
-                    disabled={loading}
-                    loading={loading}
-                  >
-                    {loading ? 'Creating...' : 'Create Automation'}
-                  </Btn>
-                  <Btn
-                    variant="secondary"
-                    size="md"
-                    onClick={() => setShowNewAutomation(false)}
-                  >
-                    Cancel
-                  </Btn>
-                </div>
-              </div>
-            </div>
-          )}
+            <h3 className="text-xl font-semibold tracking-tight mb-2">Custom Automations</h3>
+            <p className="text-sm text-brutal-muted mb-4">Creation and execution are paused while delivery safeguards are reviewed. Existing definitions are retained. You can still send reviewed broadcasts and use capture forms.</p>
 
           {/* Automations List */}
           <div className="space-y-4">
-            {automations.length === 0 ? (
-              <div className="border border-neutral-200 bg-white p-4 sm:p-5 text-center">
-                <p className="font-bold text-brutal-muted uppercase tracking-wider text-sm">No automations yet. Create one to get started!</p>
+            {automationsLoading ? (
+              <p role="status" className="text-sm text-brutal-muted">Loading saved automations...</p>
+            ) : automationsError ? (
+              <p role="alert" className="text-sm text-brutal-red">Saved automations unavailable.</p>
+            ) : automations.length === 0 ? (
+              <div className="border border-neutral-200 bg-white p-4 sm:p-5">
+                <p className="text-sm text-brutal-muted">No saved automation definitions.</p>
               </div>
             ) : (
               automations.map((auto) => (
@@ -1136,6 +1029,7 @@ function WorkspaceSettings({ workspaceId, role }) {
                       <p className="text-sm text-brutal-muted mt-1">
                         {auto.trigger_type} → {auto.action_type}
                       </p>
+                      <p className="text-xs text-brutal-muted mt-1">{auto.is_active ? 'Previously saved as enabled' : 'Previously saved as inactive'}</p>
                       {auto.description && (
                         <p className="text-sm text-brutal-muted mt-1">
                           {auto.description}
@@ -1143,14 +1037,8 @@ function WorkspaceSettings({ workspaceId, role }) {
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span
-                        className={`text-xs font-bold px-2 py-1 border border-brutal-fg ${
-                          auto.is_active
-                            ? 'bg-brutal-green text-white'
-                            : 'bg-brutal-bg text-brutal-muted'
-                        }`}
-                      >
-                        {auto.is_active ? 'Active' : 'Inactive'}
+                      <span className="text-xs font-bold px-2 py-1 border border-neutral-200 bg-brutal-bg text-brutal-muted">
+                        Execution paused
                       </span>
                     </div>
                   </div>

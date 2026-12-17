@@ -91,9 +91,9 @@ const PAGE_HELP = {
   },
   '/dashboard/settings': {
     title: 'Settings',
-    what: 'Configure your workspace. Set up your email provider, toggle automations, manage your team, and enable sandbox mode for testing.',
+    what: 'Configure your workspace. Set up your email provider, review saved automation definitions, manage your team, and enable sandbox mode for testing.',
     actions: [
-      { label: 'Set up automations', tip: 'Review saved tags and recent recorded activity in Contacts. Check automation settings before enabling sending or cleanup.' },
+      { label: 'Review automation availability', tip: 'Custom automations, background reminders and automatic cleanup are paused. Existing contacts and definitions are retained.' },
       { label: 'Add email provider', tip: 'Use SendGrid (free tier), Resend, or bring your own SES keys' },
       { label: 'Configure fallback provider', tip: 'Add a backup provider. Review provider health and configured fallback before sending.' },
       { label: 'Sandbox mode', tip: 'Enable to test broadcasts without sending real emails. Analytics populate with synthetic data' },

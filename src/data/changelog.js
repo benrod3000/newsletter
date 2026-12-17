@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 17, 2026",
       items: [
         {
+          title: "Background automations paused for safety",
+          body: "Custom automation creation and execution, automatic confirmation reminders, seven-day pending-contact removal and automatic cleanup are paused. Existing contacts, opt-outs, saved definitions and past activity are retained. Settings distinguishes paused workflows from recorded on-demand activity. Normal reviewed broadcasts, initial signup confirmations and requested capture-form deliveries remain separate.",
+        },
+        {
           title: "Contact activity without guesswork",
           body: "Contact cards separate saved labels from recent recorded open and click activity. Existing tags are retained; old automatic classifications are no longer refreshed. Recent activity is calculated on request when tracking permission permits, and does not establish a person's interests or intent.",
         },
