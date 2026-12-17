@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Private Audience Discovery",
+          body: "Analyze your own CSV in a separate browser-only tool without creating an account or uploading contact data. See duplicate addresses, missing fields, supplied subscription-status labels and geographic coverage. Download an aggregate report without contact identifiers or locality labels. No external enrichment or verified-consent claims.",
+        },
+        {
           title: "Create a sample Audience Blueprint",
           body: "Choose a campaign goal, compare permission-aware geographic candidates, review location and permission gaps, and carry the exact selection into simulated broadcast review. Download an aggregate fictional report without contact identifiers. Runs locally with no additional services.",
         },

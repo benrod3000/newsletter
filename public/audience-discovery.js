@@ -1,0 +1,92 @@
+import { MAX_BYTES, parseCsv, detectColumns, analyzeAudience, discoveryReport } from './audience-discovery-core.js'
+const el=id=>document.getElementById(id)
+const fields=[['email','Email (required)'],['status','Subscription status'],['city','City'],['region','State / region'],['country','Country'],['lat','Latitude'],['lng','Longitude'],['source','Coordinate source']]
+let parsed=null,report=null,version=0
+function showError(message){el('error').textContent=message;el('error').hidden=false}
+function hideError(){el('error').hidden=true;el('error').textContent=''}
+function resetResults(){report=null;el('results').hidden=true;for(const id of ['metrics','statuses','markets','steps'])el(id).replaceChildren();el('summary').textContent=''}
+function clear(){version++;parsed=null;resetResults();el('mapping').hidden=true;el('fields').replaceChildren();el('csv-file').value='';el('status').textContent='';hideError()}
+function load(text){
+  parsed=parseCsv(text)
+  const mapping=detectColumns(parsed.headers)
+  el('fields').replaceChildren()
+  for(const [key,label] of fields){
+    const wrap=document.createElement('label');wrap.textContent=label
+    const select=document.createElement('select');select.id='map-'+key
+    const none=document.createElement('option');none.value='-1';none.textContent='Not selected';select.append(none)
+    parsed.headers.forEach((h,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=(i+1)+'. '+(h.trim().slice(0,80)||'(blank header)');select.append(o)})
+    select.value=String(mapping[key]);wrap.append(select);el('fields').append(wrap)
+  }
+  el('mapping').hidden=false
+  el('status').textContent=parsed.rows.length.toLocaleString()+' nonempty data rows read locally.'
+}
+el('csv-file').addEventListener('change',async event=>{
+  const file=event.target.files?.[0];clear();if(!file)return
+  const token=version
+  if(file.size>MAX_BYTES){showError('Choose a UTF-8 CSV no larger than 5 MB.');return}
+  el('status').textContent='Reading locally…'
+  try{
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+    if(token!==version)return
+    load(text)
+  }catch(error){if(token===version){parsed=null;el('status').textContent='';showError(error instanceof Error&&error.message.startsWith('CSV')?error.message:'Could not read a valid UTF-8 CSV. Check the format and try again.')}}
+})
+el('sample').addEventListener('click',()=>{
+  clear()
+  const cities=[['Austin','TX','US','30.2672','-97.7431'],['Austin','TX','US','30.2672','-97.7431'],['Dallas','TX','US','32.7767','-96.7970'],['Denver','CO','US','39.7392','-104.9903']]
+  const rows=Array.from({length:200},(_,i)=>{const [city,region,country,lat,lng]=cities[i%4];return ['contact'+(i+1)+'@example.com',i%10===0?'pending':i%10===1?'unsubscribed':'subscribed',i<180?city:'',i<180?region:'',i<180?country:'',i<160?lat:'',i<160?lng:'',i<120?'ip_estimate':''].join(',')})
+  load(['email,status,city,state,country,latitude,longitude,coordinate_source',...rows,rows[0],',pending,,,,,,','not-an-email,active,,,,,,'].join('\n'))
+  el('status').textContent='Fictional sample loaded. '+parsed.rows.length+' data rows.'
+})
+function node(tag,content,className){const n=document.createElement(tag);if(content!==undefined)n.textContent=String(content);if(className)n.className=className;return n}
+function metric(label,value,detail,denominator){
+  const card=node('div',undefined,'metric');card.append(node('small',label),node('strong',value.toLocaleString()),node('small',detail))
+  if(denominator>0){const p=node('progress');p.max=denominator;p.value=value;p.setAttribute('aria-label',label);card.append(p)}
+  el('metrics').append(card)
+}
+function stat(parent,label,n,total){
+  const row=node('div',undefined,'stat');row.append(node('span',label),node('strong',n.toLocaleString()))
+  if(total>0){const p=node('progress');p.max=total;p.value=n;p.setAttribute('aria-label',label);row.append(p)}
+  el(parent).append(row)
+}
+function render(r){
+  el('summary').textContent=r.rows.toLocaleString()+' data rows → '+r.total.toLocaleString()+' distinct email-shaped addresses. Counts describe this file, not a verified subscriber list.'
+  metric('Distinct email-shaped addresses',r.total,'Syntax only; not mailbox validation.',r.rows)
+  metric('Duplicate valid-email rows',r.duplicates,'Repeated addresses counted once.',r.rows)
+  metric('Missing or malformed email',r.missingEmail+r.invalid,'Rows excluded from address-level analysis.',r.rows)
+  metric('City labels on file',r.cityCoverage,'Supplied locality labels.',r.total)
+  metric('Usable coordinate pairs',r.located,'Valid numeric ranges, not verified accuracy.',r.total)
+  metric('Recognized location-source labels',r.knownSource,'Supplied IP or browser labels, not authenticated evidence.',r.total)
+  for(const [label,key] of [['Positive status','positive'],['Opt-out / suppression / bounce','negative'],['Pending','pending'],['Unknown','unknown'],['Conflicting duplicate status','conflict']])stat('statuses',label,r.statuses[key],r.total)
+  if(!r.markets.length)el('markets').append(node('p','No locality group has at least three distinct addresses, or no city column was selected.'))
+  for(const m of r.markets)stat('markets',m.label,m.count,r.total)
+  const steps=[]
+  if(r.duplicates)steps.push('Review repeated addresses and reconcile conflicting source records before importing.')
+  if(r.missingEmail+r.invalid)steps.push('Correct or exclude rows with missing or malformed email addresses.')
+  if(r.statuses.unknown+r.statuses.conflict+r.statuses.pending)steps.push('Review permission and confirmation evidence separately; do not infer marketing consent.')
+  if(r.statuses.negative)steps.push('Preserve opt-out, suppression and bounce restrictions.')
+  if(r.located<r.total)steps.push('Review geographic coverage. Optional, disclosed location collection can help with future records.')
+  steps.push('Validate your data independently before sending. Geographic labels do not verify a home address.')
+  for(const s of steps)el('steps').append(node('li',s))
+  el('results').hidden=false
+}
+el('analyze').addEventListener('click',()=>{
+  resetResults();hideError();if(!parsed)return
+  try{
+    const mapping=Object.fromEntries(fields.map(([key])=>[key,Number(el('map-'+key).value)]))
+    const used=Object.values(mapping).filter(v=>v>=0)
+    if(new Set(used).size!==used.length)throw new Error('Choose a different column for each selected field.')
+    report=analyzeAudience(parsed,mapping);render(report)
+    // Retain only aggregates after analysis; reselect the file to change mapping.
+    parsed=null;el('fields').replaceChildren();el('mapping').hidden=true
+    el('status').textContent='Analysis complete. Source rows cleared from the analyzer; choose the file again to change column mapping.'
+  }catch(error){showError(error instanceof Error?error.message:'Analysis failed.')}
+})
+for(const id of ['clear','clear-results'])el(id).addEventListener('click',clear)
+el('download').addEventListener('click',()=>{
+  if(!report)return
+  const url=URL.createObjectURL(new Blob([discoveryReport(report)],{type:'text/plain;charset=utf-8'}))
+  const link=node('a');link.href=url;link.download='veloce-audience-discovery.txt';document.body.append(link);link.click();link.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),1000)
+})
+window.addEventListener('pagehide',clear)
