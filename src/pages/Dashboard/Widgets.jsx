@@ -79,11 +79,11 @@ const DEFAULT_FORM = {
 }
 
 const WIDGET_TYPES = [
-  { value: 'lead_magnet', icon: Download, label: 'Lead Magnet', desc: 'Collects emails, sends a download link' },
-  { value: 'newsletter', icon: Mail, label: 'Newsletter Signup', desc: 'Simple email collection for newsletters' },
-  { value: 'event_rsvp', icon: Calendar, label: 'Event RSVP', desc: 'Collects name + email for event registration' },
-  { value: 'coupon', icon: Ticket, label: 'Coupon Code', desc: 'Displays a coupon code after signup' },
-  { value: 'feedback', icon: MessageSquare, label: 'Feedback Form', desc: 'Collects email + brief message' },
+  { value: 'lead_magnet', icon: Download, label: 'Lead Magnet', goal: 'Give something away', desc: 'Offer music, artwork or a file by email.' },
+  { value: 'newsletter', icon: Mail, label: 'Newsletter Signup', goal: 'Build a following', desc: 'Give people a way to subscribe.' },
+  { value: 'event_rsvp', icon: Calendar, label: 'Event RSVP', goal: 'Bring people together', desc: 'Collect names and emails for an event.' },
+  { value: 'coupon', icon: Ticket, label: 'Coupon Code', goal: 'Reward your audience', desc: 'Show an offer after signup.' },
+  { value: 'feedback', icon: MessageSquare, label: 'Feedback Form', goal: 'Listen to your audience', desc: 'Collect an email and a short message.' },
 ]
 
 /*
@@ -98,7 +98,7 @@ const WIDGET_TYPES = [
  * has nowhere to live regardless of whether sending works.
  */
 if (SMS_ENABLED) {
-  WIDGET_TYPES.push({ value: 'sms_list', icon: Phone, label: 'SMS List', desc: 'Collects a phone number alongside the email' })
+  WIDGET_TYPES.push({ value: 'sms_list', icon: Phone, label: 'SMS List', goal: 'Stay in touch by text', desc: 'Collect a phone number alongside email.' })
 }
 
 /**
@@ -493,8 +493,8 @@ function WorkspaceWidgets({ workspaceId, role }) {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-brutal-muted mb-2">Acquisition</p>
-          <h2 className="text-3xl font-semibold tracking-tight leading-tight">{step === 0 ? 'Capture Forms' : editingId ? 'Edit capture form' : 'Create a capture form'}</h2>
-          <p className="text-sm text-brutal-muted mt-2">Create, customize and embed signup forms for your audience.</p>
+          <h2 className="text-3xl font-heading uppercase tracking-tight leading-tight">{step === 0 ? 'Capture Forms' : editingId ? 'Edit capture form' : 'Create a capture form'}</h2>
+          <p className="text-sm text-brutal-muted mt-2">{step === 0 ? 'Give people a direct way to stay connected.' : 'Choose a purpose, set permission and fields, then review before publishing.'}</p>
         </div>
         {step === 0 && canEdit && (
           <Btn
@@ -515,8 +515,12 @@ function WorkspaceWidgets({ workspaceId, role }) {
 
           <div className="p-4 sm:p-6 space-y-5">
             <div>
-              <p className="text-sm font-semibold mb-2">What are you collecting?</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {!editingId && <div className="border-l-4 border-brutal-yellow bg-brutal-fg text-white px-4 py-4 mb-4">
+                <p className="text-xs font-semibold uppercase tracking-widest text-brutal-yellow">01 / Capture</p>
+                <p className="font-heading uppercase text-2xl sm:text-3xl leading-tight mt-1">Give people a reason to stay connected.</p>
+              </div>}
+              <h3 className="text-sm font-semibold mb-2">What do you want to accomplish?</h3>
+              <div role="group" aria-label="Capture form purpose" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {WIDGET_TYPES.map((t) => (
                   <button
                     key={t.value}
@@ -526,7 +530,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                     className={`flex items-center gap-3 min-h-14 text-left p-3 border transition focus-visible:outline-2 focus-visible:outline-offset-2 ${form.type === t.value ? 'border-brutal-green bg-brutal-green/5' : 'border-neutral-200 bg-white hover:border-neutral-400'}`}
                   >
                     <t.icon size={19} className="text-brutal-green shrink-0" aria-hidden="true"/>
-                    <span className="flex-1 min-w-0"><span className="font-semibold text-sm block">{t.label}</span><span className="text-xs text-neutral-600 block mt-0.5">{t.desc}</span></span>
+                    <span className="flex-1 min-w-0"><span className="font-semibold text-sm block">{t.goal}</span><span className="text-xs text-neutral-700 block mt-0.5">{t.label} · {t.desc}</span></span>
                     {form.type === t.value && <Check size={17} className="text-brutal-green shrink-0" aria-hidden="true"/>}
                   </button>
                 ))}

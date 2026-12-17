@@ -34,6 +34,21 @@ async function startForm() {
 }
 
 describe('capture form safety', () => {
+  it('presents human goals without adding steps or altering form presets', async () => {
+    render(<WidgetsPage />)
+    await startForm()
+    expect(screen.getByText('Give people a reason to stay connected.')).toBeInTheDocument()
+    const giveaway = screen.getByRole('button', {name:/give something away/i})
+    expect(giveaway).toHaveAttribute('aria-pressed','true')
+    const event = screen.getByRole('button',{name:/bring people together/i})
+    fireEvent.click(event)
+    expect(event).toHaveAttribute('aria-pressed','true')
+    expect(giveaway).toHaveAttribute('aria-pressed','false')
+    fireEvent.click(screen.getByRole('button',{name:/next: permission/i}))
+    expect(screen.getByRole('button',{name:'First Name'})).toHaveAttribute('aria-pressed','true')
+    expect(screen.getByRole('button',{name:'Last Name'})).toHaveAttribute('aria-pressed','true')
+    expect(m.create).not.toHaveBeenCalled()
+  })
   it('validates the editable name rather than a generated public URL', async () => {
     render(<WidgetsPage />)
     await screen.findByRole('button', { name: /new form/i })

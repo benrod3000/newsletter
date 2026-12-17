@@ -1,6 +1,8 @@
 # Veloce
 
-A newsletter platform. No rounding. No gradients. Just 3px borders and a yellow button that does what you want.
+An independent audience platform. Sharp corners, editorial typography and a yellow button that does what you want.
+
+[Design principles: wow without complexity](DESIGN.md)
 
 [https://newsletter.brod3000.com](https://newsletter.brod3000.com)
 

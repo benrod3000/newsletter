@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Start a capture form with a purpose",
+          body: "Choose the result you want, from building a following to bringing people together. Familiar form types stay visible, and the existing setup, permission, design and review steps remain unchanged.",
+        },
+        {
           title: "A cleaner mobile capture form builder",
           body: "Compact step navigation, icon-based form types, lighter controls and accessible field errors. Public URLs are generated on publish, including forms with non-Latin names. Form editing and deletion are restricted to editing roles; deletion is separated from everyday actions and requires confirmation. Existing embedded forms are unchanged.",
         },
