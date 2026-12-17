@@ -15,6 +15,8 @@ import ConfirmModal from '../../components/ConfirmModal'
 import PromptModal from '../../components/PromptModal'
 import { STATUS_FILTERS, HEALTH_STYLES } from './Subscribers/constants'
 
+import { LOCATION_SOURCES, isLocationSource, sourceResponseMatches } from '../../lib/location-source'
+
 export default function SubscribersPage() {
   const { workspaceId, email } = useAuthStore()
   const storageKey = radiusStorageKey(workspaceId, email)
@@ -25,9 +27,11 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
   const toast = useToast()
   const [subscribers, setSubscribers] = useState([])
   const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
+  const [requestLoading, setLoading] = useState(true)
+  const [resolvedFilterKey, setResolvedFilterKey] = useState(null)
   const [error, setError] = useState(null)
   const [statusFilter, setStatusFilter] = useState('')
+  const [coordinateSource, setCoordinateSource] = useState('all')
   const [search, setSearch] = useState('')
   const [showAddForm, setShowAddForm] = useState(false)
   const [newSubscriber, setNewSubscriber] = useState({ email: '', first_name: '', last_name: '' })
@@ -104,7 +108,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
     .filter(l => Number.isFinite(l.lat) && Number.isFinite(l.lng))
     .map(l => `${l.lat},${l.lng},${l.radius ?? 10}`)
     .join(';')
-  const sameWorkspace = geoSummary !== null && geoSummary.workspaceId === workspaceId
+  const sameWorkspace = geoSummary !== null && geoSummary.workspaceId === workspaceId && geoSummary.coordinateSource === coordinateSource
   const matchingSummary = sameWorkspace && geoSummary?.areas === geoPreviewAreas
   const geoClusters = sameWorkspace ? geoSummary.clusters : null
   const geoInRange = matchingSummary ? geoSummary.inRange : null
@@ -142,13 +146,20 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
   const [savingSegment, setSavingSegment] = useState(false)
   const [page, setPage] = useState(1)
   const [perPage] = useState(50)
-  const searchTimer = useRef(null)
+  const filterKey = JSON.stringify([workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, search, coordinateSource])
+  const loading = requestLoading || filterKey !== resolvedFilterKey
 
   useEffect(() => {
-    if (workspaceId) loadSubscribers()
+    const timer = setTimeout(() => { if (workspaceId) loadSubscribers() }, 250)
     document.title = 'Contacts | Veloce'
+    return () => {
+      clearTimeout(timer)
+      // Invalidate all outstanding requests, including those started after this effect.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      loadSeq.current++
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page])
+  }, [workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, search, coordinateSource])
 
   useEffect(() => {
     if (!workspaceId) return
@@ -176,12 +187,13 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
     let cancelled = false
     const t = setTimeout(() => {
       subscribersAPI
-        .geoSummary(workspaceId, geoPreviewAreas ? { areas: geoPreviewAreas } : {})
+        .geoSummary(workspaceId, { ...(geoPreviewAreas ? { areas: geoPreviewAreas } : {}), ...(coordinateSource !== 'all' ? { coordinate_source: coordinateSource } : {}) })
         .then(({ data }) => {
           if (cancelled) return
           const payload = data?.data ?? data ?? {}
+          if (!sourceResponseMatches(coordinateSource, payload)) throw new Error('Location source filter unavailable')
           setGeoSummary({
-            workspaceId, areas: geoPreviewAreas, clusters: payload.clusters ?? [],
+            workspaceId, coordinateSource, areas: geoPreviewAreas, clusters: payload.clusters ?? [],
             inRange: typeof payload.inRange === 'number' ? payload.inRange : null,
             emailEligibleInRange: Number.isSafeInteger(payload.emailEligibleInRange) && payload.emailEligibleInRange >= 0 ? payload.emailEligibleInRange : null,
             coverage: payload.coverage ?? null,
@@ -190,7 +202,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
         .catch((err) => {
           if (cancelled) return
           setGeoSummary(previous => ({
-            workspaceId, areas: geoPreviewAreas,
+            workspaceId, coordinateSource, areas: geoPreviewAreas,
             clusters: previous?.workspaceId === workspaceId ? previous.clusters : null,
             inRange: null,
           }))
@@ -202,7 +214,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
       cancelled = true
       clearTimeout(t)
     }
-  }, [workspaceId, geoPreview.open, geoPreviewAreas])
+  }, [workspaceId, geoPreview.open, geoPreviewAreas, coordinateSource])
 
   /**
    * The filter currently on screen, as query params.
@@ -213,6 +225,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
    */
   function activeFilterParams() {
     const params = {}
+    if (coordinateSource !== 'all') params.coordinate_source = coordinateSource
     if (statusFilter) params.status = statusFilter
     if (dateFrom) params.joined_after = dateFrom
     if (dateTo) params.joined_before = dateTo
@@ -243,7 +256,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
   }
 
   /** True when anything is narrowing the list, so the UI can say what it will act on. */
-  const filterActive = Boolean(statusFilter || dateFrom || dateTo || search.trim() || geoFilter)
+  const filterActive = Boolean(coordinateSource !== 'all' || statusFilter || dateFrom || dateTo || search.trim() || geoFilter)
 
   async function loadSubscribers() {
     const seq = ++loadSeq.current
@@ -258,27 +271,19 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
       const params = { ...activeFilterParams(), limit: perPage, offset: (page - 1) * perPage }
       const { data } = await subscribersAPI.list(workspaceId, params)
       if (seq !== loadSeq.current) return // A newer request has already answered.
+      if (!sourceResponseMatches(coordinateSource, data)) throw new Error('Location source filter unavailable')
       setSubscribers(data.subscribers || [])
       setTotal(data.total ?? data.subscribers?.length ?? 0)
     } catch (err) {
       if (seq !== loadSeq.current) return
       console.error('Failed to load subscribers:', err)
-      setError('Could not load subscribers. Is the API running?')
+      setSubscribers([])
+      setTotal(0)
+      setError('Could not load contacts. Try again.')
     } finally {
-      if (seq === loadSeq.current) setLoading(false)
+      if (seq === loadSeq.current) { setResolvedFilterKey(filterKey); setLoading(false) }
     }
   }
-
-  // Debounced search // resets to page 1 and reloads from server
-  useEffect(() => {
-    if (searchTimer.current) clearTimeout(searchTimer.current)
-    searchTimer.current = setTimeout(() => {
-      setPage(1)
-      if (workspaceId) loadSubscribers()
-    }, 350)
-    return () => { if (searchTimer.current) clearTimeout(searchTimer.current) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search])
 
   const totalPages = Math.max(1, Math.ceil(total / perPage))
 
@@ -356,12 +361,13 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
       const { data } = await subscribersAPI.list(workspaceId, {
         ...activeFilterParams(), limit: PAGE, offset,
       })
+      if (!sourceResponseMatches(coordinateSource, data)) throw new Error('Location source filter unavailable')
       const rows = data.subscribers || []
       out.push(...rows.map((s) => s.id))
       const totalMatching = data.total ?? out.length
       if (rows.length < PAGE || out.length >= totalMatching) break
       // A filter matching the whole workspace is a mis-click, not a request.
-      if (out.length >= 25000) break
+      if (out.length >= 25000) throw new Error('Too many matching contacts')
     }
     return out
   }
@@ -496,6 +502,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
     setSavingSegment(true)
     try {
       const filters = {}
+      if (coordinateSource !== 'all') filters.coordinateSource = coordinateSource
       if (statusFilter) filters.status = statusFilter
       if (search.trim()) filters.search = search.trim()
       if (dateFrom) filters.dateFrom = dateFrom
@@ -516,6 +523,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
 
   function applySegment(s) {
     const f = s.filters || {}
+    if (f.coordinateSource !== undefined && !isLocationSource(f.coordinateSource)) { toast.addToast('Invalid saved location source. Filter not applied.', 'error'); return }
     const radius = normalizeRadiusFilter(f.geoFilter)
     if (f.geoFilter && !radius) {
       toast.addToast('This saved filter has an invalid radius. It was not applied.', 'error')
@@ -523,6 +531,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
     }
     setPage(1)
     setSelectedIds(new Set())
+    setCoordinateSource(f.coordinateSource || 'all')
     setStatusFilter(f.status || '')
     setSearch(f.search || '')
     setDateFrom(f.dateFrom || '')
@@ -534,6 +543,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
   function clearSegment() {
     setPage(1)
     setSelectedIds(new Set())
+    setCoordinateSource('all')
     setStatusFilter('')
     setSearch('')
     setDateFrom('')
@@ -564,6 +574,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
    * saying which set it means.
    */
   async function exportCsv({ selection = false } = {}) {
+    if (!selection && (loading || error)) { toast.addToast('Load the matching contacts before exporting.', 'error'); return }
     const ids = selection ? [...selectedIds] : []
     if (selection && ids.length === 0) return
 
@@ -575,6 +586,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
       const params = selection ? { ids: ids.join(',') } : activeFilterParams()
 
       const response = await subscribersAPI.exportCsv(workspaceId, params)
+      if (!selection && coordinateSource !== 'all' && response.headers?.['x-velo-coordinate-source'] !== coordinateSource) throw new Error('Location source filter unavailable')
       const blob = response.data
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -930,7 +942,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
           {STATUS_FILTERS.map((f) => (
             <button
               key={f.value}
-              onClick={() => setStatusFilter(f.value)}
+              onClick={() => { setPage(1); setSelectedIds(new Set()); setActiveSegmentId(null); setStatusFilter(f.value) }}
               className={`shrink-0 px-4 py-2 text-xs font-medium border-r border-brutal-fg last:border-r-0 transition ${
                 statusFilter === f.value
                   ? 'bg-brutal-yellow text-brutal-fg'
@@ -950,17 +962,17 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
         <div className="flex items-end gap-2">
           <label className="flex flex-col gap-1">
             <span className="text-xs font-medium text-brutal-muted">Joined after</span>
-            <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
+            <input type="date" value={dateFrom} onChange={(e) => { setPage(1); setSelectedIds(new Set()); setActiveSegmentId(null); setDateFrom(e.target.value) }}
               className="px-3 py-2 bg-white border border-neutral-200 text-xs font-bold focus-visible:outline-2" />
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-xs font-medium text-brutal-muted">Joined before</span>
-            <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
+            <input type="date" value={dateTo} onChange={(e) => { setPage(1); setSelectedIds(new Set()); setActiveSegmentId(null); setDateTo(e.target.value) }}
               className="px-3 py-2 bg-white border border-neutral-200 text-xs font-bold focus-visible:outline-2" />
           </label>
           {(dateFrom || dateTo) && (
             <button
-              onClick={() => { setDateFrom(''); setDateTo('') }}
+              onClick={() => { setPage(1); setSelectedIds(new Set()); setActiveSegmentId(null); setDateFrom(''); setDateTo('') }}
               className="px-2 py-2 border border-neutral-200 bg-white text-xs font-medium text-brutal-red hover:bg-brutal-red/10 transition"
             >
               Clear
@@ -970,7 +982,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
         <input
           type="text"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setPage(1); setSelectedIds(new Set()); setActiveSegmentId(null); setSearch(e.target.value) }}
           placeholder="Search by email or name..."
           className="flex-1 max-w-sm px-4 py-2.5 bg-white border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
         />
@@ -981,6 +993,13 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
         )}
       </div>
 
+      <div className="flex flex-wrap items-center gap-3 border border-neutral-200 p-3">
+        <label htmlFor="coordinate-source" className="text-sm font-medium">Saved location source</label>
+        <select id="coordinate-source" value={coordinateSource} onChange={e => { setPage(1); setSelectedIds(new Set()); setActiveSegmentId(null); setCoordinateSource(e.target.value) }} className="text-sm border border-neutral-200 p-2 bg-white focus-visible:outline-2">
+          {LOCATION_SOURCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+        <span className="text-xs text-neutral-600">Device and IP locations are not verified addresses.</span>
+      </div>
       {/* Geo-radius filter */}
       {/*
         Both handlers only set state. They used to also call loadSubscribers()
@@ -1017,6 +1036,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
         emailEligibleInRange={geoEmailEligible}
         coverage={geoCoverage}
         summaryLoading={geoSummaryLoading}
+        sourceFiltered={coordinateSource !== 'all'}
         onPreview={setGeoPreview}
       />
 
@@ -1031,7 +1051,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
         Shown only when something is actually narrowing the list, so it does not
         offer to make a list of every contact in the workspace by default.
       */}
-      {filterActive && !loading && total > 0 && (
+      {filterActive && !loading && !error && total > 0 && (
         <div className="flex flex-wrap items-center gap-2 border border-neutral-200 bg-brutal-yellow/20 px-4 py-3">
           <span className="text-xs font-medium">
             {total.toLocaleString()} contact{total === 1 ? '' : 's'} match this filter

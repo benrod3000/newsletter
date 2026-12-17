@@ -215,6 +215,7 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove, o
             {subscriber.sms_consent && <Row label="SMS Consent" value="Yes" />}
             {subscriber.date_of_birth && <Row label="Date of Birth" value={subscriber.date_of_birth} />}
             {location && <Row label="Saved location" value={location} />}
+            {Number.isFinite(subscriber.latitude) && Number.isFinite(subscriber.longitude) && Math.abs(subscriber.latitude) <= 90 && Math.abs(subscriber.longitude) <= 180 && <Row label="Saved coordinate source" value={subscriber.coordinate_source === 'ip_estimate' ? 'IP-derived estimate' : subscriber.coordinate_source === 'browser_reported' ? 'Visitor-shared coordinates' : 'Unknown source'} />}
             {subscriber.postal_code && <Row label="ZIP / Postal" value={subscriber.postal_code} />}
             {(Number.isFinite(subscriber.latitude) && Number.isFinite(subscriber.longitude) && Math.abs(subscriber.latitude) <= 90 && Math.abs(subscriber.longitude) <= 180) && (
               <div className="flex items-center justify-between py-1.5">
