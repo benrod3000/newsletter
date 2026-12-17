@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Reporting release quality checks",
+          body: "Media kit export approval is checked against the displayed evidence, and stale workspace requests are canceled on exit. Added regression coverage for refreshed evidence, viewer restrictions, blocked print windows and hidden-tab timing.",
+        },
+        {
           title: "Less background reporting traffic",
           body: "Analytics, live activity and deliverability refresh only while their tab is visible, wait for the current request before starting another, and cancel obsolete requests when leaving a page or changing scope. Returning to a stale tab refreshes its evidence. Deliverability no longer reuses a persisted workspace-only cache. Broadcast processing and delivery safeguards are unchanged.",
         },

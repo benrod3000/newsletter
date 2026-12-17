@@ -50,6 +50,21 @@ describe('visible reporting polls',()=>{
     await vi.advanceTimersByTimeAsync(60000)
     expect(task).toHaveBeenCalledTimes(1)
   })
+  it('does not postpone a stale refresh skipped just before a tab becomes hidden',async()=>{
+    const task=vi.fn(async()=>{})
+    poll=startVisiblePolling(task,60000)
+    await vi.advanceTimersByTimeAsync(0)
+    visibility(true)
+    await vi.advanceTimersByTimeAsync(600000)
+    visibility(false)
+    const pending=poll.refresh()
+    visibility(true)
+    await pending
+    expect(task).toHaveBeenCalledTimes(1)
+    visibility(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(task).toHaveBeenCalledTimes(2)
+  })
   it('starts only when visible and recovers after a rejected read',async()=>{
     visibility(true)
     const task=vi.fn().mockRejectedValueOnce(new Error('network')).mockResolvedValue(undefined)

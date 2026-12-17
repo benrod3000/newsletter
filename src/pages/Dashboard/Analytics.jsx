@@ -607,8 +607,8 @@ function LivePulse({ workspaceId }) {
 }
 
 export default function AnalyticsPage() {
-  const { workspaceId, email } = useAuthStore()
-  return <WorkspaceAnalytics key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} />
+  const { workspaceId, email, role } = useAuthStore()
+  return <WorkspaceAnalytics key={JSON.stringify([workspaceId, email, role])} workspaceId={workspaceId} />
 }
 
 function WorkspaceAnalytics({ workspaceId }) {
@@ -655,7 +655,7 @@ function WorkspaceAnalytics({ workspaceId }) {
     document.title = 'Analytics | Veloce'
     const poll = startVisiblePolling(loadOverview, 60000)
     overviewPoll.current = poll
-    return () => { poll.stop(); overviewPoll.current = null; requestSequence.current++ }
+    return () => { poll.stop(); overviewPoll.current = null }
   }, [workspaceId, days, loadOverview])
 
   useEffect(() => {

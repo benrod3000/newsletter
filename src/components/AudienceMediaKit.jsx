@@ -13,22 +13,25 @@ export default function AudienceMediaKit({overview=null,days=30,workspaceId,mark
   const [loading,setLoading]=useState(false)
   const [error,setError]=useState('')
   const [reviewed,setReviewed]=useState('')
-  const sequence=useRef(0)
-  useEffect(()=>()=>{sequence.current++},[])
+  const request=useRef(null)
+  useEffect(()=>()=>request.current?.abort(),[])
   async function load(){
-    const id=++sequence.current
+    if(role!=='owner'&&role!=='editor')return
+    request.current?.abort()
+    const controller=new AbortController()
+    request.current=controller
     setLoading(true);setLoaded(null);setError('');setReviewed('')
     try{
-      const {data:body}=await analyticsAPI.overview(workspaceId,{days})
-      if(id!==sequence.current)return
+      const {data:body}=await analyticsAPI.overview(workspaceId,{days},controller.signal)
+      if(controller.signal.aborted)return
       const data=body?.data??body
       // Validate the complete reporting window before enabling export.
       buildMediaKit({overview:data,days,subject:'Preview',purpose:'general',market})
       setLoaded(data)
     }catch{
-      if(id===sequence.current)setError('Could not load complete audience evidence. Try again.')
+      if(!controller.signal.aborted)setError('Could not load complete audience evidence. Try again.')
     }finally{
-      if(id===sequence.current)setLoading(false)
+      if(!controller.signal.aborted)setLoading(false)
     }
   }
   if(role!=='owner'&&role!=='editor')return null

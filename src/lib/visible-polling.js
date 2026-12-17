@@ -17,18 +17,19 @@ export function startVisiblePolling(task, intervalMs) {
     if (controller.signal.aborted || document.hidden) return
     if (pending) return pending
     clear()
-    const first = initial
-    initial = false
+    let started = false
     pending = Promise.resolve().then(() => {
-      if (!controller.signal.aborted && !document.hidden) return task(controller.signal, first)
-      // If hidden before the queued request starts, preserve the initial load.
-      if (first) initial = true
+      if (controller.signal.aborted || document.hidden) return
+      started = true
+      const first = initial
+      initial = false
+      return task(controller.signal, first)
     }).catch(() => {
       // The calling page owns its error display. A rejected read must not
       // stop scheduling subsequent visible refreshes.
     }).finally(() => {
       pending = null
-      lastFinished = initial ? null : Date.now()
+      if (started) lastFinished = Date.now()
       schedule()
     })
     return pending
