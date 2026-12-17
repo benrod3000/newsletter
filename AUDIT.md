@@ -51,10 +51,24 @@ Use a 0–10 grade for each dimension only after sufficient verification. Record
 | TAG-04 | P2 | Notes/tags read logs errors but responds with empty arrays; frontend cannot distinguish missing data from read failure. History aggregates manual and automated tags without source distinction. Verify errors, ownership and label accuracy. |
 | AUD-01 | P1 | Contacts list falls back to displayed page length if server total absent. Require exact valid server count for selection actions. |
 | AUD-02 | P1 | Filter-to-list pagination accepts missing totals, duplicates or concurrent drift and checks cap after termination. Test bounded, stable enumeration and refuse partial results. |
-| SEC-01 | P1 candidate | Export endpoint uses workspace authentication without a visible explicit export-role guard in inspected handler. Verify actual wrapper policy, role expectations and personal-data permissions; do not call an intended capability a vulnerability without evidence. |
+| SEC-01 | P2 | Viewer CSV export is blocked by backend minRole editor (source confirmed); Contacts still renders export actions without the matching role gate. Verify with an authenticated viewer and hide unavailable actions. No evidence of unauthorized CSV disclosure to viewers. |
 | SEC-02 | P1 candidate | Raw IP retention, orphaned submissions and end-to-end erasure need verification. Review data minimization and role restrictions. |
 | OPS-01 | P2 | Temporary exact preview-origin authorization is deployed. Once preview QA is retired, remove configuration in a deliberate backend release and verify CORS policy. |
 | UX-01 | P1/P2 pending | Authenticated mobile/desktop rendering and core flows not verified. Grade only after actual browser evidence. |
+
+## Pass 1: security and audience selection
+
+Evidence against the production baseline above; no contact mutations or live sends performed.
+
+- **Confirmed safeguard:** `withWorkspace` validates the session, resolves current active membership and minimum role, then mints a 60-second workspace-scoped database token. It fails closed on membership lookup errors. This is source evidence, not an end-to-end tenant isolation result.
+- **Live negative checks:** unauthenticated GET requests to Contacts, CSV export and Smart Tags history, using a synthetic workspace UUID, each returned HTTP 401 with an authentication-required response. No records returned. Authenticated role and cross-tenant tests remain outstanding.
+- **SEC-01 corrected:** CSV export handler explicitly requires editor. The earlier possible viewer data-access issue is not supported by the inspected source. Frontend role gating is incomplete.
+- **AUD-03 / P1, confirmed source defect:** Contacts filters confirmed/pending to exclude suppressed records and supports unsubscribed, suppressed, active, at_risk and cold. Export branches only test confirmed/pending booleans, omit suppression rules and ignore the other supported statuses. The UI forwards those same statuses and confirms the displayed total. Consequently an export can contain records beyond the requested subset. This affects authorized exports, not demonstrated cross-tenant access. Fix: shared strict status semantics in normal, geographic and list paths; include health fields where necessary; reject unsupported statuses; test exact fixture ID sets for every status, including mixed suppressed/confirmed rows. Test explicit selected-ID scope independently. No live CSV containing contact data was downloaded.
+- **AUD-04 / P1:** normal Contacts pagination orders by created_at alone; imported records may share timestamps. Non-unique order plus offset pagination and lack of exact-count/duplicate checks in filter-to-list enumeration can silently omit or repeat IDs. The backend also replaces missing exact count with zero. Require valid exact counts on both ends, stable tie-breaking and bounded enumeration; fail closed on observed drift. Stable ordering alone is not a snapshot guarantee.
+- **DEL-01 / P0 if enabled, presently configuration-gated:** Auto-Clean is globally disabled unless AUTO_CLEAN_ENABLED equals true. Vercel environment metadata returned no variable with that name and zero hidden production variables. Do not enable it: existing source relies on workspace-level activity and default health scores, not per-contact proof of delivery; engagement lookup can be truncated by row limits, and audit/delete are not transactional. Automatic permanent deletion based on missing engagement contradicts accuracy-first principles. Keep disabled pending a separately reviewed, explicitly authorized, non-destructive alternative. No job triggered.
+- **TAG-03 refined:** nightly Smart Tags runner enumerates every workspace without a settings check; manual runner returns HTTP 200 even if the result carries an error. Settings' history and run controls need end-to-end verification. Treat toggle and partial-success behavior as audit targets.
+
+Do not assign a final numerical grade yet: authenticated journeys, privacy lifecycle, browser/device behavior, sending and performance are unverified.
 
 ## Tagging decision
 
