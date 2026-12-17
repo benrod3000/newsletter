@@ -204,7 +204,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
           if (!sourceResponseMatches(coordinateSource, payload)) throw new Error('Location source filter unavailable')
           setGeoSummary({
             workspaceId, coordinateSource, areas: geoPreviewAreas, clusters: payload.clusters ?? [],
-            inRange: typeof payload.inRange === 'number' ? payload.inRange : null,
+            inRange: Number.isSafeInteger(payload.inRange) && payload.inRange >= 0 ? payload.inRange : null,
             emailEligibleInRange: Number.isSafeInteger(payload.emailEligibleInRange) && payload.emailEligibleInRange >= 0 ? payload.emailEligibleInRange : null,
             coverage: payload.coverage ?? null,
           })
@@ -213,7 +213,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
           if (cancelled) return
           setGeoSummary(previous => ({
             workspaceId, coordinateSource, areas: geoPreviewAreas,
-            clusters: previous?.workspaceId === workspaceId ? previous.clusters : null,
+            clusters: previous?.workspaceId === workspaceId && previous.coordinateSource === coordinateSource ? previous.clusters : null,
             inRange: null,
           }))
           console.error('Failed to load geo summary:', err)
@@ -1027,6 +1027,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
       <GeoFilter
         key={mapVersion}
         defaultOpen={entry.geography}
+        atlas
         initialLocations={geoFilter?.locations}
         onChange={(geo) => {
           setPage(1)

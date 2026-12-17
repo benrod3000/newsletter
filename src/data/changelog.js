@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Audience Atlas: a clearer geographic preview",
+          body: "The existing Contacts map has a larger viewport and a focused audience summary, separating geographic matches from confirmed email eligibility. Only verified server counts appear in the summary; loading or unavailable evidence stays explicit. Apply the existing filter to act on your selection. No new service or navigation item.",
+        },
+        {
           title: "Start a capture form with a purpose",
           body: "Choose the result you want, from building a following to bringing people together. Familiar form types stay visible, and the existing setup, permission, design and review steps remain unchanged.",
         },

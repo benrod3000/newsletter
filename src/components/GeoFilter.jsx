@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { sourceRangeLabel } from '../lib/location-source'
+import AtlasEvidence from './AtlasEvidence'
 import { MapPin, Loader2, X, Search, LocateFixed, Users, ChevronDown, ChevronUp } from 'lucide-react'
 import { resolveZip, searchPlaces } from '../lib/geo'
 import { milesBetween, pointInAnyRadius, resolveInRange } from '../lib/geo-count'
@@ -78,7 +79,7 @@ function AnimatedStat({ value }) {
 export default function GeoFilter({
   onChange, onClear, loading = false, active = false, subscribers = [], total = null,
   clusters = null, inRange = null, summaryLoading = false, onPreview = null,
-  defaultOpen = false, initialLocations = [], emailEligibleInRange = null, coverage = null, sourceFiltered = false,
+  defaultOpen = false, initialLocations = [], emailEligibleInRange = null, coverage = null, sourceFiltered = false, atlas = false,
 }) {
   // The Contacts page owns applied radius persistence; the demo has no storage.
   const [open, setOpen] = useState(() => defaultOpen || initialLocations.length > 0)
@@ -602,7 +603,7 @@ export default function GeoFilter({
 
   // ─── Render ───
   return (
-    <section aria-label="Geographic targeting" className="border border-neutral-200 bg-white">
+    <section aria-label={atlas ? "Audience Atlas" : "Geographic targeting"} className="border border-neutral-200 bg-white">
       {/*
         Closed with nothing applied, this is a pitch rather than a control.
 
@@ -627,9 +628,9 @@ export default function GeoFilter({
               <MapPin size={16} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase tracking-wider text-brutal-fg">Filter by location</p>
+              <p className={atlas ? "font-heading text-xl uppercase leading-tight" : "text-xs font-bold uppercase tracking-wider text-brutal-fg"}>{atlas ? "Audience Atlas" : "Filter by location"}</p>
               <p className="text-[11px] text-brutal-muted mt-0.5 normal-case">
-                Draw a radius around any city and see who is inside it.
+                {atlas ? 'Know where your people are. Explore a city, compare markets or build a local audience.' : 'Draw a radius around any city and see who is inside it.'}
               </p>
               {mappedLabel && (
                 <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-green mt-1.5">{mappedLabel}</p>
@@ -653,7 +654,7 @@ export default function GeoFilter({
           <MapPin size={14} />
           {applied
             ? `${appliedLocations[0].city || 'Selected point'}${appliedLocations[0].state ? ', '+appliedLocations[0].state : ''}${appliedLocations.length > 1 ? ` +${appliedLocations.length - 1} more` : ''} · ${appliedLocations[0]?.radius ?? 10} mi`
-            : 'Filter by location'}
+            : atlas ? 'Audience Atlas' : 'Filter by location'}
           {draftChanged && <span className="normal-case text-xs font-medium">Unapplied edits</span>}
           <span className="ml-auto shrink-0">{open ? <ChevronUp size={16} aria-hidden="true"/> : <ChevronDown size={16} aria-hidden="true"/>}</span>
         </button>
@@ -661,6 +662,11 @@ export default function GeoFilter({
 
       <div ref={panelRef} inert={!open} style={{ height: '0px', overflow: 'hidden' }} className="border-t border-neutral-200">
         <div className="p-3 sm:p-5 space-y-3">
+          {atlas && <div className="bg-brutal-fg text-white border-l-4 border-brutal-yellow px-4 py-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-brutal-yellow">02 / Audience Atlas</p>
+            <h3 className="font-heading text-3xl leading-tight uppercase">Know where your people are.</h3>
+            <p className="text-xs text-white/80 mt-1">Explore up to five areas. Preview first, then apply to Contacts.</p>
+          </div>}
           <p className="text-xs text-neutral-600" aria-live="polite">{draftChanged ? (applied ? "Map preview changed. The contact list still uses the last applied areas." : "Preview your areas, then apply to filter contacts.") : applied ? "These areas are applied to the contact list." : "Choose a city, ZIP or map point to begin."}</p>
           {/* Search: city / place / ZIP + use my location */}
           <div>
@@ -851,7 +857,7 @@ export default function GeoFilter({
             */}
             <div
               ref={mapElementRef}
-              className="h-[250px] sm:h-[340px]"
+              className={atlas ? "h-[320px] sm:h-[420px]" : "h-[250px] sm:h-[340px]"}
               style={{ width: '100%', background: '#e8e8e0', touchAction: 'auto', isolation: 'isolate' }}
             />
           </div>
@@ -860,8 +866,9 @@ export default function GeoFilter({
           </p>
 
           {/* Hero count / coverage summary */}
-          {locations.length > 0 && sourceFiltered && <div className="border border-neutral-200 p-3 space-y-1" aria-live="polite"><p className="text-sm font-medium">Source-matched contacts in range</p><p className="text-2xl font-semibold tabular-nums">{sourceRangeLabel(inRange, summaryLoading)}</p></div>}
-          {locations.length > 0 && !sourceFiltered && (
+          {atlas && locations.length > 0 && <AtlasEvidence matched={inRange} eligible={emailEligibleInRange} loading={summaryLoading} areaCount={locations.length} maxRadius={maxRadius} draftChanged={draftChanged} sourceFiltered={sourceFiltered}/>}
+          {!atlas && locations.length > 0 && sourceFiltered && <div className="border border-neutral-200 p-3 space-y-1" aria-live="polite"><p className="text-sm font-medium">Source-matched contacts in range</p><p className="text-2xl font-semibold tabular-nums">{sourceRangeLabel(inRange, summaryLoading)}</p></div>}
+          {!atlas && locations.length > 0 && !sourceFiltered && (
             hasPlottable ? (
               <div className="border-3 border-brutal-fg bg-brutal-green text-white px-4 py-3 flex items-center justify-between gap-3">
                 <div className="flex items-baseline gap-2 min-w-0">
@@ -907,7 +914,7 @@ export default function GeoFilter({
               <p className="text-xs text-neutral-600">{(coverage.total - coverage.located).toLocaleString()} contacts lack a recorded pair. This count does not verify coordinate accuracy or valid ranges.</p>
             </div>
           )}
-          {locations.length > 0 && (
+          {!atlas && locations.length > 0 && (
             <div className="border border-neutral-200 p-3 space-y-1" aria-live="polite">
               <p className="text-sm font-medium">Confirmed email-eligible contacts in range</p>
               <p className="text-2xl font-semibold tabular-nums text-brutal-green">{summaryLoading ? 'Calculating…' : emailEligibleInRange == null ? 'Unavailable' : emailEligibleInRange.toLocaleString()}</p>
@@ -920,9 +927,9 @@ export default function GeoFilter({
             <button
               onClick={applyFilter}
               disabled={locations.length === 0 || loading}
-              className="flex-1 px-4 py-2.5 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal disabled:opacity-40 disabled:cursor-not-allowed transition active:translate-y-0.5"
+              className={atlas ? "flex-1 min-h-11 px-3 py-2.5 border border-brutal-fg bg-brutal-yellow text-brutal-fg text-sm font-semibold disabled:opacity-40 focus-visible:outline-2" : "flex-1 px-4 py-2.5 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal disabled:opacity-40 disabled:cursor-not-allowed transition active:translate-y-0.5"}
             >
-              {loading ? 'Loading contacts…' : 'Apply geographic filter'}
+              {loading ? 'Loading contacts…' : atlas ? 'Apply to Contacts' : 'Apply geographic filter'}
             </button>
             {(applied || locations.length > 0) && (
               <button
