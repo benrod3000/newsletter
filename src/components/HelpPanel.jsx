@@ -61,7 +61,7 @@ const PAGE_HELP = {
     actions: [
       { label: 'View DNS health', tip: 'The DNS panel shows pass/warning/fail for each record type. Click to see the raw DNS value' },
       { label: 'Fix DNS issues', tip: 'Each failing record shows exactly what to add to your DNS. Copy the expected value and add it to your domain provider' },
-      { label: 'Check bounce rate', tip: 'Keep bounce rate under 2%. Enable Auto-Clean in Settings to automatically suppress bounced addresses' },
+      { label: 'Check bounce rate', tip: 'Review the bounce rate and investigate bounced addresses. Check suppression and the available cleanup controls in Settings.' },
       { label: 'Monitor complaints', tip: 'Google and Yahoo require complaint rates below 0.3%. Make your unsubscribe link easy to find' },
       { label: 'Check another domain', tip: 'Use the domain checker at the bottom to verify DNS for custom tracking domains or additional sender domains' },
     ],
@@ -93,14 +93,14 @@ const PAGE_HELP = {
     title: 'Settings',
     what: 'Configure your workspace. Set up your email provider, toggle automations, manage your team, and enable sandbox mode for testing.',
     actions: [
-      { label: 'Set up automations', tip: 'Toggle on Smart Tags, Auto-Clean, and Confirm Reminders. They run daily' },
+      { label: 'Set up automations', tip: 'Review saved tags and recent recorded activity in Contacts. Check automation settings before enabling sending or cleanup.' },
       { label: 'Add email provider', tip: 'Use SendGrid (free tier), Resend, or bring your own SES keys' },
-      { label: 'Configure fallback provider', tip: 'Add a backup provider. Broadcasts failover automatically if the primary is down' },
+      { label: 'Configure fallback provider', tip: 'Add a backup provider. Review provider health and configured fallback before sending.' },
       { label: 'Sandbox mode', tip: 'Enable to test broadcasts without sending real emails. Analytics populate with synthetic data' },
       { label: 'Manage team', tip: 'Invite team members from the Team tab' },
       { label: 'Update branding', tip: 'Set your sender name and email in the Branding section' },
     ],
-    next: 'Automations keep your audience healthy without manual work. Toggle them on and forget about it.',
+    next: 'Review automation activity, consent, and delivery settings regularly. Sandbox mode is for testing broadcasts; do not assume every automation uses it.',
   },
 }
 
