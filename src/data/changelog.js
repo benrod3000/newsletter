@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Capture Intelligence for your collection forms",
+          body: "Explore stored submissions, distinct current linked contacts, canonical email eligibility, usable coordinates and recorded submission location sources in a 7/30/90-day report. Aggregate only, with explicit unavailable states and no raw contact or IP data. These counts are not attributed acquisition or confirmation conversions.",
+        },
+        {
           title: "Clearer sending settings and workspace administration",
           body: "Sender identity, delivery configuration and branding have separate compact panels. Provider checks describe saved configuration without claiming verified delivery. Unsaved edits must be saved before testing, and stored SES keys use the same write-only controls as other providers. Automation cards avoid unverified schedule and performance claims.",
         },
