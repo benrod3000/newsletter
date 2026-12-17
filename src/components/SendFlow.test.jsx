@@ -27,6 +27,14 @@ async function review() {
 }
 
 describe('broadcast final review', () => {
+  it('shows a visible step label and retains the gated review sequence', () => {
+    render(<SendFlow campaign={campaign} workspaceId="workspace" ownEmail="test@example.invalid" onClose={vi.fn()} />)
+    expect(screen.getByText(/^Step 1 of 4/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /looks right/i }))
+    expect(screen.getByText(/^Step 2 of 4/)).toBeInTheDocument()
+    expect(screen.getByRole('button',{name:/send a test first/i})).toBeDisabled()
+    expect(m.send).not.toHaveBeenCalled()
+  })
   it('does not allow an unverified test response to advance', async () => {
     m.test.mockResolvedValue({ data: { ok: true } })
     render(<SendFlow campaign={campaign} workspaceId="workspace" ownEmail="test@example.invalid" onClose={vi.fn()} />)
