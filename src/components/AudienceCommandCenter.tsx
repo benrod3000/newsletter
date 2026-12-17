@@ -20,15 +20,15 @@ export default function AudienceCommandCenter({stats, provider, role}: {stats:St
   const providerBlocked = provider?.configured === false || provider?.key_valid === false
   const providerKnown = provider?.configured === true && provider?.key_valid === true
   const actions = [
-    ...(canEdit?[{ icon: Globe, title: 'Collect audience evidence', detail: 'Create opt-in collection forms and review the evidence they capture.', to:'/dashboard/widgets', label:'Open capture forms' }]:[]),
-    { icon: Target, title: 'Plan a local audience', detail: 'Apply geographic areas, compare markets and plan a tour or local campaign.', to:'/dashboard/subscribers?view=geography', label:'Open geographic targeting' },
-    { icon: FileText, title: 'Present your audience', detail: canEdit?'Prepare a printable report or partner-facing media kit from measured workspace data.':'Review workspace analytics and printable aggregate reports.', to:'/dashboard/analytics', label:'Open audience reporting' },
+    ...(canEdit?[{ icon: Globe, title: 'Build your audience', detail: 'Give people a reason to stay connected with opt-in capture forms.', to:'/dashboard/widgets', label:'Open Capture Forms' }]:[]),
+    { icon: Target, title: 'Know where your people are', detail: 'Explore geographic areas, compare markets and plan a local campaign.', to:'/dashboard/subscribers?view=geography', label:'Open Audience Atlas' },
+    { icon: FileText, title: 'Your audience on record', detail: canEdit?'Review audience evidence and prepare a report or partner-facing media kit.':'Review audience evidence and printable aggregate reports.', to:'/dashboard/analytics', label:'Open Audience Passport' },
   ]
   return <section aria-label="Audience Command Center" className="space-y-4">
     <div className="border border-neutral-200 bg-white">
       <div className="px-4 sm:px-6 pt-5 pb-4 flex flex-wrap justify-between items-start gap-4">
-        <div className="space-y-1"><p className="text-xs font-semibold text-brutal-green uppercase tracking-widest">Audience intelligence</p><h2 className="text-2xl font-semibold tracking-tight">Know who you can reach.</h2><p className="text-sm text-neutral-600">Current workspace evidence, separate from campaign activity.</p></div>
-        <Link to="/dashboard/subscribers?view=geography" className="inline-flex items-center gap-2 bg-brutal-yellow border border-brutal-fg px-4 py-3 text-sm font-semibold focus-visible:outline-2">Explore audience <ArrowRight size={16} aria-hidden="true"/></Link>
+        <div className="space-y-1"><p className="text-xs font-semibold text-brutal-green uppercase tracking-widest">Audience intelligence</p><h2 className="font-heading uppercase text-3xl leading-tight">Know who you can reach.</h2><p className="text-sm text-neutral-600">Current workspace evidence, separate from campaign activity.</p></div>
+        <Link to="/dashboard/subscribers?view=geography" className="inline-flex items-center gap-2 bg-brutal-yellow border border-brutal-fg px-4 py-3 text-sm font-semibold focus-visible:outline-2">Explore Audience Atlas <ArrowRight size={16} aria-hidden="true"/></Link>
       </div>
       <div className="grid sm:grid-cols-3 border-t border-neutral-200 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200">
         {[{icon:Users,label:'Contacts on file',value:total,hint:'Includes contacts not eligible for email.',coverage:null},{icon:ShieldCheck,label:'Email eligible',value:reach?.part??null,hint:'Confirmed, opted in and not suppressed. Not guaranteed delivery.',coverage:reach},{icon:MapPin,label:'Recorded coordinate pairs',value:location?.part??null,hint:'Both coordinates recorded; accuracy and valid ranges not verified by this count.',coverage:location}].map(metric=><div key={metric.label} className="p-4 sm:p-6 space-y-2 min-w-0">

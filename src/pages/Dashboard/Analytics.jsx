@@ -1,4 +1,4 @@
-import AudiencePassport from '../../components/AudiencePassport'
+import AudiencePassport from '../../components/WorkspaceAudiencePassport'
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { analyticsAPI } from '../../lib/api'

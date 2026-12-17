@@ -1,7 +1,7 @@
 import {describe,it,expect,vi,afterEach} from 'vitest'
 import {render,screen,fireEvent,cleanup} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
-import AudiencePassport from './AudiencePassport'
+import AudiencePassport from './WorkspaceAudiencePassport'
 vi.mock('../stores/authStore',()=>({useAuthStore:()=>({role:'owner'})}))
 vi.mock('../lib/api',()=>({analyticsAPI:{overview:vi.fn()}}))
 afterEach(cleanup)
