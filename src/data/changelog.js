@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Printable audience reports",
+          body: "Prepare a Veloce-branded aggregate report from the selected Analytics window, with current audience coverage, recorded campaign activity and clear measurement caveats. Opens a separate printable document with no external resources or contact identifiers. Save as PDF using your browser; no server-side PDF service.",
+        },
+        {
           title: "Capture Intelligence for your collection forms",
           body: "Explore stored submissions, distinct current linked contacts, canonical email eligibility, usable coordinates and recorded submission location sources in a 7/30/90-day report. Aggregate only, with explicit unavailable states and no raw contact or IP data. These counts are not attributed acquisition or confirmation conversions.",
         },

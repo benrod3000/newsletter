@@ -1,3 +1,4 @@
+import AudienceReport from '../../components/AudienceReport'
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { analyticsAPI } from '../../lib/api'
@@ -808,6 +809,7 @@ function WorkspaceAnalytics({ workspaceId }) {
           )}
 
           <AudienceHealth overview={overview} />
+          {overview?.period?.days === days && overview.period.truncated === false && !refreshing && <AudienceReport overview={overview} days={days}/>}
           <p className="text-xs text-neutral-600">Reporting window: last {days} days. Engagement is measured for broadcasts sent in the window, observed through its end. Recent broadcasts have had less time to collect engagement. Privacy proxies and automated clicks can affect these rates.</p>
 
           {/* STAT CARDS */}
