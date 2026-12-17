@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { GitCompare, RefreshCw } from 'lucide-react'
 import { subscribersAPI } from '../lib/api'
+import WorkspaceTourPlanner from './WorkspaceTourPlanner'
 
 type Location = {lat:number;lng:number;radius:number;city?:string;state?:string}
 type Result = {areas:{matched:number;email_eligible:number}[];unique_matched:number;unique_email_eligible:number;overlapping_email_eligible:number;repeated_email_matches:number;coordinate_source:string}
@@ -21,6 +22,7 @@ export function validComparison(value:unknown, length:number, source:string):val
 }
 export default function AudienceCompare({workspaceId,locations,source,otherFilters}:{workspaceId:string;locations:Location[];source:string;otherFilters:boolean}) {
   const [result,setResult]=useState<Result|null>(null)
+  const [measuredAt,setMeasuredAt]=useState('')
   const [loading,setLoading]=useState(false)
   const [error,setError]=useState('')
   const request=useRef<AbortController|null>(null)
@@ -35,6 +37,7 @@ export default function AudienceCompare({workspaceId,locations,source,otherFilte
       const {data}=await subscribersAPI.geoCompare(workspaceId,{areas,coordinate_source:source},controller.signal)
       if(controller.signal.aborted)return
       if(!validComparison(data,locations.length,source)) throw new Error('Invalid comparison')
+      setMeasuredAt(new Date().toISOString())
       setResult(data)
     }catch(err){
       if(!controller.signal.aborted){
@@ -56,6 +59,7 @@ export default function AudienceCompare({workspaceId,locations,source,otherFilte
       <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr className="border-b border-neutral-200"><th scope="col" className="p-2">Applied area</th><th scope="col" className="p-2 text-right">Matched</th><th scope="col" className="p-2 text-right">Email eligible</th></tr></thead><tbody>{locations.map((loc,i)=><tr key={i} className="border-b border-neutral-200"><th scope="row" className="p-2 font-medium">{[loc.city,loc.state].filter(Boolean).join(', ')||'Area '+(i+1)} <span className="text-xs text-neutral-600">· {loc.radius} mi</span></th><td className="p-2 text-right tabular-nums">{result.areas[i].matched.toLocaleString()}</td><td className="p-2 text-right tabular-nums">{result.areas[i].email_eligible.toLocaleString()}</td></tr>)}</tbody></table></div>
       <p className="text-sm text-neutral-600">{result.repeated_email_matches.toLocaleString()} repeated eligible matches removed from the combined count. Create a list from the applied filter below to work with the matching contacts; broadcast review rechecks eligibility.</p>
       <p className="text-xs text-neutral-600">Saved coordinates may be approximate. These counts are not predicted sales, attendance or delivery.</p>
+      <WorkspaceTourPlanner locations={locations} result={result} measuredAt={measuredAt}/>
     </div>}
   </section>
 }

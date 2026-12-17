@@ -10,5 +10,7 @@ describe('contact entry links',()=>{
     expect(contactEntry('?coordinate_source=precise').invalid).toBe(true)
     expect(contactEntry('?coordinate_source=missing&coordinate_source=all').invalid).toBe(true)
     expect(contactEntry('?view=unknown').invalid).toBe(true)
+    for(const q of ['?area=', '?area=,0,25','?area=91,0,25','?area=0,0,101','?area=0,0,1&area=1,1,2','?area=0,0,25,3']) expect(contactEntry(q).invalid).toBe(true)
+    expect(contactEntry('?area=0,0,1').radius.locations[0]).toMatchObject({lat:0,lng:0,radius:1})
   })
 })
