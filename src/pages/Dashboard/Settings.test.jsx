@@ -34,6 +34,21 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('workspace settings', () => {
+  it('does not test saved credentials while unsaved changes are visible',async()=>{
+    render(<SettingsPage/>)
+    fireEvent.change(await screen.findByDisplayValue('Workspace A'),{target:{value:'New sender'}})
+    const test=screen.getByRole('button',{name:'Test Provider'})
+    expect(test).toBeDisabled()
+    fireEvent.click(test)
+    expect(m.testProvider).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByDisplayValue('New sender'),{target:{value:'Workspace A'}})
+    expect(test).toBeEnabled()
+  })
+  it('does not report an unchecked provider as connected',async()=>{
+    m.providerStatus.mockResolvedValue({data:{provider:'sendgrid',configured:true,key_valid:null}})
+    render(<SettingsPage/>)
+    expect(await screen.findByText('Configured; key check unavailable')).toBeInTheDocument()
+  })
   it('discards unsaved settings when the workspace changes', async () => {
     const view = render(<SettingsPage />)
     const key = await screen.findByLabelText('SendGrid API Key')

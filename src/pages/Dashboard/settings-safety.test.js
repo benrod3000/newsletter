@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildBrandingPatch, settingsError } from './settings-safety'
+import { buildBrandingPatch, settingsError, providerEvidence } from './settings-safety'
 
 describe('settings write safety', () => {
   it('never writes when no workspace settings loaded', () => {
@@ -15,5 +15,14 @@ describe('settings write safety', () => {
   })
   it('extracts structured API messages rather than rendering an object', () => {
     expect(settingsError({ response: { data: { error: { code: 'FORBIDDEN', message: 'Owners only' } } } }, 'Failed')).toBe('Owners only')
+  })
+})
+
+describe('saved provider evidence',()=>{
+  it('does not treat populated SES fields as a verified key',()=>{
+    expect(providerEvidence({provider:'ses',configured:true,key_valid:true},'ses').label).toBe('Required SES fields present')
+  })
+  it('does not attribute an old provider result to a new configuration',()=>{
+    expect(providerEvidence({provider:'resend',configured:true,key_valid:true},'ses').label).toBe('Status unavailable')
   })
 })

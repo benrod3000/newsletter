@@ -2,13 +2,13 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { brandingAPI, automationsAPI, usersAPI, getAuthToken } from '../../lib/api'
 import { useToast } from '../../components/Toast'
-import { Eye, EyeOff, ShieldCheck, Copy, Check } from 'lucide-react'
+import { Eye, EyeOff, ShieldCheck, Copy, Check, RefreshCw, Mail, Tag, ListFilter, RotateCw, BarChart3 } from 'lucide-react'
 import Btn from '../../components/ui/Button'
 import LoadingState from '../../components/ux/LoadingState'
 import { describeAudit, SENSITIVE_ACTIONS } from '../../lib/audit'
 import { toQrDataUrl } from '../../lib/qr'
 import { SMS_ENABLED } from '../../lib/features'
-import { buildBrandingPatch, settingsError } from './settings-safety'
+import { buildBrandingPatch, settingsError, providerEvidence } from './settings-safety'
 
 /**
  * An API key input that knows the difference between "not set" and "set, but the
@@ -30,8 +30,8 @@ function ProviderKeyField({ label, hint, placeholder, value, saved, onChange }) 
   const holding = saved && !cleared && !value
 
   return (
-    <div className="mb-5">
-      <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+    <div className="mb-4">
+      <label className="block text-xs font-medium text-neutral-700 mb-1.5">
         {label}
       </label>
       <div className="flex gap-2">
@@ -48,14 +48,14 @@ function ProviderKeyField({ label, hint, placeholder, value, saved, onChange }) 
           onChange={(e) => onChange(e.target.value)}
           placeholder={holding ? 'Saved. Paste a new key to replace it.' : placeholder}
           aria-label={label}
-          className={`flex-1 min-w-0 px-4 py-2.5 border-3 border-brutal-fg text-sm font-mono focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted ${
+          className={`flex-1 min-w-0 px-4 py-2.5 border border-neutral-200 text-sm font-mono focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted ${
             holding ? 'bg-brutal-green/5' : 'bg-brutal-bg'
           }`}
         />
         <button
           type="button"
           onClick={() => setReveal(!reveal)}
-          className="px-3 border-3 border-brutal-fg bg-white hover:bg-brutal-yellow transition"
+          className="px-3 border border-neutral-200 bg-white hover:bg-brutal-yellow transition"
           aria-label={reveal ? 'Hide key' : 'Show key'}
         >
           {reveal ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -64,7 +64,7 @@ function ProviderKeyField({ label, hint, placeholder, value, saved, onChange }) 
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="px-3 border-3 border-brutal-fg bg-white hover:bg-brutal-red hover:text-white transition text-xs font-bold uppercase tracking-wider"
+            className="px-3 border border-neutral-200 bg-white hover:bg-brutal-red hover:text-white transition text-xs font-bold uppercase tracking-wider"
           >
             Remove
           </button>
@@ -138,11 +138,11 @@ function WorkspaceSettings({ workspaceId, role }) {
     trigger_type: 'subscriber_joined',
     action_type: 'send_email',
   })
-  const [showAccessKey, setShowAccessKey] = useState(false)
   const [showSecretKey, setShowSecretKey] = useState(false)
   const [testSending, setTestSending] = useState(false)
   const [providerStatus, setProviderStatus] = useState(null)
   const [providerStatusLoading, setProviderStatusLoading] = useState(false)
+  const [providerTestResult, setProviderTestResult] = useState('')
 
   // Smart tag history
   const [smartTags, setSmartTags] = useState([])
@@ -349,6 +349,8 @@ function WorkspaceSettings({ workspaceId, role }) {
 
   async function loadProviderStatus() {
     setProviderStatusLoading(true)
+    setProviderStatus(null)
+    setProviderTestResult('')
     try {
       const { data } = await brandingAPI.providerStatus(workspaceId)
       setProviderStatus(data)
@@ -414,11 +416,13 @@ function WorkspaceSettings({ workspaceId, role }) {
   }
 
   async function testProvider() {
-    if (!canManage || saveLock.current || testSending) return
+    if (!canManage || !brandingLoaded || saveLock.current || testSending || Object.keys(buildBrandingPatch(branding, baseline.current)).length) return
     setTestSending(true)
+    setProviderTestResult('')
     try {
       const { data } = await brandingAPI.testProvider(workspaceId)
-      toast.addToast(data.message || 'Test email sent!', 'success')
+      setProviderTestResult('Test request succeeded. Check your inbox to confirm receipt.')
+      toast.addToast(data.message || 'Test request succeeded.', 'success')
     } catch (err) {
       const msg = settingsError(err, 'Provider test failed')
       toast.addToast(msg, 'error')
@@ -455,23 +459,25 @@ function WorkspaceSettings({ workspaceId, role }) {
     }
   }
 
+  const pendingChanges = brandingLoaded ? Object.keys(buildBrandingPatch(branding, baseline.current)).length : 0
+  const evidence = providerEvidence(providerStatus, baseline.current?.email_provider)
   const brandingTab = activeTab === 'branding' || (SMS_ENABLED && activeTab === 'sms')
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <header className="mb-7 border-b border-neutral-200 pb-5">
+    <div className="max-w-5xl mx-auto settings-workspace">
+      <header className="mb-4 border-b border-neutral-200 pb-4">
         <p className="text-xs font-semibold uppercase tracking-widest text-brutal-muted mb-2">Workspace</p>
-        <h2 className="text-4xl font-heading tracking-tight leading-none">Settings</h2>
+        <h2 className="text-3xl font-semibold tracking-tight leading-tight">Settings</h2>
         <p className="text-sm text-brutal-muted mt-2">Manage your identity, sending providers, security and team.</p>
       </header>
 
       {/* Tabs */}
-      <nav aria-label="Settings sections" className="flex gap-2 border-b border-neutral-200 overflow-x-auto mb-7">
+      <nav aria-label="Settings sections" className="flex flex-wrap gap-1 border-b border-neutral-200 mb-4">
         {['branding', ...(SMS_ENABLED ? ['sms'] : []), 'automations', 'security', ...(canManage ? ['team'] : [])].map(function(tab) {
           return <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
             disabled={loading || testSending} onClick={function() { setActiveTab(tab) }}
             className={'shrink-0 px-3 sm:px-5 py-3 font-semibold text-sm border-b-2 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brutal-green ' + (activeTab === tab ? 'border-brutal-green text-brutal-fg' : 'border-transparent text-brutal-muted hover:text-brutal-fg')}>
-            {tab === 'branding' ? 'Branding' : tab === 'sms' ? 'SMS' : tab === 'automations' ? 'Automations' : tab === 'security' ? 'Security' : 'Team'}
+            {tab === 'branding' ? 'Identity & sending' : tab === 'sms' ? 'SMS' : tab === 'automations' ? 'Automations' : tab === 'security' ? 'Security' : 'Team'}
           </button>
         })}
       </nav>
@@ -481,7 +487,7 @@ function WorkspaceSettings({ workspaceId, role }) {
       {brandingTab && workspaceId && pageLoading && <LoadingState label="Loading settings" />}
 
       {brandingTab && !brandingLoaded && !(workspaceId && pageLoading) && (
-        <div className="border-3 border-brutal-fg bg-brutal-red/10 p-6 space-y-3">
+        <div className="border border-neutral-200 bg-brutal-red/10 p-6 space-y-3">
           <p className="text-sm font-bold">Could not load your settings</p>
           <p className="text-xs text-brutal-muted">{brandingError || 'No workspace is selected for this session.'}</p>
           <p className="text-xs text-brutal-muted">
@@ -498,13 +504,14 @@ function WorkspaceSettings({ workspaceId, role }) {
 
       {/* Branding Tab */}
       {activeTab === 'branding' && brandingLoaded && (
-        <fieldset disabled={!canManage || loading || testSending} className="space-y-6 min-w-0">
-          <div className="border border-neutral-200 bg-white p-4 sm:p-7">
-            <h3 className="font-heading text-2xl uppercase tracking-wide mb-6">Workspace Branding</h3>
+        <fieldset disabled={!canManage || loading || testSending} className="dashboard-stack min-w-0">
+          <section className="border border-neutral-200 bg-white p-4 sm:p-5">
+            <h3 className="text-lg font-semibold tracking-tight mb-1">Sender identity</h3>
+            <p className="text-sm text-neutral-600 mb-4">Choose how your broadcast appears to recipients. Verify the sending address with your provider.</p>
 
             {/* Logo URL */}
-            <div className="mb-5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+            <div className="mb-4">
+              <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                 Logo URL
               </label>
               <input
@@ -514,7 +521,7 @@ function WorkspaceSettings({ workspaceId, role }) {
                   setBranding({ ...branding, logo_url: e.target.value })
                 }
                 placeholder="https://..."
-                className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
               />
               {branding.logo_url && (
                 <img
@@ -527,8 +534,8 @@ function WorkspaceSettings({ workspaceId, role }) {
             </div>
 
             {/* Sender Name */}
-            <div className="mb-5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+            <div className="mb-4">
+              <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                 Sender Name (for emails)
               </label>
               <input
@@ -538,13 +545,13 @@ function WorkspaceSettings({ workspaceId, role }) {
                   setBranding({ ...branding, sender_name: e.target.value })
                 }
                 placeholder="e.g., My Newsletter"
-                className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
               />
             </div>
 
             {/* Sender Email */}
-            <div className="mb-5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+            <div className="mb-4">
+              <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                 Sender Email (from address)
               </label>
               <input
@@ -554,7 +561,7 @@ function WorkspaceSettings({ workspaceId, role }) {
                   setBranding({ ...branding, sender_email: e.target.value })
                 }
                 placeholder="noreply@example.com"
-                className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
               />
             </div>
 
@@ -570,11 +577,13 @@ function WorkspaceSettings({ workspaceId, role }) {
             */}
 
             {/* Email Provider */}
-            <div className="mb-6 border-t border-brutal-fg pt-6">
-              <h4 className="font-heading text-lg uppercase tracking-wide mb-4">Email Provider</h4>
+          </section>
+          <section className="border border-neutral-200 bg-white p-4 sm:p-5">
+              <h3 className="text-lg font-semibold tracking-tight mb-1">Email delivery</h3>
+              <p className="text-sm text-neutral-600 mb-4">Use your own provider account. Provider charges and eligibility depend on your account and plan.</p>
 
-              <div className="mb-5">
-                <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+              <div className="mb-4">
+                <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                   Provider
                 </label>
                 <select
@@ -582,60 +591,31 @@ function WorkspaceSettings({ workspaceId, role }) {
                   onChange={(e) =>
                     setBranding({ ...branding, email_provider: e.target.value })
                   }
-                  className="w-full sm:w-64 px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm font-bold focus:outline-none"
+                  className="w-full sm:w-64 px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-bold focus-visible:outline-2"
                 >
                   <option value="sendgrid">SendGrid (bring your own API key)</option>
-                  <option value="ses">Amazon SES ($1/10K emails)</option>
-                  <option value="resend">Resend (free tier: 3K/month)</option>
+                  <option value="ses">Amazon SES</option>
+                  <option value="resend">Resend</option>
                 </select>
-                <p className="text-xs font-bold text-brutal-muted mt-1.5 uppercase tracking-wider">
-                  {branding.email_provider === 'ses'
-                    ? 'Amazon SES costs ~$1 per 10,000 emails sent // requires AWS credentials below'
-                    : branding.email_provider === 'resend'
-                    ? 'Resend free tier: 3,000 emails/month // then $0.001/email. Sign up at resend.com.'
-                    : 'SendGrid free tier: 100 emails/day // requires a SendGrid API key below. Sign up at sendgrid.com.'}
-                </p>
+                <p className="text-xs text-neutral-600 mt-2">Check your provider’s current plans and sender requirements before sending.</p>
               </div>
 
-              {/* Provider Status */}
-              {providerStatusLoading ? (
-                <div className="mb-5 border-2 border-brutal-fg/20 p-3 animate-pulse">
-                  <div className="h-4 bg-brutal-fg/10 w-24 mb-2" />
-                  <div className="h-3 bg-brutal-fg/10 w-48" />
+              <div className="mb-4 border border-neutral-200 bg-brutal-bg p-3 space-y-2" aria-live="polite">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider">Saved provider configuration</p>
+                  <button type="button" onClick={loadProviderStatus} disabled={providerStatusLoading} className="inline-flex items-center gap-1 min-h-9 text-sm font-medium underline"><RefreshCw size={14} aria-hidden="true"/> Refresh status</button>
                 </div>
-              ) : providerStatus && (
-                <div className={`mb-5 border-2 p-3 ${providerStatus.configured && providerStatus.key_valid !== false ? 'border-brutal-green bg-brutal-green/5' : 'border-brutal-red bg-brutal-red/5'}`}>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className={`text-xs font-bold uppercase tracking-wider ${providerStatus.configured && providerStatus.key_valid !== false ? 'text-brutal-green' : 'text-brutal-red'}`}>
-                      {providerStatus.configured && providerStatus.key_valid !== false ? '✓ Connected' : '✗ Not Connected'}
-                    </span>
-                    <button
-                      onClick={loadProviderStatus}
-                      className="ml-auto text-[8px] font-bold uppercase tracking-wider text-brutal-muted hover:text-brutal-fg transition"
-                      title="Refresh status"
-                    >
-                      ↻ Refresh
-                    </button>
-                  </div>
-                  <p className="text-[10px] text-brutal-fg/70">{providerStatus.details}</p>
-                  {providerStatus.missing_fields?.length > 0 && (
-                    <p className="text-[9px] text-brutal-red font-bold mt-1 uppercase tracking-wider">
-                      Missing: {providerStatus.missing_fields.join(', ')}
-                    </p>
-                  )}
-                  {providerStatus.key_valid === true && (
-                    <div className="flex items-center gap-2 mt-1.5">
-                      <span className="text-[9px] text-brutal-green font-bold uppercase tracking-wider">🔑 Key Valid</span>
-                    </div>
-                  )}
-                </div>
-              )}
+                <p className="text-sm font-semibold">{providerStatusLoading ? 'Checking saved configuration…' : evidence.label}</p>
+                {!providerStatusLoading && <p className="text-xs text-neutral-600">{evidence.detail}</p>}
+                {!providerStatusLoading && providerStatus?.provider === baseline.current?.email_provider && providerStatus?.missing_fields?.length > 0 && <p className="text-xs text-brutal-red">Missing: {providerStatus.missing_fields.join(', ')}</p>}
+                {pendingChanges > 0 && <p className="text-xs font-medium">Unsaved changes are not reflected in this check. Save before testing.</p>}
+              </div>
 
               {branding.email_provider === 'sendgrid' && (
                 <ProviderKeyField
                   label="SendGrid API Key"
                   placeholder="SG.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                  hint="Create a SendGrid account at sendgrid.com, then generate a Restricted Access key with only the Mail Send permission enabled. Free tier: 100 emails/day."
+                  hint="Create a SendGrid account at sendgrid.com, then generate a Restricted Access key with only the Mail Send permission enabled."
                   value={branding.sendgrid_api_key}
                   saved={branding.has_sendgrid_api_key}
                   onChange={(v) => setBranding({ ...branding, sendgrid_api_key: v })}
@@ -643,10 +623,10 @@ function WorkspaceSettings({ workspaceId, role }) {
               )}
 
               {branding.email_provider === 'resend' && (
-                <div className="border border-brutal-fg bg-brutal-yellow/20 p-4 mb-5">
-                  <p className="text-xs font-bold uppercase tracking-wider mb-2">📋 Resend Setup (takes ~5 minutes)</p>
+                <div className="border border-brutal-fg bg-brutal-yellow/20 p-4 mb-4">
+                  <p className="text-xs font-bold uppercase tracking-wider mb-2">Resend Setup</p>
                   <ol className="text-sm text-brutal-fg/80 space-y-1 list-decimal list-inside">
-                    <li>Create an account at <a href="https://resend.com" target="_blank" rel="noopener" className="underline font-bold">resend.com</a> (free tier: 3,000 emails/month)</li>
+                    <li>Create an account at <a href="https://resend.com" target="_blank" rel="noopener" className="underline font-bold">resend.com</a></li>
                     <li>Add and verify your domain in the Resend dashboard</li>
                     <li>Create an API key with <strong>Sending access</strong> only (starts with <strong>re_</strong>)</li>
                     <li>Paste the API key below and click <strong>Save Branding</strong></li>
@@ -655,10 +635,10 @@ function WorkspaceSettings({ workspaceId, role }) {
               )}
 
               {branding.email_provider === 'sendgrid' && (
-                <div className="border border-brutal-fg bg-brutal-yellow/20 p-4 mb-5">
-                  <p className="text-xs font-bold uppercase tracking-wider mb-2">📋 SendGrid Setup (takes ~5 minutes)</p>
+                <div className="border border-brutal-fg bg-brutal-yellow/20 p-4 mb-4">
+                  <p className="text-xs font-bold uppercase tracking-wider mb-2">SendGrid Setup</p>
                   <ol className="text-sm text-brutal-fg/80 space-y-1 list-decimal list-inside">
-                    <li>Sign up at <a href="https://sendgrid.com" target="_blank" rel="noopener" className="underline font-bold">sendgrid.com</a> (free tier: 100 emails/day)</li>
+                    <li>Sign up at <a href="https://sendgrid.com" target="_blank" rel="noopener" className="underline font-bold">sendgrid.com</a></li>
                     <li>Go to Settings → API Keys → Create API Key</li>
                     <li>Choose <strong>Restricted Access</strong>, enable only <strong>Mail Send</strong>, and copy the key (starts with <strong>SG.</strong>)</li>
                     <li>Verify a sender email in SendGrid → Settings → Sender Authentication</li>
@@ -670,9 +650,9 @@ function WorkspaceSettings({ workspaceId, role }) {
               {branding.email_provider === 'ses' && (
                 <>
                   {/* AWS Setup Instructions */}
-                  <div className="border border-brutal-fg bg-brutal-yellow/20 p-4 mb-5">
+                  <div className="border border-brutal-fg bg-brutal-yellow/20 p-4 mb-4">
                     <p className="text-xs font-bold uppercase tracking-wider mb-2">
-                      📋 AWS Setup Instructions (takes ~10 minutes)
+                      AWS Setup Instructions
                     </p>
                     <ol className="text-sm text-brutal-fg/80 space-y-1 list-decimal list-inside">
                       <li>Create an AWS account at <a href="https://aws.amazon.com" target="_blank" rel="noopener" className="underline font-bold">aws.amazon.com</a></li>
@@ -684,60 +664,13 @@ function WorkspaceSettings({ workspaceId, role }) {
                     </ol>
                   </div>
 
-                  <div className="grid sm:grid-cols-2 gap-5 mb-5">
-                    <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
-                        AWS Access Key ID
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type={showAccessKey ? 'text' : 'password'}
-                          value={branding.ses_access_key || ''}
-                          onChange={(e) =>
-                            setBranding({ ...branding, ses_access_key: e.target.value })
-                          }
-                          placeholder="AKIA..."
-                          className="flex-1 px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm font-mono focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowAccessKey(!showAccessKey)}
-                          className="px-3 border-3 border-brutal-fg bg-white hover:bg-brutal-yellow transition"
-                          aria-label={showAccessKey ? 'Hide key' : 'Show key'}
-                        >
-                          {showAccessKey ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </button>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
-                        AWS Secret Access Key
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type={showSecretKey ? 'text' : 'password'}
-                          value={branding.ses_secret_key || ''}
-                          onChange={(e) =>
-                            setBranding({ ...branding, ses_secret_key: e.target.value })
-                          }
-                          placeholder="••••••••"
-                          className="flex-1 px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm font-mono focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowSecretKey(!showSecretKey)}
-                          className="px-3 border-3 border-brutal-fg bg-white hover:bg-brutal-yellow transition"
-                          aria-label={showSecretKey ? 'Hide key' : 'Show key'}
-                        >
-                          {showSecretKey ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </button>
-                      </div>
-                    </div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <ProviderKeyField label="AWS Access Key ID" placeholder="AKIA..." value={branding.ses_access_key} saved={branding.has_ses_access_key} onChange={v=>setBranding({...branding,ses_access_key:v})}/>
+                    <ProviderKeyField label="AWS Secret Access Key" placeholder="Enter replacement secret" value={branding.ses_secret_key} saved={branding.has_ses_secret_key} onChange={v=>setBranding({...branding,ses_secret_key:v})}/>
                   </div>
-
-                  <div className="grid sm:grid-cols-2 gap-5 mb-5">
+                  <div className="grid sm:grid-cols-2 gap-5 mb-4">
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                      <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                         SES Region
                       </label>
                       <select
@@ -745,7 +678,7 @@ function WorkspaceSettings({ workspaceId, role }) {
                         onChange={(e) =>
                           setBranding({ ...branding, ses_region: e.target.value })
                         }
-                        className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm font-bold focus:outline-none"
+                        className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-bold focus-visible:outline-2"
                       >
                         <option value="us-east-1">US East (N. Virginia)</option>
                         <option value="us-west-2">US West (Oregon)</option>
@@ -756,7 +689,7 @@ function WorkspaceSettings({ workspaceId, role }) {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                      <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                         SES Verified From Email
                       </label>
                       <input
@@ -766,7 +699,7 @@ function WorkspaceSettings({ workspaceId, role }) {
                           setBranding({ ...branding, ses_from_email: e.target.value })
                         }
                         placeholder="noreply@yourdomain.com"
-                        className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                        className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
                       />
                       <p className="text-xs font-bold text-brutal-muted mt-1">
                         Must be verified in AWS SES console
@@ -787,8 +720,10 @@ function WorkspaceSettings({ workspaceId, role }) {
                   onChange={(v) => setBranding({ ...branding, resend_api_key: v })}
                 />
               )}
-            </div>
-
+          </section>
+          <section className="border border-neutral-200 bg-white p-4 sm:p-5">
+            <h3 className="text-lg font-semibold tracking-tight mb-1">Brand palette</h3>
+            <p className="text-sm text-neutral-600 mb-4">Set the colors used in your workspace branding.</p>
             {/* Brand Colors */}
             {/* One column on a phone: two side by side left each swatch plus its
                 hex field about 150px, which the 12-unit swatch and the hex text
@@ -796,7 +731,7 @@ function WorkspaceSettings({ workspaceId, role }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">
               {['primary', 'secondary'].map((color) => (
                 <div key={color}>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                  <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                     {color === 'primary' ? 'Primary Color' : 'Secondary Color'}
                   </label>
                   <div className="flex gap-2">
@@ -812,7 +747,7 @@ function WorkspaceSettings({ workspaceId, role }) {
                           },
                         })
                       }
-                      className="w-12 h-10 shrink-0 border-3 border-brutal-fg cursor-pointer"
+                      className="w-12 h-10 shrink-0 border border-neutral-200 cursor-pointer"
                     />
                     <input
                       type="text"
@@ -827,13 +762,17 @@ function WorkspaceSettings({ workspaceId, role }) {
                         })
                       }
                       size={1}
-                      className="flex-1 min-w-0 px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg font-mono text-sm focus:outline-none focus:bg-brutal-yellow/10"
+                      className="flex-1 min-w-0 px-4 py-2.5 bg-brutal-bg border border-neutral-200 font-mono text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10"
                     />
                   </div>
                 </div>
               ))}
             </div>
 
+          </section>
+          <section className="border border-neutral-200 bg-white p-4 space-y-3">
+            <p className="text-sm font-medium" role="status">{pendingChanges ? "Unsaved settings changes" : "Saved configuration"} </p>
+            <p className="text-xs text-neutral-600">Save changes before testing. A successful test request is not a guarantee of delivery.</p>
             <div className="flex flex-wrap items-center gap-3">
               <Btn
                 variant="primary"
@@ -848,21 +787,22 @@ function WorkspaceSettings({ workspaceId, role }) {
                 variant="secondary"
                 size="lg"
                 onClick={testProvider}
-                disabled={testSending}
+                disabled={testSending || pendingChanges > 0}
                 loading={testSending}
               >
                 {testSending ? 'Testing...' : 'Test Provider'}
               </Btn>
             </div>
-          </div>
+            {providerTestResult && !pendingChanges && <p role="status" className="text-sm text-neutral-600">{providerTestResult}</p>}
+          </section>
         </fieldset>
       )}
 
       {/* SMS Tab */}
       {SMS_ENABLED && activeTab === 'sms' && brandingLoaded && (
-        <div className="space-y-8">
-          <div className="border border-neutral-200 bg-white p-4 sm:p-7">
-            <h3 className="font-heading text-2xl uppercase tracking-wide mb-6">SMS Provider</h3>
+        <div className="dashboard-stack">
+          <div className="border border-neutral-200 bg-white p-4 sm:p-5">
+            <h3 className="text-xl font-semibold tracking-tight mb-6">SMS Provider</h3>
             <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider mb-6">
               Connect a Twilio account to send SMS campaigns. Sending also requires 10DLC
               registration with the carriers, which is done through Twilio.
@@ -882,7 +822,7 @@ function WorkspaceSettings({ workspaceId, role }) {
               </Btn>
               {smsStatus && (
                 <div
-                  className={`mt-3 border-3 border-brutal-fg p-3 text-xs font-bold ${
+                  className={`mt-3 border border-neutral-200 p-3 text-xs font-bold ${
                     smsStatus.sender_usable ? 'bg-brutal-green text-white' : 'bg-brutal-yellow text-brutal-fg'
                   }`}
                 >
@@ -906,25 +846,25 @@ function WorkspaceSettings({ workspaceId, role }) {
 
             <div className="space-y-5 max-w-md">
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Twilio Account SID</label>
+                <label className="block text-[10px] font-medium text-neutral-700 mb-1.5">Twilio Account SID</label>
                 <input
                   type="text"
                   value={branding.twilio_account_sid || ''}
                   onChange={e => setBranding({ ...branding, twilio_account_sid: e.target.value })}
                   placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                  className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm font-mono focus:outline-none focus:bg-brutal-yellow/10"
+                  className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-mono focus-visible:outline-2 focus:bg-brutal-yellow/10"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Twilio Auth Token</label>
+                <label className="block text-[10px] font-medium text-neutral-700 mb-1.5">Twilio Auth Token</label>
                 <div className="relative">
                   <input
                     type={showSecretKey ? 'text' : 'password'}
                     value={branding.twilio_auth_token || ''}
                     onChange={e => setBranding({ ...branding, twilio_auth_token: e.target.value })}
                     placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                    className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm font-mono pr-10 focus:outline-none focus:bg-brutal-yellow/10"
+                    className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-mono pr-10 focus-visible:outline-2 focus:bg-brutal-yellow/10"
                   />
                   <button onClick={() => setShowSecretKey(!showSecretKey)} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:opacity-60" aria-label={showSecretKey ? 'Hide' : 'Show'}>
                     {showSecretKey ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -933,13 +873,13 @@ function WorkspaceSettings({ workspaceId, role }) {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Twilio Phone Number</label>
+                <label className="block text-[10px] font-medium text-neutral-700 mb-1.5">Twilio Phone Number</label>
                 <input
                   type="text"
                   value={branding.twilio_phone_number || ''}
                   onChange={e => setBranding({ ...branding, twilio_phone_number: e.target.value })}
                   placeholder="+15125550199"
-                  className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm font-mono focus:outline-none focus:bg-brutal-yellow/10"
+                  className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-mono focus-visible:outline-2 focus:bg-brutal-yellow/10"
                 />
               </div>
 
@@ -976,10 +916,10 @@ function WorkspaceSettings({ workspaceId, role }) {
       )}
 
       {/* Automations Tab */}
-      {activeTab === 'automations' && <div className="space-y-8">
+      {activeTab === 'automations' && <div className="dashboard-stack">
           <div>
-            <h3 className="font-heading text-2xl uppercase tracking-wide mb-1">Smart Automations</h3>
-            <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Toggle on. They just work. Toggle off anytime.</p>
+            <h3 className="text-xl font-semibold tracking-tight mb-1">Smart Automations</h3>
+            <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Review available automation routines and recent activity.</p>
           </div>
 
           {/* Pre-built automation toggle cards */}
@@ -987,66 +927,66 @@ function WorkspaceSettings({ workspaceId, role }) {
             {[
               {
                 id: 'confirm-remind',
-                icon: '📬',
+                icon: Mail,
                 title: 'Confirm & Remind',
                 desc: 'Reminds unconfirmed subscribers after 48 hours. Removes them after 7 days.',
                 status: 'Keeps your list clean automatically.',
               },
               {
                 id: 'auto-clean',
-                icon: '🧹',
+                icon: ListFilter,
                 title: 'Auto-Clean Cold Subs',
                 desc: 'Moves cold subscribers (60+ days) to a Cold Leads list. Removes after 90 days.',
-                status: 'Improves deliverability by removing dead addresses.',
+                status: 'Review cleanup criteria before enabling a routine.',
               },
               {
                 id: 'smart-tags',
-                icon: '🏷️',
+                icon: Tag,
                 title: 'Smart Auto-Tagging',
                 desc: 'Labels subscribers as engaged, clicker, slipping, mobile, weekend-reader.',
                 status: 'Builds segments without lifting a finger.',
               },
               {
                 id: 'welcome-drip',
-                icon: '👋',
+                icon: Mail,
                 title: 'Welcome Drip',
                 desc: 'Sends 3 emails over 7 days to new subscribers. Pre-written, ready to go.',
-                status: '3× higher open rates than regular campaigns.',
+                status: 'Review welcome messages and their delivery results.',
               },
               {
                 id: 'weekly-report',
-                icon: '📊',
+                icon: BarChart3,
                 title: 'Weekly List Health Report',
-                desc: 'Every Monday at 8am, get a summary of list health + actionable tips.',
+                desc: 'Summarizes list health and suggested next steps.',
                 status: 'Catch problems before they hurt your deliverability.',
               },
               {
                 id: 're-engagement',
-                icon: '🔄',
+                icon: RotateCw,
                 title: 'Re-Engagement Rescue',
                 desc: 'When subscribers go quiet, sends win-back emails to bring them back.',
                 status: 'Coming soon.',
                 disabled: true,
               },
             ].map((auto) => (
-              <div key={auto.id} className={`border-3 border-brutal-fg bg-white p-5 flex flex-col ${auto.disabled ? 'opacity-50' : 'hover:shadow-brutal transition'}`}>
+              <div key={auto.id} className={`border border-neutral-200 bg-white p-5 flex flex-col ${auto.disabled ? 'opacity-50' : 'hover:shadow-brutal transition'}`}>
                 <div className="flex items-start gap-3 mb-3">
-                  <span className="text-2xl shrink-0">{auto.icon}</span>
+                  <auto.icon size={22} className="shrink-0 text-brutal-green" aria-hidden="true"/>
                   <div>
-                    <h4 className="font-heading text-lg uppercase tracking-wide leading-none">{auto.title}</h4>
+                    <h4 className="text-lg font-semibold tracking-tight leading-none">{auto.title}</h4>
                     <p className="text-xs text-brutal-muted mt-1 leading-relaxed">{auto.desc}</p>
                   </div>
                 </div>
                 <p className="text-[10px] font-bold text-brutal-fg/60 uppercase tracking-wider mb-3">{auto.status}</p>
                 <div className="mt-auto pt-3 border-t border-brutal-fg/20 flex items-center justify-between">
                   <span className={`text-xs font-bold uppercase tracking-wider ${auto.disabled ? 'text-brutal-muted' : 'text-brutal-green'}`}>
-                    {auto.disabled ? '⏳ Coming Soon' : '✅ Active, runs daily'}
+                    {auto.disabled ? 'Coming soon' : 'Schedule status not verified'}
                   </span>
                   {auto.id === 'smart-tags' && (
                     <button
                       onClick={runSmartTagsNow}
                       disabled={smartTagsRunning}
-                      className="px-2 py-1 border-2 border-brutal-fg bg-brutal-yellow text-[10px] font-bold uppercase tracking-wider hover:shadow-brutal transition disabled:opacity-50"
+                      className="px-2 py-1 border border-neutral-200 bg-brutal-yellow text-[10px] font-bold uppercase tracking-wider hover:shadow-brutal transition disabled:opacity-50"
                     >
                       {smartTagsRunning ? 'Running...' : 'Run Now'}
                     </button>
@@ -1057,8 +997,8 @@ function WorkspaceSettings({ workspaceId, role }) {
           </div>
 
           {/* Smart Tags History */}
-          <div className="border-3 border-brutal-fg bg-white p-5">
-            <h4 className="font-heading text-lg uppercase tracking-wide mb-3">🏷️ Auto-Tags Applied</h4>
+          <div className="border border-neutral-200 bg-white p-5">
+            <h4 className="text-lg font-semibold tracking-tight mb-3">Auto-tags applied</h4>
             {smartTagsLoading ? (
               <p className="text-xs text-brutal-muted font-bold">Loading tags...</p>
             ) : smartTags.length === 0 ? (
@@ -1066,7 +1006,7 @@ function WorkspaceSettings({ workspaceId, role }) {
             ) : (
               <div className="flex flex-wrap gap-2">
                 {smartTags.map((t) => (
-                  <div key={t.tag} className="px-3 py-1.5 border-2 border-brutal-fg bg-brutal-yellow/20 text-xs font-bold flex items-center gap-2">
+                  <div key={t.tag} className="px-3 py-1.5 border border-neutral-200 bg-brutal-yellow/20 text-xs font-bold flex items-center gap-2">
                     <span>{t.tag}</span>
                     <span className="text-brutal-muted text-[10px]">×{t.count}</span>
                     {t.lastApplied && <span className="text-brutal-muted text-[9px]">last {new Date(t.lastApplied).toLocaleDateString()}</span>}
@@ -1077,19 +1017,19 @@ function WorkspaceSettings({ workspaceId, role }) {
           </div>
 
           {/* Auto-Clean Activity Log */}
-          <div className="border-3 border-brutal-fg bg-white p-5">
-            <h4 className="font-heading text-lg uppercase tracking-wide mb-3">🧹 Auto-Clean Activity</h4>
+          <div className="border border-neutral-200 bg-white p-5">
+            <h4 className="text-lg font-semibold tracking-tight mb-3">Auto-clean activity</h4>
             {activityLogLoading ? (
               <p className="text-xs text-brutal-muted font-bold">Loading activity...</p>
             ) : activityLog.length === 0 ? (
-              <p className="text-xs text-brutal-muted font-bold">No auto-clean activity yet. Runs daily at 2am.</p>
+              <p className="text-xs text-brutal-muted font-bold">No recorded auto-clean activity returned.</p>
             ) : (
               <div className="space-y-3">
                 {activityLog.map((run, i) => (
                   <div key={i} className="border-l-3 border-brutal-fg pl-3 py-1">
                     <div className="flex items-center gap-2 text-xs">
                       <span className="font-bold">{new Date(run.timestamp).toLocaleDateString()} {new Date(run.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                      <span className="text-brutal-green font-bold">🗑️ {run.deleted} deleted</span>
+                      <span className="text-brutal-green font-bold">{run.deleted} deleted</span>
                     </div>
                     {run.details?.length > 0 && (
                       <p className="text-[10px] text-brutal-muted mt-0.5">{run.details.join(', ')}</p>
@@ -1101,8 +1041,8 @@ function WorkspaceSettings({ workspaceId, role }) {
           </div>
 
           <div className="border-t-3 border-brutal-fg pt-8">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-heading text-2xl uppercase tracking-wide">Custom Automations</h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-semibold tracking-tight">Custom Automations</h3>
               <Btn
                 variant="primary"
                 size="md"
@@ -1114,11 +1054,11 @@ function WorkspaceSettings({ workspaceId, role }) {
 
           {/* New Automation Form */}
           {showNewAutomation && (
-            <div className="border border-neutral-200 bg-white p-4 sm:p-7 mb-8">
-              <h4 className="font-heading text-xl uppercase tracking-wide mb-6">Create New Automation</h4>
+            <div className="border border-neutral-200 bg-white p-4 sm:p-5 mb-8">
+              <h4 className="text-lg font-semibold tracking-tight mb-6">Create New Automation</h4>
               <div className="space-y-5">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                  <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                     Automation Name
                   </label>
                   <input
@@ -1128,13 +1068,13 @@ function WorkspaceSettings({ workspaceId, role }) {
                       setNewAutomation({ ...newAutomation, name: e.target.value })
                     }
                     placeholder="e.g., Welcome Email"
-                    className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                    className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                    <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                       When should this run?
                     </label>
                     <select
@@ -1145,7 +1085,7 @@ function WorkspaceSettings({ workspaceId, role }) {
                           trigger_type: e.target.value,
                         })
                       }
-                      className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm font-bold focus:outline-none"
+                      className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-bold focus-visible:outline-2"
                     >
                       <option value="subscriber_joined">When someone subscribes</option>
                       <option value="lead_magnet_claimed">When a lead magnet is downloaded</option>
@@ -1155,7 +1095,7 @@ function WorkspaceSettings({ workspaceId, role }) {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                    <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                       What should happen?
                     </label>
                     <select
@@ -1166,7 +1106,7 @@ function WorkspaceSettings({ workspaceId, role }) {
                           action_type: e.target.value,
                         })
                       }
-                      className="w-full px-4 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm font-bold focus:outline-none"
+                      className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-bold focus-visible:outline-2"
                     >
                       <option value="send_email">Send an email</option>
                       <option value="add_to_list">Add to a list</option>
@@ -1200,18 +1140,18 @@ function WorkspaceSettings({ workspaceId, role }) {
           {/* Automations List */}
           <div className="space-y-4">
             {automations.length === 0 ? (
-              <div className="border border-neutral-200 bg-white p-4 sm:p-7 text-center">
+              <div className="border border-neutral-200 bg-white p-4 sm:p-5 text-center">
                 <p className="font-bold text-brutal-muted uppercase tracking-wider text-sm">No automations yet. Create one to get started!</p>
               </div>
             ) : (
               automations.map((auto) => (
                 <div
                   key={auto.id}
-                  className="border-3 border-brutal-fg bg-white p-5"
+                  className="border border-neutral-200 bg-white p-5"
                 >
                   <div className="flex items-start justify-between">
                     <div>
-                      <h4 className="font-heading text-lg uppercase tracking-wide">{auto.name}</h4>
+                      <h4 className="text-lg font-semibold tracking-tight">{auto.name}</h4>
                       <p className="text-sm text-brutal-muted mt-1">
                         {auto.trigger_type} → {auto.action_type}
                       </p>
@@ -1241,13 +1181,13 @@ function WorkspaceSettings({ workspaceId, role }) {
       </div>}
 
       {/* Security Tab */}
-      {activeTab === 'security' && <div className="space-y-8">
+      {activeTab === 'security' && <div className="dashboard-stack">
 
         {/* Two-Factor Authentication */}
         <div className="border border-neutral-200 bg-white p-4 sm:p-6">
           <div className="flex items-center gap-3 mb-4">
             <ShieldCheck size={20} className="text-brutal-green" />
-            <h3 className="font-heading text-xl uppercase tracking-wide">Two-Factor Authentication</h3>
+            <h3 className="text-lg font-semibold tracking-tight">Two-Factor Authentication</h3>
           </div>
 
           {totpEnabled === null && <div role="status" className="text-sm text-brutal-muted">
@@ -1292,7 +1232,7 @@ function WorkspaceSettings({ workspaceId, role }) {
               their logs every time anyone enabled 2FA. Whoever holds that secret
               can produce the user's codes forever.
             */}
-            <div className="border-3 border-brutal-fg bg-white p-4 inline-block mb-4">
+            <div className="border border-neutral-200 bg-white p-4 inline-block mb-4">
               <div className="w-48 h-48 bg-brutal-surface flex items-center justify-center">
                 {totpQrDataUrl
                   ? <img src={totpQrDataUrl} alt="QR code for authenticator app" className="w-48 h-48" />
@@ -1305,10 +1245,10 @@ function WorkspaceSettings({ workspaceId, role }) {
               Can not scan? Manual entry key: <code className="bg-brutal-surface px-1">{totpSecret}</code>
             </p>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Enter the 6-digit code from your app</label>
+              <label className="block text-xs font-medium text-neutral-700 mb-1.5">Enter the 6-digit code from your app</label>
               <div className="flex gap-3">
                 <input type="text" value={totpCode} onChange={function(e) { setTotpCode(e.target.value) }}
-                  className="w-32 bg-white border-3 border-brutal-fg px-4 py-2.5 text-lg font-mono tracking-widest text-center focus:outline-none focus:bg-brutal-yellow/10 transition"
+                  className="w-32 bg-white border border-neutral-200 px-4 py-2.5 text-lg font-mono tracking-widest text-center focus-visible:outline-2 focus:bg-brutal-yellow/10 transition"
                   placeholder="000000" maxLength={6} />
                 <Btn variant="primary" size="md" loading={totpEnabling}
                   disabled={!totpSecret || !/^\d{6}$/.test(totpCode)}
@@ -1350,7 +1290,7 @@ function WorkspaceSettings({ workspaceId, role }) {
               <ShieldCheck size={18} />
               <span className="text-xs font-bold uppercase tracking-wider">Two-factor authentication is active</span>
             </div>
-            {totpRecoveryCodes.length > 0 && <div className="border-3 border-brutal-fg bg-brutal-yellow p-4">
+            {totpRecoveryCodes.length > 0 && <div className="border border-neutral-200 bg-brutal-yellow p-4">
               <p className="text-xs font-bold uppercase tracking-wider mb-2">Recovery Codes</p>
               <p className="text-[10px] text-brutal-fg/70 mb-3">Save these in a secure place. Each code can be used once if you lose access to your authenticator app.</p>
               <div className="font-mono text-sm space-y-1">
@@ -1377,7 +1317,7 @@ function WorkspaceSettings({ workspaceId, role }) {
         {canManage && <div className="border border-neutral-200 bg-white p-4 sm:p-6">
           <div className="flex items-center gap-3 mb-4">
             <ShieldCheck size={20} className="text-brutal-green" />
-            <h3 className="font-heading text-xl uppercase tracking-wide">Security Activity</h3>
+            <h3 className="text-lg font-semibold tracking-tight">Security Activity</h3>
           </div>
           <p className="text-[10px] text-brutal-muted mb-4 uppercase tracking-wider font-bold">
             Sign-ins, exports, imports, deletions, credential and team changes.
@@ -1387,7 +1327,7 @@ function WorkspaceSettings({ workspaceId, role }) {
           {!auditLogLoading && auditLogs.length > 0 && <div className="space-y-2">
             {auditLogs.slice(0, 10).map(function(log) {
               const sensitive = SENSITIVE_ACTIONS.has(log.action)
-              return <div key={log.id} className={`border-3 border-brutal-fg p-3 flex items-start justify-between ${sensitive ? 'bg-brutal-yellow/15' : 'bg-brutal-bg'}`}>
+              return <div key={log.id} className={`border border-neutral-200 p-3 flex items-start justify-between ${sensitive ? 'bg-brutal-yellow/15' : 'bg-brutal-bg'}`}>
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider">{describeAudit(log)}</p>
                   <p className="text-[10px] text-brutal-muted mt-0.5">
@@ -1403,9 +1343,9 @@ function WorkspaceSettings({ workspaceId, role }) {
 
       {/* Team Tab */}
       {activeTab === 'team' && canManage && (
-        <div className="space-y-8">
-          <div className="border border-neutral-200 bg-white p-4 sm:p-7">
-            <h3 className="font-heading text-2xl uppercase tracking-wide mb-6">Team Members</h3>
+        <div className="dashboard-stack">
+          <div className="border border-neutral-200 bg-white p-4 sm:p-5">
+            <h3 className="text-xl font-semibold tracking-tight mb-6">Team Members</h3>
             <p className="text-xs text-brutal-muted mb-6">Invite people to manage this workspace. Each member gets their own login.</p>
 
             {teamLoading ? (
@@ -1419,9 +1359,9 @@ function WorkspaceSettings({ workspaceId, role }) {
                   // (benrod1+testteam@gmail.com) has no break opportunity, so
                   // the name column would not shrink and pushed the role badge
                   // out through the right edge of the card.
-                  return <div key={m.id} className="flex items-center justify-between gap-3 border-3 border-brutal-fg p-4">
+                  return <div key={m.id} className="flex items-center justify-between gap-3 border border-neutral-200 p-4">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 shrink-0 border-2 border-brutal-fg bg-brutal-surface flex items-center justify-center text-xs font-bold uppercase">{m.email[0]}</div>
+                      <div className="w-8 h-8 shrink-0 border border-neutral-200 bg-brutal-surface flex items-center justify-center text-xs font-bold uppercase">{m.email[0]}</div>
                       <div className="min-w-0">
                         <p className="text-sm font-bold truncate" title={m.email}>{m.email}</p>
                         <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">
@@ -1436,24 +1376,24 @@ function WorkspaceSettings({ workspaceId, role }) {
             )}
 
             <div className="border-t-3 border-brutal-fg pt-6">
-              <h4 className="font-heading text-lg uppercase tracking-wide mb-4">Invite Member</h4>
+              <h4 className="text-lg font-semibold tracking-tight mb-4">Invite Member</h4>
               <div className="grid sm:grid-cols-3 gap-4 mb-4">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-1">Email</label>
                   <input type="email" value={inviteEmail} onChange={function(e) { setInviteEmail(e.target.value) }}
                     placeholder="colleague@example.com"
-                    className="w-full px-3 py-2 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10" />
+                    className="w-full px-3 py-2 bg-white border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-1">Password</label>
                   <input type="password" autoComplete="new-password" value={invitePassword} onChange={function(e) { setInvitePassword(e.target.value) }}
                     placeholder="Set a temporary password"
-                    className="w-full px-3 py-2 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10" />
+                    className="w-full px-3 py-2 bg-white border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-1">Role</label>
                   <select value={inviteRole} onChange={function(e) { setInviteRole(e.target.value) }}
-                    className="w-full px-3 py-2 bg-white border-3 border-brutal-fg text-sm focus:outline-none">
+                    className="w-full px-3 py-2 bg-white border border-neutral-200 text-sm focus-visible:outline-2">
                     <option value="editor">Editor</option>
                     <option value="viewer">Viewer</option>
                   </select>
