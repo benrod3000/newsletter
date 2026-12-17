@@ -8,6 +8,7 @@ import Btn from '../../components/ui/Button'
 import ConfirmModal from '../../components/ConfirmModal'
 import { SMS_ENABLED } from '../../lib/features'
 import CaptureFormView from '../../components/CaptureFormView'
+import CaptureIntelligence from '../../components/CaptureIntelligence'
 
 const EMBED_BASE = 'https://newsletter.brod3000.com/w'
 
@@ -141,8 +142,8 @@ const DOWNLOAD_FIELD_COPY = {
 }
 
 export default function WidgetsPage() {
-  const { workspaceId, email } = useAuthStore()
-  return <WorkspaceWidgets key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} />
+  const { workspaceId, email, role } = useAuthStore()
+  return <WorkspaceWidgets key={JSON.stringify([workspaceId, email, role])} workspaceId={workspaceId} role={role} />
 }
 
 const BUILDER_STAGES = ['Setup', 'Permission & fields', 'Design', 'Review']
@@ -153,7 +154,7 @@ function BuilderProgress({ step }) {
   </ol>
 }
 
-function WorkspaceWidgets({ workspaceId }) {
+function WorkspaceWidgets({ workspaceId, role }) {
   const writeLock = useRef(false)
   const toast = useToast()
   const [widgets, setWidgets] = useState([])
@@ -178,6 +179,7 @@ function WorkspaceWidgets({ workspaceId }) {
   const [removingId, setRemovingId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [copiedId, setCopiedId] = useState(null)
+  const [intelligenceId, setIntelligenceId] = useState(null)
   const [showEmbed, setShowEmbed] = useState(null) // widget id whose embed modal is open
   const [form, setForm] = useState({ ...DEFAULT_FORM })
   const [errors, setErrors] = useState({})
@@ -1057,7 +1059,7 @@ function WorkspaceWidgets({ workspaceId }) {
               </section>
               {widgets.map(w => (
                 <div key={w.id} className="border border-neutral-200 bg-white transition">
-                  <div className="p-6">
+                  <div className="p-4 sm:p-5">
                     {/*
                       Stacks on mobile. The action row is four buttons at
                       roughly 380px and was `shrink-0`, so on a phone it held
@@ -1068,7 +1070,7 @@ function WorkspaceWidgets({ workspaceId }) {
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-3 mb-2">
-                          <h3 className="font-heading text-xl uppercase tracking-wide truncate">{w.name}</h3>
+                          <h3 className="text-lg font-semibold tracking-tight break-words min-w-0">{w.name}</h3>
                           {/* The slug names the widget within the workspace; it is not
                               the public address, which is /w/{id}. Showing the slug as
                               a path implied a URL that does not resolve. */}
@@ -1082,7 +1084,7 @@ function WorkspaceWidgets({ workspaceId }) {
                         </p>
                         {w.collect_location !== false && (
                           <p className="text-[10px] font-bold text-brutal-green uppercase tracking-wider mt-1">
-                            Location data collected for geo-targeting
+                            IP enrichment enabled; device location optional
                           </p>
                         )}
                       </div>
@@ -1123,6 +1125,8 @@ function WorkspaceWidgets({ workspaceId }) {
                   </div>
 
                   <FormPerformance row={currentReport?.rows.find(row => row.id === w.id)} />
+                  {(role === "owner" || role === "editor") && <div className="border-t border-neutral-200 px-4 py-2"><button type="button" aria-expanded={intelligenceId === w.id} onClick={()=>setIntelligenceId(prev=>prev===w.id?null:w.id)} className="min-h-10 text-sm font-semibold text-brutal-green underline underline-offset-2">{intelligenceId===w.id?"Hide capture intelligence":"Explore capture intelligence"}</button></div>}
+                  {(role === "owner" || role === "editor") && intelligenceId===w.id && <CaptureIntelligence key={JSON.stringify([workspaceId,w.id,reportDays,reportVersion])} workspaceId={workspaceId} widgetId={w.id} days={reportDays}/>}
 
                   {/* Embed code panel (inline expand) */}
                   {showEmbed === w.id && (
@@ -1193,7 +1197,7 @@ function FormPerformance({ row }) {
     ['Submissions / loads', typeof rate === 'number' && Number.isFinite(rate) && rate >= 0 ? `${rate.toFixed(1)}%` : 'Unavailable'],
   ]
   return (
-    <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-neutral-200 px-6 py-4">
+    <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-t border-neutral-200 px-4 py-3">
       {values.map(([label, value]) => (
         <div key={label}>
           <dt className="text-xs text-neutral-600">{label}</dt>
