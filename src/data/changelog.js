@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 17, 2026",
       items: [
         {
+          title: "A calmer contact directory on phones",
+          body: "Mobile contact rows prioritize names, email addresses, status and distance when applicable. Open the contact detail panel for additional actions instead of a row of destructive buttons. Workspace help now points to Atlas, the applied Audience Receipt and the Passport reporting panel.",
+        },
+        {
           title: "Find the signature audience experiences",
           body: "Command Center and workspace search now connect Capture Forms, Audience Atlas and Audience Passport using consistent names. Existing navigation and the sample contact passport remain intact.",
         },

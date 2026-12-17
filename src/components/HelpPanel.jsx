@@ -18,7 +18,7 @@ const PAGE_HELP = {
     actions: [
       { label: 'Add a contact manually', tip: 'Click + Add Contact' },
       { label: 'Import from CSV', tip: 'Click Import CSV or press I' },
-      { label: 'Find people near a location', tip: 'Open geographic targeting, choose areas, then apply the filter.' },
+      { label: 'Find people near a location', tip: 'Open Audience Atlas, choose areas, then apply to Contacts. The Audience Receipt shows the applied results.' },
       { label: 'Search by email or name', tip: 'Type in the search box above the table' },
     ],
     next: 'Review consent and location evidence, compare applied geographic areas, or prepare a broadcast when ready.',
@@ -50,7 +50,7 @@ const PAGE_HELP = {
     what: 'Review recorded broadcast activity, contact growth and coverage. Prepare printable audience reports and, with editing permission, media kits.',
     actions: [
       { label: 'Change date range', tip: 'Use the 7d / 14d / 30d / 90d buttons in the header' },
-      { label: 'Prepare a report', tip: 'Use Audience Report or Audience Media Kit when a complete reporting window is available' },
+      { label: 'Prepare a report', tip: 'Open Reports & media kit inside Audience Passport when a complete reporting window is available' },
       { label: 'Recorded open times', tip: 'The heatmap shows when recorded opens cluster; it does not establish the best send time.' },
     ],
     next: 'Use the selected reporting window. Recorded engagement may include automated activity, and current audience counts are not historical measurements.',
@@ -71,8 +71,8 @@ const PAGE_HELP = {
     title: 'Capture Forms',
     what: 'Embed a form on your website to grow your audience. Each form has its own link, embed code, and style settings.',
     actions: [
-      { label: 'Create a form', tip: 'Click + to start. Choose a type: lead magnet, newsletter, event RSVP, coupon, or feedback' },
-      { label: 'Pick fields to collect', tip: 'Toggle First Name, Last Name, Phone, ZIP, or browser location' },
+      { label: 'Create a form', tip: 'Click + New Form and choose what you want to accomplish. The familiar form types are shown beneath each purpose.' },
+      { label: 'Pick fields to collect', tip: 'Choose contact fields and IP enrichment. Visitor-shared device location remains optional.' },
       { label: 'Get embed code', tip: 'After creating, click the embed button to copy the HTML snippet' },
       { label: 'Review Capture Intelligence', tip: 'Owners and editors can explore linked contacts and recorded location sources for a form' },
     ],

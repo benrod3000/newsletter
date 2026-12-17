@@ -1360,14 +1360,14 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
                     className="w-4 h-4 accent-brutal-fg cursor-pointer"
                   />
                 </th>
-                <th className="text-left p-3 font-bold text-xs uppercase tracking-wider">Email</th>
+                <th className="text-left p-3 font-bold text-xs uppercase tracking-wider"><span className="sm:hidden">Contact</span><span className="hidden sm:inline">Email</span></th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden sm:table-cell">Name</th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden sm:table-cell">Status</th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden lg:table-cell">Location</th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden md:table-cell">Phone</th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden md:table-cell">Joined</th>
-                {geoFilter && <th className="text-right p-3 font-bold text-xs uppercase tracking-wider">Distance</th>}
-                <th className="text-right p-3"></th>
+                {geoFilter && <th className="text-right p-3 font-bold text-xs uppercase tracking-wider hidden sm:table-cell">Distance</th>}
+                <th className="text-right p-3 hidden sm:table-cell"></th>
               </tr>
             </thead>
             <tbody>
@@ -1384,7 +1384,14 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
                         className="w-4 h-4 accent-brutal-fg cursor-pointer"
                       />
                     </td>
-                    <td className="p-3 font-medium max-w-[220px] sm:max-w-none" title={s.email}><button type="button" className="text-left break-all hover:underline" onClick={(e) => { e.stopPropagation(); setSelectedSubscriber(s) }}>{s.email}</button><span className="block sm:hidden mt-1 text-xs font-normal text-neutral-600">{s.suppressed ? (s.suppressed_reason === 'unsubscribe' ? 'Unsubscribed' : 'Suppressed') : s.confirmed ? 'Confirmed' : 'Pending'}</span></td>
+                    <td className="p-3 font-medium min-w-0" title={s.email}>
+                      <button type="button" className="w-full text-left break-all hover:underline focus-visible:outline-2" onClick={(e) => { e.stopPropagation(); setSelectedSubscriber(s) }}>
+                        {name && <span className="block sm:hidden font-semibold break-words">{name}</span>}
+                        <span className={name ? "block text-xs text-neutral-600 sm:text-sm sm:text-inherit" : "block"}>{s.email}</span>
+                        <span className="block sm:hidden mt-1 text-xs font-normal text-neutral-600">{s.suppressed ? (s.suppressed_reason === 'unsubscribe' ? 'Unsubscribed' : 'Suppressed') : s.confirmed ? 'Confirmed' : 'Pending'}{geoFilter && <span className="text-brutal-green"> · {formatDistance(s.distance)}</span>}</span>
+                        <span className="block sm:hidden text-xs font-medium text-brutal-green mt-2">View contact →</span>
+                      </button>
+                    </td>
                     <td className="p-3 text-brutal-muted hidden sm:table-cell" title={name || undefined}>{name || 'None'}</td>
                     <td className="p-3 hidden sm:table-cell" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center gap-2">
@@ -1425,18 +1432,18 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
                       {relativeTime(s.created_at)}
                     </td>
                     {geoFilter && (
-                      <td className="p-3 text-right">
+                      <td className="p-3 text-right hidden sm:table-cell">
                         <span className="text-xs font-bold text-brutal-green inline-flex items-center gap-1 whitespace-nowrap" title="Approximate straight-line distance">
                           <MapPin size={12} aria-hidden="true"/> {formatDistance(s.distance)}
                         </span>
                       </td>
                     )}
-                    <td className="p-3 text-right" onClick={(e) => e.stopPropagation()}>
+                    <td className="p-3 text-right hidden sm:table-cell" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => setConfirmRemoveId(s.id)}
                         disabled={removingId === s.id || s.suppressed}
                         title={s.suppressed ? 'Protected to preserve opt-out history' : undefined}
-                        className="text-xs font-bold text-brutal-red uppercase tracking-wider hover:opacity-70 disabled:opacity-50"
+                        className="text-xs font-medium text-neutral-600 hover:text-brutal-red disabled:opacity-50"
                       >
                         {s.suppressed ? 'Protected' : removingId === s.id ? 'Removing...' : 'Remove'}
                       </button>
