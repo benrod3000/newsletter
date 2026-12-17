@@ -16,7 +16,7 @@ export function buildMediaKit({overview,days,subject,purpose,market}) {
   const reach=coverageMetric(overview.reachable_email_subscribers,total)
   const located=coverageMetric(overview.located_subscribers,total)
   const purposeLabels={general:'Audience introduction',booking:'Booking and touring',partners:'Partnerships and sponsorships',press:'Press and management'}
-  if(!purposeLabels[purpose])throw new Error('Invalid media kit purpose')
+  if(!Object.hasOwn(purposeLabels,purpose))throw new Error('Invalid media kit purpose')
   const name=clean(subject,80)
   if(!name)throw new Error('Name required')
   const sections=[
