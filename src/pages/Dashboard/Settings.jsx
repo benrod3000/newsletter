@@ -147,7 +147,7 @@ function WorkspaceSettings({ workspaceId, role }) {
   // Smart tag history
   const [smartTags, setSmartTags] = useState([])
   const [smartTagsLoading, setSmartTagsLoading] = useState(false)
-  const [smartTagsRunning, setSmartTagsRunning] = useState(false)
+  const [smartTagsError, setSmartTagsError] = useState(false)
 
   // Auto-clean activity log
   const [activityLog, setActivityLog] = useState([])
@@ -210,32 +210,18 @@ function WorkspaceSettings({ workspaceId, role }) {
 
   async function loadSmartTagHistory() {
     setSmartTagsLoading(true)
+    setSmartTagsError(false)
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'}/api/clients/${workspaceId}/automations/smart-tags/history`, {
         headers: { Authorization: `Bearer ${getAuthToken()}` }
       })
+      if (!res.ok) throw new Error('Saved tags unavailable')
       const data = await res.json()
       setSmartTags(data.tags || [])
-    } catch { setSmartTags([]) }
+    } catch { setSmartTags([]); setSmartTagsError(true) }
     finally { setSmartTagsLoading(false) }
   }
 
-  async function runSmartTagsNow() {
-    setSmartTagsRunning(true)
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'}/api/clients/${workspaceId}/automations/smart-tags/run`, {
-        headers: { Authorization: `Bearer ${getAuthToken()}` }
-      })
-      const data = await res.json()
-      if (data.error) {
-        toast.addToast(data.error, 'error')
-      } else {
-        toast.addToast(`Smart tags evaluated: ${data.evaluated || 0} subscribers, ${data.tagged || 0} tagged`, 'success')
-        loadSmartTagHistory()
-      }
-    } catch { toast.addToast('Failed to run smart tags', 'error') }
-    finally { setSmartTagsRunning(false) }
-  }
 
   async function loadActivityLog() {
     setActivityLogLoading(true)
@@ -936,15 +922,15 @@ function WorkspaceSettings({ workspaceId, role }) {
                 id: 'auto-clean',
                 icon: ListFilter,
                 title: 'Auto-Clean Cold Subs',
-                desc: 'Moves cold subscribers (60+ days) to a Cold Leads list. Removes after 90 days.',
-                status: 'Review cleanup criteria before enabling a routine.',
+                desc: 'Permanent deletion based on missing engagement is not recommended. Existing contacts and opt-outs should be preserved.',
+                status: 'Do not enable automatic deletion during review.',
               },
               {
                 id: 'smart-tags',
                 icon: Tag,
-                title: 'Smart Auto-Tagging',
-                desc: 'Labels subscribers as engaged, clicker, slipping, mobile, weekend-reader.',
-                status: 'Builds segments without lifting a finger.',
+                title: 'Recorded activity',
+                desc: 'Contact cards show recorded opens and clicks from the past 45 days when permitted. Saved tags are kept separately.',
+                status: 'Calculated when you open a contact.',
               },
               {
                 id: 'welcome-drip',
@@ -980,17 +966,9 @@ function WorkspaceSettings({ workspaceId, role }) {
                 <p className="text-[10px] font-bold text-brutal-fg/60 uppercase tracking-wider mb-3">{auto.status}</p>
                 <div className="mt-auto pt-3 border-t border-brutal-fg/20 flex items-center justify-between">
                   <span className={`text-xs font-bold uppercase tracking-wider ${auto.disabled ? 'text-brutal-muted' : 'text-brutal-green'}`}>
-                    {auto.disabled ? 'Coming soon' : 'Schedule status not verified'}
+                    {auto.disabled ? 'Coming soon' : auto.id === 'smart-tags' ? 'On demand' : 'Schedule status not verified'}
                   </span>
-                  {auto.id === 'smart-tags' && (
-                    <button
-                      onClick={runSmartTagsNow}
-                      disabled={smartTagsRunning}
-                      className="px-2 py-1 border border-neutral-200 bg-brutal-yellow text-[10px] font-bold uppercase tracking-wider hover:shadow-brutal transition disabled:opacity-50"
-                    >
-                      {smartTagsRunning ? 'Running...' : 'Run Now'}
-                    </button>
-                  )}
+
                 </div>
               </div>
             ))}
@@ -998,11 +976,14 @@ function WorkspaceSettings({ workspaceId, role }) {
 
           {/* Smart Tags History */}
           <div className="border border-neutral-200 bg-white p-5">
-            <h4 className="text-lg font-semibold tracking-tight mb-3">Auto-tags applied</h4>
+            <h4 className="text-lg font-semibold tracking-tight mb-3">Saved tag inventory</h4>
+            <p className="text-xs text-brutal-muted mb-3">Historical and team-assigned labels are preserved. Counts do not establish automatic origin or current activity.</p>
             {smartTagsLoading ? (
               <p className="text-xs text-brutal-muted font-bold">Loading tags...</p>
+            ) : smartTagsError ? (
+              <p className="text-xs text-brutal-red">Saved tags unavailable.</p>
             ) : smartTags.length === 0 ? (
-              <p className="text-xs text-brutal-muted font-bold">No auto-tags applied yet. Tags appear after smart tagging runs.</p>
+              <p className="text-xs text-brutal-muted font-bold">No saved tags.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {smartTags.map((t) => (

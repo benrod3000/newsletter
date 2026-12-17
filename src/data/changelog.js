@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 17, 2026",
       items: [
         {
+          title: "Contact activity without guesswork",
+          body: "Contact cards separate saved labels from recent recorded open and click activity. Existing tags are retained; old automatic classifications are no longer refreshed. Recent activity is calculated on request when tracking permission permits, and does not establish a person's interests or intent.",
+        },
+        {
           title: "More reliable contact selections",
           body: "Contacts require an exact count before offering filtered actions. Creating a list from a filter refuses incomplete, duplicated or changing page totals, with a 25,000-contact limit. CSV export controls respect editing permissions. A changing audience is not a frozen snapshot.",
         },

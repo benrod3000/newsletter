@@ -10,6 +10,7 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove, o
   // Notes & tags state
   const [notes, setNotes] = useState([])
   const [tags, setTags] = useState([])
+  const [recordedActivity, setRecordedActivity] = useState(null)
   const [timeline, setTimeline] = useState([])
   const [timelineLoading, setTimelineLoading] = useState(false)
   const [timelineError, setTimelineError] = useState(false)
@@ -35,6 +36,7 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove, o
     let cancelled = false
     setNotes([])
     setTags([])
+    setRecordedActivity(null)
     setTimeline([])
     setTimelineError(false)
     setNotesError(false)
@@ -44,7 +46,7 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove, o
     setNewTag('')
     const token = getAuthToken()
     notesAPI.get(workspaceId, subscriber.id)
-      .then(({ data }) => { if (!cancelled) { setNotes(data?.notes || []); setTags(data?.tags || []) } })
+      .then(({ data }) => { if (!cancelled) { setNotes(data?.notes || []); setTags(data?.tags || []); setRecordedActivity(data?.recorded_activity ?? null) } })
       .catch(() => { if (!cancelled) setNotesError(true) })
     setTimelineLoading(true)
     fetch(`${import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'}/api/clients/${workspaceId}/subscribers/${subscriber.id}/timeline`, {
@@ -276,7 +278,18 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove, o
           </Section>
 
           {/* Tags */}
-          <Section title="Tags">
+          <Section title="Recorded activity">
+            <p className="text-xs text-brutal-muted mb-2">Past 45 days. Opens and clicks may include automated activity; they do not prove a person's intent or interests.</p>
+            {recordedActivity?.status === 'available' && Array.isArray(recordedActivity.tags) ? (
+              <div className="flex flex-wrap gap-1.5">
+                {recordedActivity.tags.includes('recorded-open-activity') && <span className="px-2 py-1 border border-neutral-200 text-xs">Recorded open activity</span>}
+                {recordedActivity.tags.includes('recorded-click-activity') && <span className="px-2 py-1 border border-neutral-200 text-xs">Recorded click activity</span>}
+                {recordedActivity.tags.length === 0 && <p className="text-xs text-brutal-muted">No recorded open or click activity in this window.</p>}
+              </div>
+            ) : <p className="text-xs text-brutal-muted">Activity evidence unavailable.</p>}
+          </Section>
+          <Section title="Saved tags">
+            <p className="text-xs text-brutal-muted mb-2">Existing labels are preserved. Their original source and freshness may be unknown.</p>
             {notesError && <p className="text-xs text-brutal-red">Tags and notes could not be loaded.</p>}
             <div className="flex flex-wrap gap-1.5">
               {tags.map(t => (
