@@ -341,7 +341,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
   }
 
   return (
-    <div ref={ref} className="space-y-8">
+    <div ref={ref} className="dashboard-stack">
       {/* Greeting */}
       <div className="space-y-2">
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight">
@@ -413,7 +413,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
           rendered as "↑ +10,310". Deltas now come from `previous`, which the
           endpoint has always returned and this page has never read.
         */
-        <div className="grid sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
           <Link to="/dashboard/subscribers" className="block min-w-0">
             <MetricCard
               label={`New in ${periodDays} days`}
@@ -442,7 +442,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
             unknown, and printing 0.0% next to "Avg Open Rate" states a result
             that was never measured.
           */}
-          <Link to="/dashboard/analytics" className="block min-w-0">
+          <Link to="/dashboard/analytics" className="block min-w-0 col-span-2 sm:col-span-1">
             <MetricCard
               label={stats?.email_messages_sent > 0 ? 'Recorded email open rate' : 'Open rate'}
               value={fmtPct(observedRate(stats?.avg_open_rate, stats?.email_messages_sent))}
@@ -455,14 +455,14 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
 
       {/* Growth // 14 days of daily counts, fetched all along and never drawn */}
       {!loading && growth.length > 1 && growth.some((d) => d.count > 0) && (
-        <Panel title={`New contact records · last ${periodDays} days`}>
+        <Panel compact title={`New contact records · last ${periodDays} days`}>
           <Sparkline points={growth} />
         </Panel>
       )}
 
       {/* Next Best Action // shown when user has activity but hasn't sent recently */}
       {!loading && !error && reachable > 0 && provider?.configured === true && provider?.key_valid === true && stats.campaigns_sent === 0 && (
-        <Card padding="p-6" className="flex items-start gap-4">
+        <Card compact padding="p-4 sm:p-5" className="flex items-start gap-4">
           <div className="w-10 h-10 border border-neutral-200 bg-brutal-yellow flex items-center justify-center shrink-0">
             <span className="text-lg font-heading">→</span>
           </div>
@@ -480,7 +480,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
 
       {/* Next Best Action // no subscribers yet */}
       {!loading && !error && stats && stats.total_subscribers === 0 && (
-        <Card padding="p-6" className="flex items-start gap-4">
+        <Card compact padding="p-4 sm:p-5" className="flex items-start gap-4">
           <div className="w-10 h-10 border border-neutral-200 bg-brutal-green flex items-center justify-center shrink-0">
             <span className="text-lg font-heading text-white">1</span>
           </div>
@@ -500,7 +500,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
       )}
 
       {!loading && !error && stats && (stats.total_subscribers === 0 || (reachable === 0) || (provider?.configured === false)) && (
-        <Card padding="p-6">
+        <Card compact padding="p-4 sm:p-5">
           <h3 className="text-xl font-semibold tracking-tight">Set up your first broadcast</h3>
           <p className="text-sm text-neutral-600 mt-2 mb-4">Prepare your sending account and audience before submitting a broadcast.</p>
           <div className="space-y-3">
@@ -521,23 +521,23 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
       )}
 
       {/* Quick Actions + Workspace Info */}
-      <div className="grid sm:grid-cols-2 gap-6">
+      <div className="grid sm:grid-cols-2 gap-3">
         {/* Quick Actions */}
-        <Panel title="Start something">
-          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
-            <Link to="/dashboard/campaigns" className="border border-neutral-200 bg-brutal-bg p-4 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
+        <Panel compact title="Start something">
+          <div className="grid grid-cols-2 gap-2">
+            <Link to="/dashboard/campaigns" className="border border-neutral-200 bg-brutal-bg p-3 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
               <Mail size={18} className="text-brutal-green shrink-0" />
               <span className="text-sm font-medium">Create broadcast</span>
             </Link>
-            <Link to="/dashboard/subscribers" className="border border-neutral-200 bg-brutal-bg p-4 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
+            <Link to="/dashboard/subscribers" className="border border-neutral-200 bg-brutal-bg p-3 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
               <Upload size={18} className="text-brutal-green shrink-0" />
               <span className="text-sm font-medium">Manage contacts</span>
             </Link>
-            <Link to="/dashboard/settings" className="border border-neutral-200 bg-brutal-bg p-4 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
+            <Link to="/dashboard/settings" className="border border-neutral-200 bg-brutal-bg p-3 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
               <Settings size={18} className="text-brutal-green shrink-0" />
               <span className="text-sm font-medium">Settings</span>
             </Link>
-            <Link to="/dashboard/widgets" className="border border-neutral-200 bg-brutal-bg p-4 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
+            <Link to="/dashboard/widgets" className="border border-neutral-200 bg-brutal-bg p-3 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
               <Globe size={18} className="text-brutal-green shrink-0" />
               <span className="text-sm font-medium">Capture forms</span>
             </Link>
@@ -553,7 +553,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
           `top_campaigns` has been returning unread all along.
         */}
         {lastBroadcast ? (
-          <Panel title="Recent top-performing broadcast">
+          <Panel compact title="Recent top-performing broadcast">
             <div className="space-y-3">
               <p className="text-sm font-bold truncate" title={lastBroadcast.name}>{lastBroadcast.name}</p>
               <p className="text-xs font-medium text-neutral-600">
@@ -575,8 +575,8 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
             </div>
           </Panel>
         ) : (
-          <Panel title="Last broadcast">
-            <div className="text-center py-6">
+          <Panel compact title="Last broadcast">
+            <div className="text-center py-3">
               {error ? (
                 <>
                   <p className="text-xs font-bold text-brutal-red uppercase tracking-wider">Unavailable</p>
@@ -594,7 +594,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
       </div>
 
       {/* Recent Activity */}
-      <Panel title="Recent Activity">
+      <Panel compact title="Recent Activity">
         {activityLoading ? (
           <LoadingState label="Loading activity" />
         ) : activityError ? (
@@ -608,7 +608,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
             <p className="text-[10px] text-brutal-muted mt-1">Start writing or add someone to your audience</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-1">
             {activities.map((a, i) => (
               <div key={i} className="flex items-center justify-between py-2 border-b-2 border-brutal-fg/10 last:border-0">
                 <div className="flex items-center gap-3 min-w-0">
@@ -629,7 +629,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
         anyone else would just produce a permanently empty panel.
       */}
       {role === 'owner' && (
-        <Panel title="Security Activity">
+        <Panel compact title="Security Activity">
           {securityLoading ? (
             <LoadingState label="Loading security activity" />
           ) : securityError ? (
@@ -643,7 +643,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
               <p className="text-[10px] text-brutal-muted mt-1">Sign-ins, exports and credential changes appear here</p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-1">
               {securityLog.map((log) => {
                 const sensitive = SENSITIVE_ACTIONS.has(log.action)
                 return (
