@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "A cleaner mobile capture form builder",
+          body: "Compact step navigation, icon-based form types, lighter controls and accessible field errors. Public URLs are generated on publish, including forms with non-Latin names. Form editing and deletion are restricted to editing roles; deletion is separated from everyday actions and requires confirmation. Existing embedded forms are unchanged.",
+        },
+        {
           title: "Reporting release quality checks",
           body: "Media kit export approval is checked against the displayed evidence, and stale workspace requests are canceled on exit. Added regression coverage for refreshed evidence, viewer restrictions, blocked print windows and hidden-tab timing.",
         },

@@ -9,6 +9,7 @@ import ConfirmModal from '../../components/ConfirmModal'
 import { SMS_ENABLED } from '../../lib/features'
 import CaptureFormView from '../../components/CaptureFormView'
 import CaptureIntelligence from '../../components/CaptureIntelligence'
+import { Download, Mail, Calendar, Ticket, MessageSquare, Phone, Check } from 'lucide-react'
 
 const EMBED_BASE = 'https://newsletter.brod3000.com/w'
 
@@ -78,11 +79,11 @@ const DEFAULT_FORM = {
 }
 
 const WIDGET_TYPES = [
-  { value: 'lead_magnet', label: 'Lead Magnet', desc: 'Collects emails, sends a download link' },
-  { value: 'newsletter', label: 'Newsletter Signup', desc: 'Simple email collection for newsletters' },
-  { value: 'event_rsvp', label: 'Event RSVP', desc: 'Collects name + email for event registration' },
-  { value: 'coupon', label: 'Coupon Code', desc: 'Displays a coupon code after signup' },
-  { value: 'feedback', label: 'Feedback Form', desc: 'Collects email + brief message' },
+  { value: 'lead_magnet', icon: Download, label: 'Lead Magnet', desc: 'Collects emails, sends a download link' },
+  { value: 'newsletter', icon: Mail, label: 'Newsletter Signup', desc: 'Simple email collection for newsletters' },
+  { value: 'event_rsvp', icon: Calendar, label: 'Event RSVP', desc: 'Collects name + email for event registration' },
+  { value: 'coupon', icon: Ticket, label: 'Coupon Code', desc: 'Displays a coupon code after signup' },
+  { value: 'feedback', icon: MessageSquare, label: 'Feedback Form', desc: 'Collects email + brief message' },
 ]
 
 /*
@@ -97,7 +98,7 @@ const WIDGET_TYPES = [
  * has nowhere to live regardless of whether sending works.
  */
 if (SMS_ENABLED) {
-  WIDGET_TYPES.push({ value: 'sms_list', label: 'SMS List', desc: 'Collects a phone number alongside the email' })
+  WIDGET_TYPES.push({ value: 'sms_list', icon: Phone, label: 'SMS List', desc: 'Collects a phone number alongside the email' })
 }
 
 /**
@@ -146,15 +147,16 @@ export default function WidgetsPage() {
   return <WorkspaceWidgets key={JSON.stringify([workspaceId, email, role])} workspaceId={workspaceId} role={role} />
 }
 
-const BUILDER_STAGES = ['Setup', 'Permission & fields', 'Design', 'Review']
+const BUILDER_STAGES = ['Setup', 'Fields', 'Design', 'Review']
 
 function BuilderProgress({ step }) {
-  return <ol aria-label="Form builder progress" className="grid grid-cols-2 sm:grid-cols-4 border-b border-neutral-200">
-    {BUILDER_STAGES.map((name, i) => <li key={name} aria-current={step === i + 1 ? 'step' : undefined} className={`p-3 sm:p-4 text-sm font-medium border-b sm:border-b-0 border-r border-neutral-200 ${step === i + 1 ? 'bg-brutal-yellow' : 'text-neutral-600'}`}><span className="block text-xs mb-1">Step {i + 1}</span>{name}</li>)}
+  return <ol aria-label="Form builder progress" className="grid grid-cols-4 border-b border-neutral-200">
+    {BUILDER_STAGES.map((name, i) => <li key={name} aria-current={step === i + 1 ? 'step' : undefined} className={`px-2 py-3 sm:p-4 text-xs sm:text-sm font-medium border-r last:border-r-0 border-neutral-200 ${step === i + 1 ? 'bg-brutal-yellow' : 'text-neutral-600'}`}><span className="block text-xs mb-1">Step {i + 1}</span>{name}</li>)}
   </ol>
 }
 
 function WorkspaceWidgets({ workspaceId, role }) {
+  const canEdit = role === 'owner' || role === 'editor'
   const writeLock = useRef(false)
   const toast = useToast()
   const [widgets, setWidgets] = useState([])
@@ -177,6 +179,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
   const [step, setStep] = useState(0) // 0=list, 1=setup, 2=permission, 3=design, 4=review
   const [editingId, setEditingId] = useState(null)
   const [removingId, setRemovingId] = useState(null)
+  const [confirmDelete, setConfirmDelete] = useState(null)
   const [saving, setSaving] = useState(false)
   const [copiedId, setCopiedId] = useState(null)
   const [intelligenceId, setIntelligenceId] = useState(null)
@@ -247,6 +250,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
   }
 
   function openNew() {
+    if (!canEdit) return
     setForm({ ...DEFAULT_FORM })
     setEditingId(null)
     setErrors({})
@@ -257,6 +261,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
   }
 
   function openEdit(w) {
+    if (!canEdit) return
     setForm({
       name: w.name || '',
       slug: w.slug || '',
@@ -317,8 +322,8 @@ function WorkspaceWidgets({ workspaceId, role }) {
   function validateStep(stepNum) {
     const errs = {}
     if (stepNum === 1) {
-      if (!form.name.trim()) errs.name = 'Required'
-      if (!form.slug.trim()) errs.slug = 'Required'
+      if (!form.name.trim()) errs.name = 'Enter a form name.'
+      else if (!editingId && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug)) errs.name = 'Enter a name that can generate a form identifier.'
       if (listsLoading || listsError) errs.list_id = 'Wait for your lists to load, or retry.'
       else if (!form.list_id || !lists.some(list => list.id === form.list_id)) errs.list_id = 'Select a list'
       // Either source counts. A lead magnet can give away a library file
@@ -347,7 +352,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
 
   async function saveWidget(e) {
     e?.preventDefault()
-    if (!workspaceId || writeLock.current || step !== 4) return
+    if (!canEdit || !workspaceId || writeLock.current || step !== 4) return
     if (!validateStep(1)) { setStep(1); return }
     if (!validateStep(3)) { setStep(3); return }
     writeLock.current = true
@@ -370,8 +375,9 @@ function WorkspaceWidgets({ workspaceId, role }) {
   }
 
   async function removeWidget(id) {
-    if (!workspaceId || writeLock.current) return
+    if (!canEdit || !workspaceId || writeLock.current) return
     writeLock.current = true
+    setConfirmDelete(null)
     setRemovingId(id)
     try {
       await widgetsAPI.remove(workspaceId, id)
@@ -464,7 +470,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
   }
 
   function updateName(name) {
-    const slug = editingId ? form.slug : generateSlug(name)
+    const slug = editingId ? form.slug : generateSlug(name) || (name.trim() ? `form-${crypto.randomUUID()}` : '')
     setForm(prev => ({ ...prev, name, slug }))
     setIsDirty(true)
     if (errors.name) setErrors(prev => ({ ...prev, name: undefined }))
@@ -486,11 +492,11 @@ function WorkspaceWidgets({ workspaceId, role }) {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-brutal-muted mb-2">Audience</p>
-          <h2 className="text-4xl font-heading tracking-tight leading-none">Capture Forms</h2>
+          <p className="text-xs font-semibold uppercase tracking-widest text-brutal-muted mb-2">Acquisition</p>
+          <h2 className="text-3xl font-semibold tracking-tight leading-tight">{step === 0 ? 'Capture Forms' : editingId ? 'Edit capture form' : 'Create a capture form'}</h2>
           <p className="text-sm text-brutal-muted mt-2">Create, customize and embed signup forms for your audience.</p>
         </div>
-        {step === 0 && (
+        {step === 0 && canEdit && (
           <Btn
             variant="primary"
             size="md"
@@ -507,9 +513,9 @@ function WorkspaceWidgets({ workspaceId, role }) {
         <div className="border border-neutral-200 bg-white">
           <BuilderProgress step={step} />
 
-          <div className="p-4 sm:p-7 space-y-6">
+          <div className="p-4 sm:p-6 space-y-5">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Form type</label>
+              <p className="text-sm font-semibold mb-2">What are you collecting?</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {WIDGET_TYPES.map((t) => (
                   <button
@@ -517,10 +523,11 @@ function WorkspaceWidgets({ workspaceId, role }) {
                     type="button"
                     aria-pressed={form.type === t.value}
                     onClick={() => selectType(t.value)}
-                    className={`text-left px-3 py-2.5 border-3 text-xs transition ${form.type === t.value ? 'border-brutal-fg bg-brutal-yellow text-brutal-fg' : 'border-brutal-fg/20 bg-white text-brutal-muted hover:border-brutal-fg'}`}
+                    className={`flex items-center gap-3 min-h-14 text-left p-3 border transition focus-visible:outline-2 focus-visible:outline-offset-2 ${form.type === t.value ? 'border-brutal-green bg-brutal-green/5' : 'border-neutral-200 bg-white hover:border-neutral-400'}`}
                   >
-                    <span className="font-bold block">{t.label}</span>
-                    <span className="text-[9px] block mt-0.5">{t.desc}</span>
+                    <t.icon size={19} className="text-brutal-green shrink-0" aria-hidden="true"/>
+                    <span className="flex-1 min-w-0"><span className="font-semibold text-sm block">{t.label}</span><span className="text-xs text-neutral-600 block mt-0.5">{t.desc}</span></span>
+                    {form.type === t.value && <Check size={17} className="text-brutal-green shrink-0" aria-hidden="true"/>}
                   </button>
                 ))}
               </div>
@@ -528,47 +535,37 @@ function WorkspaceWidgets({ workspaceId, role }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
-                  Form name
-                </label>
-                <input
-                  value={form.name}
-                  onChange={e => updateName(e.target.value)}
-                  className={`w-full px-4 py-2.5 bg-white border-3 text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted ${errors.name ? 'border-brutal-red' : 'border-brutal-fg'}`}
-                  placeholder="My Free Guide"
-                />
-                {errors.name && <p className="text-xs font-bold text-brutal-red mt-1">{errors.name}</p>}
+                <label htmlFor="widget-name" className="block text-sm font-medium mb-1.5">Form name</label>
+                <input id="widget-name" value={form.name} onChange={e => updateName(e.target.value)}
+                  aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'widget-name-error' : undefined}
+                  className={`w-full min-h-11 px-3 py-2.5 bg-white border text-base focus:outline-2 focus:outline-brutal-green ${errors.name ? 'border-brutal-red' : 'border-neutral-300'}`} placeholder="My Free Guide" />
+                {errors.name && <p id="widget-name-error" role="alert" className="text-xs text-brutal-red mt-1">{errors.name}</p>}
               </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
-                  Form URL
-                </label>
-                <p className="text-[10px] font-bold text-brutal-muted mb-1.5">
-                  {editingId
-                    ? `${EMBED_BASE}/${editingId}`
-                    : 'Generated once the widget is saved'}
-                </p>
-                {errors.slug && <p className="text-xs font-bold text-brutal-red mt-1">{errors.slug}</p>}
+              <div className="min-w-0">
+                <p className="text-sm font-medium mb-1.5">Public form URL</p>
+                <p className="text-xs text-neutral-600 break-all">{editingId ? `${EMBED_BASE}/${editingId}` : 'Created automatically when you publish.'}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label htmlFor="widget-target-list" className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                <label htmlFor="widget-target-list" className="block text-sm font-medium mb-1.5">
                   Target List
                 </label>
                 <select
                   id="widget-target-list"
                   value={form.list_id}
                   onChange={e => updateField('list_id', e.target.value)}
-                  className={`w-full px-4 py-2.5 bg-white border-3 text-sm focus:outline-none ${errors.list_id ? 'border-brutal-red' : 'border-brutal-fg'}`}
+                  aria-invalid={Boolean(errors.list_id)} aria-describedby={errors.list_id ? 'widget-list-error' : undefined}
+                  className={`w-full min-h-11 px-3 py-2.5 bg-white border text-base focus:outline-2 focus:outline-brutal-green ${errors.list_id ? 'border-brutal-red' : 'border-neutral-300'}`}
                 >
                   <option value="">Select a list...</option>
                   {lists.map(l => (
                     <option key={l.id} value={l.id}>{l.name}</option>
                   ))}
                 </select>
-                {errors.list_id && <p className="text-xs font-bold text-brutal-red mt-1">{errors.list_id}</p>}
+                {errors.list_id && <p id="widget-list-error" role="alert" className="text-xs text-brutal-red mt-1">{errors.list_id}</p>}
+                {!listsLoading && !listsError && !lists.length && <p className="text-xs text-neutral-600 mt-2">Create a list in Lists first, then return here to select it.</p>}
                 {listsError && (
                   <p className="text-xs font-bold text-brutal-red mt-1">
                     {listsError}{' '}
@@ -605,12 +602,13 @@ function WorkspaceWidgets({ workspaceId, role }) {
                       onChange={assetId => {
                         updateField('asset_id', assetId)
                         if (assetId) updateField('download_url', '')
+                        setErrors(prev => ({ ...prev, download_url: undefined }))
                       }}
                     />
                   )}
 
                   <div>
-                    <label htmlFor="wb-download" className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                    <label htmlFor="wb-download" className="block text-sm font-medium text-neutral-700 mb-1.5">
                       {form.type === 'lead_magnet' && form.asset_id
                         ? 'Or link to a file elsewhere'
                         : DOWNLOAD_FIELD_COPY[form.type].label}
@@ -623,11 +621,12 @@ function WorkspaceWidgets({ workspaceId, role }) {
                         // Typing a link means the link is the giveaway now.
                         if (e.target.value.trim() && form.asset_id) updateField('asset_id', null)
                       }}
-                      className={`w-full px-4 py-2.5 bg-white border-3 text-sm font-mono focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted ${errors.download_url ? 'border-brutal-red' : 'border-brutal-fg'}`}
+                      aria-invalid={Boolean(errors.download_url)} aria-describedby={errors.download_url ? 'widget-download-error' : undefined}
+                      className={`w-full min-h-11 px-3 py-2.5 bg-white border text-base focus:outline-2 focus:outline-brutal-green ${errors.download_url ? 'border-brutal-red' : 'border-neutral-300'}`}
                       placeholder={DOWNLOAD_FIELD_COPY[form.type].placeholder}
                     />
-                    {errors.download_url && <p className="text-xs font-bold text-brutal-red mt-1">{errors.download_url}</p>}
-                    <p className="text-[10px] font-bold text-brutal-muted uppercase mt-1">
+                    {errors.download_url && <p id="widget-download-error" role="alert" className="text-xs text-brutal-red mt-1">{errors.download_url}</p>}
+                    <p className="text-xs text-neutral-600 mt-1">
                       {form.type === 'lead_magnet' && form.asset_id
                         ? 'Replaces the file selected above'
                         : DOWNLOAD_FIELD_COPY[form.type].help}
@@ -648,9 +647,9 @@ function WorkspaceWidgets({ workspaceId, role }) {
       {step === 2 && (
         <div className="border border-neutral-200 bg-white">
           <BuilderProgress step={step} />
-          <div className="p-4 sm:p-7 space-y-6">
+          <div className="p-4 sm:p-6 space-y-5">
             <p className="text-sm text-neutral-600">Choose the information and permission you need. A download or feedback submission is not automatically permission for future marketing.</p>
-            <label className="flex items-start gap-3 border-3 border-brutal-fg bg-white p-4 cursor-pointer">
+            <label className="flex items-start gap-3 border border-neutral-300 bg-white p-4 cursor-pointer">
               <input
                 type="checkbox"
                 checked={form.subscribe_to_list}
@@ -661,7 +660,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                 <span className="block text-xs font-bold uppercase tracking-wider">
                   Also add them to the list
                 </span>
-                <span className="block text-[10px] font-bold text-brutal-muted uppercase mt-1 leading-relaxed">
+                <span className="block text-xs text-neutral-600 mt-1 leading-relaxed">
                   Off means this form delivers the file and nothing else. Turn it on only if
                   the form tells people they are subscribing.
                 </span>
@@ -677,50 +676,50 @@ function WorkspaceWidgets({ workspaceId, role }) {
               into it.
             */}
             {form.type === 'lead_magnet' && (
-              <div className="border-3 border-brutal-fg bg-brutal-bg p-4 space-y-4">
+              <div className="border border-neutral-300 bg-brutal-bg p-4 space-y-4">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider">The email we send</p>
-                  <p className="text-[10px] font-bold text-brutal-muted uppercase mt-1">
+                  <p className="text-xs text-neutral-600 mt-1">
                     Leave blank to use the default wording
                   </p>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                  <label className="block text-sm font-medium text-neutral-700 mb-1.5">
                     Subject
                   </label>
                   <input
                     value={form.email_subject}
                     onChange={e => updateField('email_subject', e.target.value)}
-                    className="w-full px-4 py-2.5 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                    className="w-full px-4 py-2.5 bg-white border border-neutral-300 text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
                     placeholder="Here's your download"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                  <label className="block text-sm font-medium text-neutral-700 mb-1.5">
                     Headline
                   </label>
                   <input
                     value={form.email_heading}
                     onChange={e => updateField('email_heading', e.target.value)}
-                    className="w-full px-4 py-2.5 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                    className="w-full px-4 py-2.5 bg-white border border-neutral-300 text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
                     placeholder="Thanks for your interest."
                   />
-                  <p className="text-[10px] font-bold text-brutal-muted uppercase mt-1">
+                  <p className="text-xs text-neutral-600 mt-1">
                     The large type at the top of the email
                   </p>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                  <label className="block text-sm font-medium text-neutral-700 mb-1.5">
                     Message
                   </label>
                   <textarea
                     value={form.email_body}
                     onChange={e => updateField('email_body', e.target.value)}
                     rows={5}
-                    className="w-full px-4 py-2.5 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                    className="w-full px-4 py-2.5 bg-white border border-neutral-300 text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
                     placeholder={"Thanks for asking! Here is the file I promised.\n\n{{download_link}}"}
                   />
-                  <p className="text-[10px] font-bold text-brutal-muted uppercase mt-1">
+                  <p className="text-xs text-neutral-600 mt-1">
                     Put <code className="bg-brutal-surface px-1 normal-case">{'{{download_link}}'}</code> where the download button should go. Leave it out and the button is added at the end.
                   </p>
                 </div>
@@ -728,7 +727,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
             )}
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Fields to Collect</label>                <p className="text-[9px] text-brutal-muted font-bold uppercase tracking-wider mb-2">Choose what info to collect from visitors</p>              <div className="flex flex-wrap gap-2">
+              <label className="block text-sm font-medium text-neutral-700 mb-1.5">Fields to Collect</label>                <p className="text-[9px] text-brutal-muted font-bold uppercase tracking-wider mb-2">Choose what info to collect from visitors</p>              <div className="flex flex-wrap gap-2">
                 {[
                   { key: 'email', label: 'Email', required: true },
                   { key: 'first_name', label: 'First Name' },
@@ -794,8 +793,8 @@ function WorkspaceWidgets({ workspaceId, role }) {
               {/* Left: Content fields */}
               {step === 3 ? <div className="space-y-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Form Size</label>
-              <div className="flex border-3 border-brutal-fg overflow-x-auto">
+              <label className="block text-sm font-medium text-neutral-700 mb-1.5">Form Size</label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 border border-neutral-300">
                 {[
                   { value: 'slim', label: 'Slim', desc: 'Email and button inline when space allows; additional fields stack.' },
                   { value: 'small', label: 'Compact', desc: 'No headline. Fits tight spaces.' },
@@ -807,10 +806,10 @@ function WorkspaceWidgets({ workspaceId, role }) {
                     type="button"
                     aria-pressed={form.size === opt.value}
                     onClick={() => updateField('size', opt.value)}
-                    className={`flex-1 min-w-[7rem] px-3 py-2.5 text-xs font-bold uppercase tracking-wider border-r border-brutal-fg last:border-r-0 transition leading-tight ${form.size === opt.value ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'}`}
+                    className={`min-w-0 px-3 py-2.5 text-xs font-bold uppercase tracking-wider border-r border-brutal-fg last:border-r-0 transition leading-tight ${form.size === opt.value ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'}`}
                   >
                     {opt.label}
-                    <p className="text-[9px] font-bold normal-case mt-0.5 opacity-70">{opt.desc}</p>
+                    <p className="text-xs font-normal normal-case mt-0.5 opacity-70">{opt.desc}</p>
                   </button>
                 ))}
               </div>
@@ -818,51 +817,51 @@ function WorkspaceWidgets({ workspaceId, role }) {
 
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Headline</label>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1.5">Headline</label>
                   <input
                     value={form.headline}
                     onChange={e => updateField('headline', e.target.value)}
-                    className="w-full px-4 py-2.5 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10"
+                    className="w-full px-4 py-2.5 bg-white border border-neutral-300 text-sm focus:outline-none focus:bg-brutal-yellow/10"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Description</label>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1.5">Description</label>
                   <textarea
                     value={form.description}
                     onChange={e => updateField('description', e.target.value)}
                     rows={2}
-                    className="w-full px-4 py-2.5 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 resize-y"
+                    className="w-full px-4 py-2.5 bg-white border border-neutral-300 text-sm focus:outline-none focus:bg-brutal-yellow/10 resize-y"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Button Text</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1.5">Button Text</label>
                     <input
                       value={form.button_text}
                       onChange={e => updateField('button_text', e.target.value)}
-                      className="w-full px-4 py-2.5 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10"
+                      className="w-full px-4 py-2.5 bg-white border border-neutral-300 text-sm focus:outline-none focus:bg-brutal-yellow/10"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Placeholder</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1.5">Placeholder</label>
                     <input
                       value={form.placeholder}
                       onChange={e => updateField('placeholder', e.target.value)}
-                      className="w-full px-4 py-2.5 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10"
+                      className="w-full px-4 py-2.5 bg-white border border-neutral-300 text-sm focus:outline-none focus:bg-brutal-yellow/10"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Success Message</label>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1.5">Success Message</label>
                   <input
                     value={form.success_message}
                     onChange={e => updateField('success_message', e.target.value)}
-                    className="w-full px-4 py-2.5 bg-white border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10"
+                    className="w-full px-4 py-2.5 bg-white border border-neutral-300 text-sm focus:outline-none focus:bg-brutal-yellow/10"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                  <label className="block text-sm font-medium text-neutral-700 mb-1.5">
                     Primary Color
                     {contrastBadge(form.styles?.button_text_color || '#0a0a0a', form.styles?.primary_color || '#f5e642').pass !== 'AAA' && (
                       <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.button_text_color || '#0a0a0a', form.styles?.primary_color || '#f5e642').color }}>
@@ -875,20 +874,20 @@ function WorkspaceWidgets({ workspaceId, role }) {
                       type="color"
                       value={form.styles?.primary_color || '#f5e642'}
                       onChange={e => updateField('styles', { ...form.styles, primary_color: e.target.value })}
-                      className="w-12 h-10 border-3 border-brutal-fg cursor-pointer"
+                      className="w-12 h-10 border border-neutral-300 cursor-pointer"
                     />
                     <input
                       type="text"
                       value={form.styles?.primary_color || '#f5e642'}
                       onChange={e => updateField('styles', { ...form.styles, primary_color: e.target.value })}
-                      className="flex-1 px-3 py-2 bg-white border-3 border-brutal-fg text-xs font-mono focus:outline-none"
+                      className="flex-1 px-3 py-2 bg-white border border-neutral-300 text-xs font-mono focus:outline-none"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                    <label className="block text-sm font-medium text-neutral-700 mb-1.5">
                       Background
                       <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.text_color || '#0a0a0a', '#ffffff').color }}>
                         {contrastBadge(form.styles?.text_color || '#0a0a0a', '#ffffff').pass}
@@ -897,14 +896,14 @@ function WorkspaceWidgets({ workspaceId, role }) {
                     <div className="flex gap-2">
                       <input type="color" value={form.styles?.bg_color || '#f5f5f0'}
                         onChange={e => updateField('styles', { ...form.styles, bg_color: e.target.value })}
-                        className="w-10 h-9 border-3 border-brutal-fg cursor-pointer" />
+                        className="w-10 h-9 border border-neutral-300 cursor-pointer" />
                       <input type="text" value={form.styles?.bg_color || '#f5f5f0'}
                         onChange={e => updateField('styles', { ...form.styles, bg_color: e.target.value })}
-                        className="flex-1 px-2 py-2 bg-white border-3 border-brutal-fg text-[10px] font-mono focus:outline-none" />
+                        className="flex-1 min-w-0 px-2 py-2 bg-white border border-neutral-300 text-[10px] font-mono focus:outline-none" />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                    <label className="block text-sm font-medium text-neutral-700 mb-1.5">
                       Text Color
                       <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.text_color || '#0a0a0a', '#ffffff').color }}>
                         {contrastBadge(form.styles?.text_color || '#0a0a0a', '#ffffff').pass}
@@ -913,14 +912,14 @@ function WorkspaceWidgets({ workspaceId, role }) {
                     <div className="flex gap-2">
                       <input type="color" value={form.styles?.text_color || '#0a0a0a'}
                         onChange={e => updateField('styles', { ...form.styles, text_color: e.target.value })}
-                        className="w-10 h-9 border-3 border-brutal-fg cursor-pointer" />
+                        className="w-10 h-9 border border-neutral-300 cursor-pointer" />
                       <input type="text" value={form.styles?.text_color || '#0a0a0a'}
                         onChange={e => updateField('styles', { ...form.styles, text_color: e.target.value })}
-                        className="flex-1 px-2 py-2 bg-white border-3 border-brutal-fg text-[10px] font-mono focus:outline-none" />
+                        className="flex-1 min-w-0 px-2 py-2 bg-white border border-neutral-300 text-[10px] font-mono focus:outline-none" />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">
+                    <label className="block text-sm font-medium text-neutral-700 mb-1.5">
                       Button text color
                       <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.button_text_color || '#ffffff', form.styles?.primary_color || '#f5e642').color }}>
                         {contrastBadge(form.styles?.button_text_color || '#ffffff', form.styles?.primary_color || '#f5e642').pass}
@@ -929,21 +928,21 @@ function WorkspaceWidgets({ workspaceId, role }) {
                     <div className="flex gap-2">
                       <input type="color" value={form.styles?.button_text_color || '#ffffff'}
                         onChange={e => updateField('styles', { ...form.styles, button_text_color: e.target.value })}
-                        className="w-10 h-9 border-3 border-brutal-fg cursor-pointer" />
+                        className="w-10 h-9 border border-neutral-300 cursor-pointer" />
                       <input type="text" value={form.styles?.button_text_color || '#ffffff'}
                         onChange={e => updateField('styles', { ...form.styles, button_text_color: e.target.value })}
-                        className="flex-1 px-2 py-2 bg-white border-3 border-brutal-fg text-[10px] font-mono focus:outline-none" />
+                        className="flex-1 min-w-0 px-2 py-2 bg-white border border-neutral-300 text-[10px] font-mono focus:outline-none" />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Border Color</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1.5">Border Color</label>
                     <div className="flex gap-2">
                       <input type="color" value={form.styles?.border_color || '#0a0a0a'}
                         onChange={e => updateField('styles', { ...form.styles, border_color: e.target.value })}
-                        className="w-10 h-9 border-3 border-brutal-fg cursor-pointer" />
+                        className="w-10 h-9 border border-neutral-300 cursor-pointer" />
                       <input type="text" value={form.styles?.border_color || '#0a0a0a'}
                         onChange={e => updateField('styles', { ...form.styles, border_color: e.target.value })}
-                        className="flex-1 px-2 py-2 bg-white border-3 border-brutal-fg text-[10px] font-mono focus:outline-none" />
+                        className="flex-1 min-w-0 px-2 py-2 bg-white border border-neutral-300 text-[10px] font-mono focus:outline-none" />
                     </div>
                   </div>
 
@@ -951,7 +950,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
 
                 {/* Theme Presets */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 mb-1.5">Quick Themes</label>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1.5">Quick Themes</label>
                   <div className="flex flex-wrap gap-2">
                     {[
                       { label: 'Veloce', s: { primary_color: '#f5e642', bg_color: '#f5f5f0', text_color: '#0a0a0a', border_color: '#0a0a0a', button_text_color: '#0a0a0a' } },
@@ -960,7 +959,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                     ].map(t => (
                       <button key={t.label} type="button"
                         onClick={() => updateField('styles', t.s)}
-                        className="px-3 py-1.5 border-2 border-brutal-fg text-[10px] font-bold uppercase tracking-wider bg-white hover:bg-brutal-yellow/20 transition">
+                        className="px-3 py-1.5 border border-neutral-300 text-[10px] font-bold uppercase tracking-wider bg-white hover:bg-brutal-yellow/20 transition">
                         {t.label}
                       </button>
                     ))}
@@ -1036,9 +1035,9 @@ function WorkspaceWidgets({ workspaceId, role }) {
             />
           ) : widgets.length === 0 ? (
             <EmptyState
-              title="No widgets yet"
+              title="No capture forms yet"
               description="Create an embeddable signup form to collect emails. Add it to your site in under a minute."
-              action={{ label: 'Create Widget', onClick: openNew }}
+              action={canEdit ? { label: 'Create form', onClick: openNew } : undefined}
             />
           ) : (
             <div className="space-y-4">
@@ -1069,12 +1068,12 @@ function WorkspaceWidgets({ workspaceId, role }) {
                     */}
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-3 mb-2">
+                        <div className="flex items-center flex-wrap gap-2 mb-2">
                           <h3 className="text-lg font-semibold tracking-tight break-words min-w-0">{w.name}</h3>
                           {/* The slug names the widget within the workspace; it is not
                               the public address, which is /w/{id}. Showing the slug as
                               a path implied a URL that does not resolve. */}
-                          <span className="shrink-0 px-2 py-0.5 border-2 border-brutal-fg bg-brutal-yellow text-[10px] font-mono font-bold uppercase">
+                          <span className="max-w-full break-all px-2 py-0.5 border border-neutral-200 bg-neutral-50 text-xs text-neutral-600">
                             {w.slug}
                           </span>
                         </div>
@@ -1088,43 +1087,20 @@ function WorkspaceWidgets({ workspaceId, role }) {
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap sm:shrink-0">
+                      <div className="flex items-center gap-2 flex-wrap sm:shrink-0">
                         <a href={`/w/${w.id}`} target="_blank" rel="noopener noreferrer"
-                          className="px-3 py-1.5 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal transition inline-block">
-                          View Live
-                        </a>
-                        <button
-                          onClick={() => setShowEmbed(w.id)}
-                          className="px-3 py-1.5 border-3 border-brutal-fg bg-brutal-fg text-white font-bold text-xs uppercase tracking-wider hover:bg-brutal-fg/80 transition"
-                        >
-                          Embed
-                        </button>
-                        <button
-                          onClick={() => openEdit(w)}
-                          className="px-3 py-1.5 border-3 border-brutal-fg bg-white text-brutal-fg font-bold text-xs uppercase tracking-wider hover:bg-brutal-yellow transition"
-                        >
-                          Edit
-                        </button>
-                        {removingId === w.id ? (
-                          <span className="text-xs font-bold text-brutal-red uppercase tracking-wider whitespace-nowrap">
-                            Sure?{' '}
-                            <button onClick={() => removeWidget(w.id)} className="underline hover:text-brutal-fg">Yes</button>
-                            {' / '}
-                            <button onClick={() => setRemovingId(null)} className="underline hover:text-brutal-fg">No</button>
-                          </span>
-                        ) : (
-                          <button
-                            onClick={() => setRemovingId(w.id)}
-                            className="px-3 py-1.5 border-3 border-brutal-fg bg-brutal-red text-white font-bold text-xs uppercase tracking-wider hover:opacity-90 transition"
-                          >
-                            Delete
-                          </button>
-                        )}
+                          className="min-h-11 inline-flex items-center px-3 border border-neutral-300 bg-white text-sm font-medium hover:border-brutal-green">View live</a>
+                        {canEdit && <>
+                          <button type="button" onClick={() => setShowEmbed(w.id)} className="min-h-11 px-3 border border-neutral-300 bg-white text-sm font-medium hover:border-brutal-green">Embed</button>
+                          <button type="button" onClick={() => openEdit(w)} className="min-h-11 px-3 border border-brutal-fg bg-brutal-yellow text-sm font-semibold">Edit</button>
+                        </>}
+
                       </div>
                     </div>
                   </div>
 
                   <FormPerformance row={currentReport?.rows.find(row => row.id === w.id)} />
+                  {canEdit && <div className="border-t border-neutral-200 px-4 py-2 flex justify-end"><button type="button" disabled={removingId !== null} onClick={()=>setConfirmDelete(w)} className="min-h-11 text-sm text-neutral-600 underline underline-offset-2 hover:text-brutal-red disabled:opacity-50">{removingId===w.id?'Deleting…':'Delete form'}</button></div>}
                   {(role === "owner" || role === "editor") && <div className="border-t border-neutral-200 px-4 py-2"><button type="button" aria-expanded={intelligenceId === w.id} onClick={()=>setIntelligenceId(prev=>prev===w.id?null:w.id)} className="min-h-10 text-sm font-semibold text-brutal-green underline underline-offset-2">{intelligenceId===w.id?"Hide capture intelligence":"Explore capture intelligence"}</button></div>}
                   {(role === "owner" || role === "editor") && intelligenceId===w.id && <CaptureIntelligence key={JSON.stringify([workspaceId,w.id,reportDays,reportVersion])} workspaceId={workspaceId} widgetId={w.id} days={reportDays} widgetName={w.name}/>}
 
@@ -1169,6 +1145,8 @@ function WorkspaceWidgets({ workspaceId, role }) {
           )}
         </>
       )}
+
+      <ConfirmModal open={confirmDelete !== null} title="Delete capture form?" message={confirmDelete ? `Delete ${confirmDelete.name}? Its public form and associated submission records will be removed.` : ''} confirmLabel="Delete form" cancelLabel="Keep form" danger onConfirm={()=>{if(confirmDelete)removeWidget(confirmDelete.id)}} onCancel={()=>setConfirmDelete(null)}/>
 
       {/* Confirm discard when dirty */}
       <ConfirmModal
