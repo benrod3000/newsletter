@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Plan a tour using your own audience",
+          body: "After comparing multiple applied radius areas, add a temporary plan name and optional event dates. Review each stop\u0027s exact geographic and source-filtered contacts in a new tab, or download an aggregate tour plan. Counts reuse Audience Compare. Dates are planning notes only, never scheduled broadcasts.",
+        },
+        {
           title: "Compare geographic audiences in your workspace",
           body: "Apply multiple radius areas in Contacts to compare market counts, unique email-eligible contacts and overlap. Comparison honors the selected location source and never sums duplicate recipients. Clear unrelated filters before comparing. Preview results are aggregate only and are not authorization to send.",
         },

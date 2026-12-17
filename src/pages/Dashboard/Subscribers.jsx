@@ -90,7 +90,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
   const [dateTo, setDateTo] = useState('')
 
   // Geo-radius filter
-  const [geoFilter, setGeoFilter] = useState(() => entry.explicit ? null : readRadiusFilter(storageKey))
+  const [geoFilter, setGeoFilter] = useState(() => entry.explicit ? (entry.radius ?? null) : readRadiusFilter(storageKey))
   const [mapVersion, setMapVersion] = useState(0)
   function updateGeoFilter(filter, resetMap = false) {
     const normalized = normalizeRadiusFilter(filter)
