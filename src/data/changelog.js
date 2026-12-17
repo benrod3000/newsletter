@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "A more cohesive workspace navigation",
+          body: "Navigation now follows Audience, Acquisition, Messaging, Reporting and Workspace workflows. Mobile search and help are available from the header, current section is visible, and shared workspace buttons use consistent restrained borders, typography and touch sizing. The public site and embedded form styling remain unchanged.",
+        },
+        {
           title: "Clearer geographic targeting workflow",
           body: "Area radius controls appear before the map. Draft edits are distinguished from applied contact filters, area controls are keyboard-accessible, and the apply action is explicit. Zero coordinates are supported in map markers. Mobile contact rows show confirmation status, with text health labels rather than emojis.",
         },

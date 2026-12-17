@@ -5,7 +5,7 @@ import { useCommandAction } from './useCommandAction'
 
 const COMMANDS = [
   { group: 'Navigate', items: [
-    { id: 'dashboard', label: 'Dashboard', description: 'Your home base. See subscriber counts and recent activity.', keywords: ['home', 'overview', 'stats', 'numbers'], shortcut: 'g d', action: '/dashboard', icon: LayoutDashboard },
+    { id: 'dashboard', label: 'Command Center', description: 'Review audience coverage, email eligibility and recent workspace activity.', keywords: ['home', 'overview', 'stats', 'numbers'], shortcut: 'g d', action: '/dashboard', icon: LayoutDashboard },
     { id: 'campaigns', label: 'Broadcasts', description: 'Create and send broadcasts to your audience.', keywords: ['send', 'email', 'newsletter', 'write', 'broadcast', 'message', 'campaign'], shortcut: 'g c', action: '/dashboard/campaigns', icon: Send },
     { id: 'subscribers', label: 'Contacts', description: 'View and manage your audience. See who opened and clicked.', keywords: ['people', 'who', 'list', 'audience', 'subscribers', 'where are', 'import', 'add person', 'email list', 'contacts'], shortcut: 'g s', action: '/dashboard/subscribers', icon: Users },
     { id: 'lists', label: 'Lists', description: 'Groups you put contacts into, for targeted sends.', keywords: ['group', 'segment', 'filter', 'organize', 'list'], shortcut: 'g l', action: '/dashboard/lists', icon: PieChart },
@@ -21,7 +21,7 @@ const COMMANDS = [
     { id: 'new-list', label: 'New List', description: 'Create a list to organize your contacts.', keywords: ['new segment', 'create group', 'new list'], shortcut: 'n l', action: 'create-list' },
     { id: 'export', label: 'Export CSV', description: 'Download your contacts as a spreadsheet.', keywords: ['download', 'save', 'spreadsheet', 'excel'], shortcut: 'e', action: 'export-csv' },
     { id: 'import', label: 'Import CSV', description: 'Upload contacts from a spreadsheet file.', keywords: ['upload', 'from file', 'spreadsheet', 'excel', 'bulk add'], shortcut: 'i', action: 'import-csv' },
-    { id: 'radius-filter', label: 'Radius Filter', description: 'Find contacts near a ZIP code.', keywords: ['location', 'nearby', 'zip code', 'map', 'distance', 'near me'], action: 'navigate-subscribers' },
+    { id: 'radius-filter', label: 'Geographic targeting', description: 'Open the map to plan and compare local audiences.', keywords: ['location', 'nearby', 'zip code', 'map', 'distance', 'near me'], action: '/dashboard/subscribers?view=geography' },
     { id: 'sandbox', label: 'Sandbox Mode', description: 'Test broadcasts without sending real emails.', keywords: ['test', 'simulate', 'fake', 'no email', 'safe mode', 'dry run'], action: '/dashboard/settings' },
     { id: 'automations', label: 'Automations', description: 'Set up auto-tagging, confirm reminders, and more.', keywords: ['auto', 'automatic', 'tag', 'clean', 'remind', 'schedule'], action: '/dashboard/settings' },
   ]},
@@ -57,8 +57,8 @@ export default function CommandPalette() {
     if (looksLikeSearch && results.length === 0) {
       results = [
         { group: 'Search', items: [
-          { id: 'search-subscribers', label: `Find "${query}" in subscribers`, description: 'Search your subscriber list for this email or name', keywords: [], action: 'navigate-subscribers', icon: Users },
-          { id: 'search-campaigns', label: `Find "${query}" in newsletters`, description: 'Search your newsletters for this name', keywords: [], action: '/dashboard/campaigns', icon: Mail },
+          { id: 'search-subscribers', label: 'Open Contacts', description: 'Use the contact search field to look up an email or name.', keywords: [], action: 'navigate-subscribers', icon: Users },
+          { id: 'search-campaigns', label: 'Open Broadcasts', description: 'Review broadcasts in your workspace.', keywords: [], action: '/dashboard/campaigns', icon: Mail },
         ]},
       ]
     }

@@ -322,3 +322,27 @@ button:disabled, input:disabled, select:disabled, textarea:disabled, [disabled] 
 /* Dashboard rhythm: explicit gaps, unaffected by conditional siblings. */
 .dashboard-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 @media (min-width: 640px) { .dashboard-stack { gap: 24px; } }
+
+/* Authenticated workspace: editorial typography and purposeful, restrained
+   actions. Public marketing and embedded forms keep their own brand treatment. */
+.dashboard-shell { font-size: 14px; line-height: 1.5; }
+.dashboard-shell [data-veloce-button] {
+  border-width: 1px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  min-height: 40px;
+  box-shadow: none;
+  transform: none;
+}
+.dashboard-shell [data-veloce-button="primary"] { border-color: var(--color-brutal-fg); }
+.dashboard-shell [data-veloce-button="secondary"] { border-color: #a3a3a3; }
+.dashboard-shell [data-veloce-button="link"] { border-width: 0; }
+.dashboard-shell [data-button-size="sm"] { min-height: 32px; font-size: 12px; }
+.dashboard-shell [data-button-size="lg"] { min-height: 44px; font-size: 14px; }
+.dashboard-shell [data-veloce-button="primary"]:not(:disabled):hover { background: var(--color-brutal-yellow-dark); }
+.dashboard-shell [data-veloce-button="secondary"]:not(:disabled):hover { background: var(--color-brutal-bg); }
+@media (max-width: 639px) {
+  .dashboard-shell [data-veloce-button]:not([data-button-size="sm"]) { min-height: 44px; }
+}

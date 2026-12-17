@@ -4,7 +4,7 @@ import { HelpCircle, ArrowRight } from 'lucide-react'
 
 const PAGE_HELP = {
   '/dashboard': {
-    title: 'Your Dashboard',
+    title: 'Audience Command Center',
     what: 'Your home base. See contact counts, recent broadcasts, and live activity at a glance.',
     actions: [
       { label: 'View your contacts', path: '/dashboard/subscribers' },
@@ -14,11 +14,11 @@ const PAGE_HELP = {
   },
   '/dashboard/subscribers': {
     title: 'Contacts',
-    what: 'Your audience lives here. Each contact has an email, name, location, and engagement data so you can target them effectively.',
+    what: 'Your audience lives here. Review available contact details, permission and location evidence before targeting. Missing evidence stays unknown.',
     actions: [
       { label: 'Add a contact manually', tip: 'Click + Add Contact' },
       { label: 'Import from CSV', tip: 'Click Import CSV or press I' },
-      { label: 'Find people near a location', tip: 'Click the Radius filter, enter a ZIP code' },
+      { label: 'Find people near a location', tip: 'Open geographic targeting, choose areas, then apply the filter.' },
       { label: 'Search by email or name', tip: 'Type in the search box above the table' },
     ],
     next: 'After you have contacts, create your first broadcast.',
@@ -51,7 +51,7 @@ const PAGE_HELP = {
     actions: [
       { label: 'Change date range', tip: 'Use the 7d / 14d / 30d / 90d buttons in the header' },
       { label: 'See live activity', tip: 'The Live Pulse section at the top shows opens and clicks as they happen' },
-      { label: 'Best send times', tip: 'The heatmap shows when your contacts are most likely to open' },
+      { label: 'Recorded open times', tip: 'The heatmap shows when recorded opens cluster; it does not establish the best send time.' },
     ],
     next: 'Analytics auto-refreshes every minute. Send more broadcasts to build up your history.',
   },

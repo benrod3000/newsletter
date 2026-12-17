@@ -11,6 +11,15 @@ afterEach(cleanup)
 function page() { return render(<MemoryRouter initialEntries={['/dashboard']}><CommandActionProvider><DashboardLayout /></CommandActionProvider></MemoryRouter>) }
 
 describe('dashboard navigation accessibility', () => {
+  it('organizes all existing workspace routes by workflow and exposes mobile actions', () => {
+    page()
+    const sidebar = document.getElementById('desktop-dashboard-nav')
+    for (const group of ['Audience','Acquisition','Messaging','Reporting','Workspace']) expect(within(sidebar).getByText(group,{exact:true})).toBeInTheDocument()
+    expect(within(sidebar).getAllByRole('link')).toHaveLength(9)
+    expect(within(sidebar).getByRole('link',{name:'Command Center'})).toHaveAttribute('aria-current','page')
+    expect(screen.getByRole('button',{name:'Search'})).toBeInTheDocument()
+    expect(screen.getByRole('button',{name:'Help'})).toBeInTheDocument()
+  })
   it('renders desktop navigation and preserves link names when collapsed', () => {
     page()
     const sidebar = document.getElementById('desktop-dashboard-nav')
