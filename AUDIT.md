@@ -105,6 +105,20 @@ The following changes are prepared on branches, not claimed as live:
 
 No additional live data inspection, sends, schedule invocation or configuration changes during this pass. Next: validate corrective CI and review release approval, then separately gate legacy email worker and test with mocked providers. Reassess the automation creation UI and daily scheduling promises before commercial readiness.
 
+## Pass 4: approved production release verification
+
+On December 17, 2026, the product owner explicitly approved release of backend #43 and frontend #58 after CI passed.
+
+| Component | Production merge commit | Evidence |
+| --- | --- | --- |
+| Backend #43 | 6f37376336b176e6b663795d1f9153b8c4320730 | Vercel READY, production alias newsletter-core.vercel.app, deployment dpl_2Aw2UhKYr2YDf4TLPoxrw15soTc2 |
+| Frontend #58 | e815f45096767a073088685380b5e8ca3d6e45a3 | Vercel READY, production alias newsletter.brod3000.com, deployment dpl_DNeARdZ1ipEyAoXcS2JBQmx2DYmF |
+
+- Exact tested PR heads: backend 0a09aae95536385918b334d2822134296d9a776e (650 tests / 86 suites), frontend 88d2e14ad33b8bbc73e7ad15949fdd06547a5cdc (304 tests / 54 suites). All CI/build/changelog, backend delivery DB and full disposable-schema checks passed. Deployed sequentially with backend confirmed READY first.
+- Compared deployed merge SHAs to prior production baselines listed in Scope; release files and both changelogs present. Live public changelog rendered December 17 entries "Contact activity without guesswork" and "More reliable contact selections" in a browser. Source and production deployment verified; authenticated contact and scheduled-send journeys remain unverified. No live test emails or database mutations. Runtime error/fatal log count queries for both new deployments (15-minute scope) returned no groups; traffic is low/unverified so this is not a health certification. Zero drains configured; Hobby retention limited.
+- Record older public changelog's August 17 five-minute scheduling promise as stale against today's daily cron configuration; do not rewrite historic notes. Add an accurate current scheduling limitation when SEND-03 is corrected. Schedule execution timing is not part of this release.
+- Release approval is not commercial launch certification. SEND-04A legacy automated delivery remains a P0 launch blocker; gate it next. Do not enable or test with real mail. No migration or paid service added.
+
 ## Tagging decision
 
 First-party evidence only by default. Defer social matching and enrichment. Keep custom tags intact. Do not classify existing rows as automated solely by tag text. Define and test provenance, expiry, valid evidence window, role constraints, duplicate handling, partial failure, workspace isolation and consent independence before any migration. Any schema change needs a tracked additive migration, full-schema CI, generated types, security audit and rollout verification. No migration or tag writes are part of this audit setup.
