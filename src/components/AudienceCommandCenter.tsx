@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, MapPin, ShieldCheck, Users, Database, Target, Compass } from 'lucide-react'
+import { ArrowRight, MapPin, ShieldCheck, Users, Target, FileText, Globe } from 'lucide-react'
 import { coverageMetric } from '../lib/analytics-metrics'
 import { NOT_MEASURED } from '../lib/format'
 
@@ -20,9 +20,9 @@ export default function AudienceCommandCenter({stats, provider, role}: {stats:St
   const providerBlocked = provider?.configured === false || provider?.key_valid === false
   const providerKnown = provider?.configured === true && provider?.key_valid === true
   const actions = [
-    { icon: Target, title: 'Plan a local audience', detail: 'Choose one or more radii, compare markets and create a list from matching contacts.', to:'/dashboard/subscribers?view=geography', label:'Open geographic targeting' },
-    { icon: Database, title: 'Review location evidence', detail: 'Inspect records with missing or invalid coordinates, without assuming where anyone lives.', to:'/dashboard/subscribers?coordinate_source=missing', label:'Review location gaps' },
-    { icon: Compass, title: 'Review historical provenance', detail: 'Find mapped records whose original coordinate source is unknown.', to:'/dashboard/subscribers?coordinate_source=unknown', label:'Review unknown sources' },
+    ...(canEdit?[{ icon: Globe, title: 'Collect audience evidence', detail: 'Create opt-in collection forms and review the evidence they capture.', to:'/dashboard/widgets', label:'Open capture forms' }]:[]),
+    { icon: Target, title: 'Plan a local audience', detail: 'Apply geographic areas, compare markets and plan a tour or local campaign.', to:'/dashboard/subscribers?view=geography', label:'Open geographic targeting' },
+    { icon: FileText, title: 'Present your audience', detail: canEdit?'Prepare a printable report or partner-facing media kit from measured workspace data.':'Review workspace analytics and printable aggregate reports.', to:'/dashboard/analytics', label:'Open audience reporting' },
   ]
   return <section aria-label="Audience Command Center" className="space-y-4">
     <div className="border border-neutral-200 bg-white">
@@ -43,8 +43,8 @@ export default function AudienceCommandCenter({stats, provider, role}: {stats:St
         <Link to={role==='owner'?'/dashboard/settings':'/docs/setup'} className="text-sm font-semibold text-brutal-green underline underline-offset-4">Review sending setup</Link>
       </div>
     </div>
-    {total===0 ? <div className="border border-neutral-200 p-4 space-y-2"><h3 className="font-semibold">Start with your first contacts.</h3><p className="text-sm text-neutral-600">Import contacts with documented permission, or collect new opt-ins through a capture form.</p><div className="flex gap-4 flex-wrap"><Link to="/dashboard/subscribers" className="text-sm font-semibold text-brutal-green underline">Open contacts</Link>{canEdit&&<Link to="/dashboard/widgets" className="text-sm font-semibold text-brutal-green underline">Capture forms</Link>}</div></div> : <div className="grid lg:grid-cols-3 gap-3">{actions.map(action=><Link key={action.to} to={action.to} className="border border-neutral-200 p-4 bg-white hover:border-brutal-green focus-visible:outline-2 focus-visible:outline-offset-2 flex flex-col gap-2">
+    {total===0 ? <div className="border border-neutral-200 p-4 space-y-2"><h3 className="font-semibold">Start with your first contacts.</h3><p className="text-sm text-neutral-600">Import contacts with documented permission, or collect new opt-ins through a capture form.</p><div className="flex gap-4 flex-wrap"><Link to="/dashboard/subscribers" className="text-sm font-semibold text-brutal-green underline">Open contacts</Link>{canEdit&&<Link to="/dashboard/widgets" className="text-sm font-semibold text-brutal-green underline">Capture forms</Link>}</div></div> : <div className="space-y-3"><div><h3 className="text-lg font-semibold tracking-tight">Put your audience evidence to work.</h3><p className="text-xs text-neutral-600 mt-1">Collect, explore and report using your own workspace records. Choose the task you need.</p></div><div className={`grid gap-3 ${canEdit?'lg:grid-cols-3':'sm:grid-cols-2'}`}>{actions.map(action=><Link key={action.to} to={action.to} className="border border-neutral-200 p-4 bg-white hover:border-brutal-green focus-visible:outline-2 focus-visible:outline-offset-2 flex flex-col gap-2">
       <action.icon size={20} className="text-brutal-green" aria-hidden="true"/><h3 className="font-semibold text-sm">{action.title}</h3><p className="text-xs text-neutral-600 flex-1">{action.detail}</p><span className="inline-flex items-center gap-1 text-sm font-semibold text-brutal-green">{action.label} <ArrowRight size={14} aria-hidden="true"/></span>
-    </Link>)}</div>}
+    </Link>)}</div><div className="border border-neutral-200 bg-neutral-50 p-3 flex flex-wrap items-center gap-x-5 gap-y-2"><span className="text-xs font-medium text-neutral-600">Location evidence</span><Link to="/dashboard/subscribers?coordinate_source=missing" className="text-sm font-semibold text-brutal-green underline underline-offset-2">Review location gaps</Link><Link to="/dashboard/subscribers?coordinate_source=unknown" className="text-sm font-semibold text-brutal-green underline underline-offset-2">Review unknown sources</Link></div></div>}
   </section>
 }

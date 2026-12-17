@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "A clearer path from collection to audience reporting",
+          body: "The Command Center connects capture forms, geographic planning and audience reporting in one compact task area. Existing location-quality filters remain accessible, and capture editing links respect the workspace role.",
+        },
+        {
           title: "Audience media kits for partners and promoters",
           body: "Prepare a partner-facing printable audience introduction from Analytics or an applied market comparison. Choose a purpose, preview rounded-down audience and activity counts, and acknowledge external sharing before opening the PDF-ready document. Counts below 20 and narrow or small market cohorts are withheld. No public link or new report service.",
         },
