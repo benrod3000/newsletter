@@ -1,6 +1,7 @@
 import {describe,it,expect,vi,beforeEach,afterEach} from 'vitest'
 import {render,screen,cleanup} from '@testing-library/react'
-import CaptureIntelligence,{validCaptureReport} from './CaptureIntelligence'
+import CaptureIntelligence from './CaptureIntelligence'
+import {validCaptureReport} from '../lib/capture-report'
 import {widgetsAPI} from '../lib/api'
 vi.mock('../lib/api',()=>({widgetsAPI:{intelligence:vi.fn()}}))
 const fixture={widget_id:'form-a',period:{days:7,start:'2026-12-09T00:00:00Z',end:'2026-12-16T00:00:00Z'},submission_rows:5,distinct_linked_contacts:2,current_email_eligible:1,current_contacts_with_coordinates:1,submission_coordinate_pairs:2,unlinked_submission_rows:1,location_sources:{ip_estimate:2,browser_reported:1,disabled:0,unavailable:1,unknown:1}}
