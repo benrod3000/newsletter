@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "A more focused workspace start",
+          body: "New or not-yet-send-ready workspaces now have one audience-first guide instead of repeated setup cards. Explore fictional demo data, collect permission-based contacts, check email eligibility and configure sending when ready. Setup states distinguish recorded evidence from unknown information; no extra requests or automatic sends.",
+        },
+        {
           title: "A clearer path from collection to audience reporting",
           body: "The Command Center connects capture forms, geographic planning and audience reporting in one compact task area. Existing location-quality filters remain accessible, and capture editing links respect the workspace role.",
         },
