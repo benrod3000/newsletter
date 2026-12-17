@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useAuthStore } from '../../stores/authStore'
 import { useReveal } from '../../hooks/use-gsap'
 import { analyticsAPI, auditAPI, campaignsAPI, brandingAPI } from '../../lib/api'
+import AudienceCommandCenter from '../../components/AudienceCommandCenter'
+import { observedRate } from '../../lib/analytics-metrics'
 import { fmt, fmtPct, NOT_MEASURED } from '../../lib/format'
 import { LoadingState } from '../../components/ux'
 import MetricCard from '../../components/ui/MetricCard'
@@ -57,7 +59,7 @@ function Sparkline({ points }) {
         preserveAspectRatio="none"
         className="w-full h-24"
         role="img"
-        aria-label={`${total} signups over ${points.length} days, peaking at ${peak.count} on ${peak.date}`}
+        aria-label={`${total} new contact records over ${points.length} days, peaking at ${peak.count} on ${peak.date}`}
       >
         <path d={area} fill="#2b7657" opacity="0.12" />
         <path d={line} fill="none" stroke="#2b7657" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
@@ -115,7 +117,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
 
   useEffect(() => {
     if (!workspaceId) return
-    document.title = 'Your audience · Veloce'
+    document.title = 'Audience Command Center · Veloce'
     let cancelled = false
 
     async function loadOverview() {
@@ -327,7 +329,6 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
    * page is being opened to answer, so sort by time here.
    */
   const reachable = !error && Number.isInteger(stats?.reachable_email_subscribers) && stats.reachable_email_subscribers >= 0 ? stats.reachable_email_subscribers : null
-  const totalContacts = !error && Number.isInteger(stats?.total_subscribers) && stats.total_subscribers >= 0 ? stats.total_subscribers : null
   const lastBroadcast = (stats?.top_campaigns ?? [])
     .slice()
     .sort((a, b) => new Date(b.sent_at) - new Date(a.sent_at))[0] ?? null
@@ -400,22 +401,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
         </div>
       )}
 
-      {/* Reachability is current audience eligibility, not historical engagement. */}
-      {!loading && (
-        <Panel title="Email reachability">
-          <div className="grid gap-5 sm:grid-cols-2 sm:items-center">
-            <div>
-              <p className="text-3xl sm:text-5xl font-semibold tracking-tight text-brutal-green tabular-nums">{reachable === null ? NOT_MEASURED : fmt(reachable)}</p>
-              <p className="mt-1 text-sm font-medium">Confirmed contacts eligible for email</p>
-              <p className="mt-2 text-sm text-neutral-600">{reachable === null ? 'Reachability is currently unavailable.' : totalContacts !== null ? `Out of ${fmt(totalContacts)} contacts on file.` : 'Total contacts unavailable.'}</p>
-            </div>
-            <div className="space-y-3 text-sm text-neutral-600">
-              <p>Confirmed, opted in to email, and not suppressed. This is audience eligibility, not a guarantee of delivery or the count for a particular broadcast.</p>
-              <Link to="/dashboard/subscribers" className="inline-flex font-semibold text-brutal-green underline underline-offset-4">Review contacts</Link>
-            </div>
-          </div>
-        </Panel>
-      )}
+      {!loading && <AudienceCommandCenter stats={error ? null : stats} provider={provider} role={role} />}
 
       {/* KPI Grid */}
       {loading ? (
@@ -427,15 +413,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
           rendered as "↑ +10,310". Deltas now come from `previous`, which the
           endpoint has always returned and this page has never read.
         */
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link to="/dashboard/subscribers" className="block min-w-0">
-            <MetricCard
-              label="Total contacts"
-              value={fmt(stats?.total_subscribers)}
-              accentColor="border-t-brutal-green"
-              {...deltaProps(stats?.new_subscribers, null, (n) => `+${fmt(n)} in ${periodDays}d`)}
-            />
-          </Link>
+        <div className="grid sm:grid-cols-3 gap-4">
           <Link to="/dashboard/subscribers" className="block min-w-0">
             <MetricCard
               label={`New in ${periodDays} days`}
@@ -466,10 +444,10 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
           */}
           <Link to="/dashboard/analytics" className="block min-w-0">
             <MetricCard
-              label={stats?.campaigns_sent ? `Open rate · ${stats.campaigns_sent} sent` : 'Open rate'}
-              value={stats?.campaigns_sent ? fmtPct(stats?.avg_open_rate) : NOT_MEASURED}
+              label={stats?.email_messages_sent > 0 ? 'Recorded email open rate' : 'Open rate'}
+              value={fmtPct(observedRate(stats?.avg_open_rate, stats?.email_messages_sent))}
               accentColor="border-t-brutal-fg"
-              {...(stats?.campaigns_sent ? deltaProps(stats?.avg_open_rate, stats?.previous?.avg_open_rate, (n) => `${n.toFixed(1)} pts`) : {})}
+              {...(observedRate(stats?.avg_open_rate, stats?.email_messages_sent) !== null && observedRate(stats?.previous?.avg_open_rate, stats?.previous?.email_messages_sent) !== null ? deltaProps(stats.avg_open_rate, stats.previous.avg_open_rate, (n) => `${n.toFixed(1)} pts`) : {})}
             />
           </Link>
         </div>
@@ -477,20 +455,20 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
 
       {/* Growth // 14 days of daily counts, fetched all along and never drawn */}
       {!loading && growth.length > 1 && growth.some((d) => d.count > 0) && (
-        <Panel title={`Signups · last ${periodDays} days`}>
+        <Panel title={`New contact records · last ${periodDays} days`}>
           <Sparkline points={growth} />
         </Panel>
       )}
 
       {/* Next Best Action // shown when user has activity but hasn't sent recently */}
-      {!loading && !error && reachable > 0 && stats.campaigns_sent === 0 && (
+      {!loading && !error && reachable > 0 && provider?.configured === true && provider?.key_valid === true && stats.campaigns_sent === 0 && (
         <Card padding="p-6" className="flex items-start gap-4">
           <div className="w-10 h-10 border border-neutral-200 bg-brutal-yellow flex items-center justify-center shrink-0">
             <span className="text-lg font-heading">→</span>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold">Your audience is ready for a broadcast</p>
-            <p className="text-xs text-brutal-muted mt-1">Create a broadcast when you are ready to reach your opted-in audience.</p>
+            <p className="text-sm font-bold">Explore your first broadcast</p>
+            <p className="text-xs text-brutal-muted mt-1">Choose a list, compose your message, and complete the sending review.</p>
             {/* Router navigation, not window.location - a full reload here
                 re-downloads the app in the middle of onboarding. */}
             <Link to="/dashboard/campaigns" className="inline-block mt-3 px-4 py-2 border border-neutral-200 bg-brutal-yellow font-bold text-xs uppercase tracking-wider hover:border-neutral-400 active:translate-y-0.5 transition">

@@ -1,0 +1,25 @@
+import { describe, it, expect } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import AudienceCommandCenter, { commandCenterEvidence } from './AudienceCommandCenter'
+
+describe('audience command center',()=>{
+  it('keeps exact measured zero distinct from unavailable or inconsistent totals',()=>{
+    expect(commandCenterEvidence({total_subscribers:0,reachable_email_subscribers:0,located_subscribers:0})).toEqual({total:0,reach:{part:0,total:0,missing:0,percent:null},location:{part:0,total:0,missing:0,percent:null}})
+    expect(commandCenterEvidence({total_subscribers:10,reachable_email_subscribers:11,located_subscribers:null})).toEqual({total:10,reach:null,location:null})
+  })
+  it('links directly to workspace geography and source-specific contact filters',()=>{
+    render(<MemoryRouter><AudienceCommandCenter stats={{total_subscribers:100,reachable_email_subscribers:80,located_subscribers:90}} provider={null} role="owner"/></MemoryRouter>)
+    expect(screen.getByText('80.0% of contacts')).toBeInTheDocument()
+    expect(screen.getByText('90.0% of contacts')).toBeInTheDocument()
+    expect(screen.getByRole('link',{name:/review location gaps/i})).toHaveAttribute('href','/dashboard/subscribers?coordinate_source=missing')
+    expect(screen.getByRole('link',{name:/review unknown sources/i})).toHaveAttribute('href','/dashboard/subscribers?coordinate_source=unknown')
+    expect(screen.getByText('Provider readiness not verified')).toBeInTheDocument()
+  })
+  it('does not claim readiness or give a fabricated audience on failure',()=>{
+    render(<MemoryRouter><AudienceCommandCenter stats={null} provider={{configured:false}} role="viewer"/></MemoryRouter>)
+    expect(screen.getAllByText('Not measured')).toHaveLength(3)
+    expect(screen.getByText('Sending setup needs attention')).toBeInTheDocument()
+    expect(screen.getByRole('link',{name:'Review sending setup'})).toHaveAttribute('href','/docs/setup')
+  })
+})

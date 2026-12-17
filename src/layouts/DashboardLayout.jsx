@@ -15,7 +15,7 @@ const navGroups = [
   {
     label: null,
     items: [
-      { path: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+      { path: '/dashboard', label: 'Command Center', icon: LayoutDashboard },
     ],
   },
   {
