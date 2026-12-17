@@ -12,6 +12,28 @@ function renderDemo() {
 }
 
 describe('interactive sample workspace', () => {
+  it('reviews the exact blueprint candidates and does not include unknown sources when excluded', () => {
+    renderDemo()
+    fireEvent.click(screen.getByRole('button', { name: 'Audience Blueprint', exact: true }))
+    expect(screen.getByRole('heading', { name: 'Turn audience evidence into a plan.' })).toBeInTheDocument()
+    expect(screen.getByText('Eligible candidates').previousElementSibling.textContent).toBe('58')
+    fireEvent.click(screen.getByRole('checkbox', { name: /only include locations with recorded/i }))
+    const count = Number(screen.getByText('Eligible candidates').previousElementSibling.textContent)
+    expect(count).toBeGreaterThan(0)
+    expect(count).toBeLessThan(58)
+    fireEvent.click(screen.getByRole('button', { name: 'Review this plan' }))
+    expect(screen.getByRole('combobox', { name: 'Audience' })).toHaveValue('blueprint')
+    expect(screen.getByText(String(count))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Simulate broadcast' })).toBeDisabled()
+  })
+  it('opens the matching data-quality cohort from blueprint', () => {
+    renderDemo()
+    fireEvent.click(screen.getByRole('button', { name: 'Audience Blueprint', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: /Missing coordinates/ }))
+    expect(screen.getByText('20 matching contacts')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /contact181@example.com/ }))
+    expect(screen.getByRole('heading', { name: 'contact181@example.com' })).toBeInTheDocument()
+  })
   it('opens a missing-location cohort contact in the passport without inventing evidence', () => {
     renderDemo()
     fireEvent.click(screen.getByRole('button', { name: 'Audience Health', exact: true }))
