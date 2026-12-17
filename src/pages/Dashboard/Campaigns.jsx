@@ -151,7 +151,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
     if (editingId || saveLock.current) return
     setAutosaveFailed(false)
     setEditingId('new')
-    setEditCampaign({ name: '', title: '', subject: '', audience: 'confirmed' })
+    setEditCampaign({ name: '', title: '', subject: '', audience: 'confirmed', status: 'draft' })
     setEditContent('')
     setEditSubject('')
     setEditAudience('confirmed')
@@ -252,7 +252,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
 
   function requestUnschedule(c) {
     if (c.status !== 'scheduled' || busyId || editingId) return
-    setConfirmAction({ title: 'Return to draft?', message: 'This cancels the pending schedule if it has not started. You can edit the draft and complete a fresh sending review afterward.', confirmLabel: 'Return to draft', onCancel: () => setConfirmAction(null), onConfirm: async () => {
+    setConfirmAction({ title: 'Return to draft?', message: 'This cancels the pending schedule if it has not started. You can edit the draft and complete a fresh sending review afterward.', confirmLabel: 'Return to draft', danger: true, onCancel: () => setConfirmAction(null), onConfirm: async () => {
       setConfirmAction(null); setBusyId(c.id)
       try {
         const {data} = await campaignsAPI.unschedule(workspaceId,c.id)
@@ -314,7 +314,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
         setEditingId(id)
       }
       await campaignsAPI.update(workspaceId, id, fields)
-      setEditCampaign(prev => ({ ...prev, ...fields, id }))
+      setEditCampaign(prev => ({ ...prev, ...fields, id, status: 'draft' }))
       if (!automatic) toast.addToast('Draft saved', 'success')
       if (!automatic) await loadCampaigns()
       return id
@@ -880,9 +880,9 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
             <div className="border border-neutral-200 bg-white">
               <div className="border-b border-neutral-200 bg-white px-5 py-3 flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-3">
-                  <button onClick={() => { if (calendarMonth===0) { setCalendarMonth(11); setCalendarYear(y=>y-1) } else setCalendarMonth(m=>m-1) }} className="px-3 py-1 border border-neutral-200 bg-white text-xs font-bold hover:bg-brutal-surface">←</button>
+                  <button onClick={() => { if (calendarMonth===0) { setCalendarMonth(11); setCalendarYear(y=>y-1) } else setCalendarMonth(m=>m-1) }} aria-label="Previous month" className="px-3 py-2 border border-neutral-200 bg-white text-xs font-bold hover:bg-brutal-surface"><ChevronLeft size={16}/></button>
                   <span className="font-heading text-xl uppercase">{months[calendarMonth]} {calendarYear}</span>
-                  <button onClick={() => { if (calendarMonth===11) { setCalendarMonth(0); setCalendarYear(y=>y+1) } else setCalendarMonth(m=>m+1) }} className="px-3 py-1 border border-neutral-200 bg-white text-xs font-bold hover:bg-brutal-surface">→</button>
+                  <button onClick={() => { if (calendarMonth===11) { setCalendarMonth(0); setCalendarYear(y=>y+1) } else setCalendarMonth(m=>m+1) }} aria-label="Next month" className="px-3 py-2 border border-neutral-200 bg-white text-xs font-bold hover:bg-brutal-surface"><ChevronRight size={16}/></button>
                 </div>
                 <button onClick={() => { setCalendarMonth(today.getMonth()); setCalendarYear(today.getFullYear()) }} className="px-3 py-1 border border-neutral-200 bg-white text-[10px] font-bold uppercase">Today</button>
               </div>
