@@ -810,7 +810,7 @@ function WorkspaceAnalytics({ workspaceId }) {
           )}
 
           <AudienceHealth overview={overview} />
-          {overview?.period?.days === days && overview.period.truncated === false && !refreshing && <><AudienceReport overview={overview} days={days}/><AudienceMediaKit key={overview.period.end+':'+days} overview={overview} days={days} workspaceId={workspaceId}/></>}
+          {overview?.period?.days === days && overview.period.truncated === false && <>{!refreshing&&<AudienceReport overview={overview} days={days}/>}<AudienceMediaKit overview={overview} days={days} workspaceId={workspaceId} refreshing={refreshing}/></>}
           <p className="text-xs text-neutral-600">Reporting window: last {days} days. Engagement is measured for broadcasts sent in the window, observed through its end. Recent broadcasts have had less time to collect engagement. Privacy proxies and automated clicks can affect these rates.</p>
 
           {/* STAT CARDS */}
