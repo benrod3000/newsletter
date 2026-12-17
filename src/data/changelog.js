@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 17, 2026",
       items: [
         {
+          title: "Get to the interactive demo faster",
+          body: "A shorter introduction and compact mobile section selector put the audience experience first. All ten sample tools remain accessible, and the geographic example uses the Atlas presentation. Simulated broadcasts still require review and never send email.",
+        },
+        {
           title: "A calmer contact directory on phones",
           body: "Mobile contact rows prioritize names, email addresses, status and distance when applicable. Open the contact detail panel for additional actions instead of a row of destructive buttons. Workspace help now points to Atlas, the applied Audience Receipt and the Passport reporting panel.",
         },

@@ -12,6 +12,17 @@ function renderDemo() {
 }
 
 describe('interactive sample workspace', () => {
+  it('keeps all ten experiences reachable through the compact section selector', () => {
+    renderDemo()
+    const selector=screen.getByLabelText('Explore the sample workspace')
+    expect(selector).toHaveValue('lens')
+    expect(selector.options).toHaveLength(10)
+    fireEvent.change(selector,{target:{value:'tour'}})
+    expect(screen.getByRole('heading',{name:'One tour. Different audiences.'})).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button',{name:'Review tour announcement'}))
+    expect(selector).toHaveValue('broadcast')
+    expect(screen.getByRole('button',{name:'Simulate broadcast'})).toBeDisabled()
+  })
   it('reviews the exact blueprint candidates and does not include unknown sources when excluded', () => {
     renderDemo()
     fireEvent.click(screen.getByRole('button', { name: 'Audience Blueprint', exact: true }))
@@ -115,7 +126,7 @@ describe('interactive sample workspace', () => {
   })
   it('carries an applied geographic selection into the simulated review', () => {
     renderDemo()
-    fireEvent.click(screen.getByRole('button', { name: 'Location' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Audience Atlas' }))
     fireEvent.click(screen.getByRole('button', { name: 'Apply sample radius' }))
     fireEvent.click(screen.getByRole('button', { name: 'Review a broadcast to this selection' }))
     expect(screen.getByRole('combobox', { name: 'Audience' })).toHaveValue('local')
