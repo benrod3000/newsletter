@@ -86,6 +86,25 @@ Production backend baseline b23dc09021567648b247853da5ee0c8f27c78644. Source ins
 
 Keep scheduled and automated live sends out of acceptance testing until SEND-01/02 are repaired and tested. Run mocked provider and isolated database scenarios first. No commercial readiness score until critical gaps are resolved.
 
+## Pass 3: corrective release candidate and automation processor
+
+The following changes are prepared on branches, not claimed as live:
+
+- [Backend #43](https://github.com/benrod3000/newsletter-core/pull/43): scheduled attempt identity and revision fencing, conservative reconciliation/outcome reporting, shared export status semantics and stable exact-count paging, and retirement of persistent automatic smart-tag classification. Recorded activity is scoped to the contact/workspace, gated by current analytics consent and computed on demand over 45 days. Legacy saved tags remain unclassified and intact. Retired smart-tag cron removed from schedule and Basic Auth exemption. No schema changes.
+- [Frontend #58](https://github.com/benrod3000/newsletter/pull/58): bounded complete selection enumeration, export role controls, clear separation of saved tags from recorded activity and help copy that does not promise unattended automation or universal sandbox isolation.
+- Verification: prior frontend CI/changelog passed. Backend first candidate passed 649/650 tests, typecheck, lint, full schema and delivery database checks; the failing cron consistency test correctly identified an obsolete exemption. Corrected configuration, kept the strict test; re-run fresh CI on both final heads. Same-count offset-membership drift remains possible, so selection is not an immutable snapshot. Scoped recorded-activity endpoint and authenticated browser/role acceptance tests still required.
+
+### Confirmed additional source defects in legacy automations
+
+`app/api/admin/automations/process/route.ts` on the backend corrective branch:
+
+- **SEND-04A / P0 launch blocker:** both email paths use direct provider send, do not load sandbox mode, select eligibility only once and do not recheck current consent at dispatch; workspace provider credentials can fall back to platform environment keys. Existing log claims reduce duplicates but are not equivalent to reviewed, durable per-recipient dispatch. Disable legacy email execution until it uses the safe delivery pipeline or an equivalent independently tested contract. Never test with real sends.
+- **SEND-04B / P1:** scheduled automation claims the whole trigger, reads at most 100 contacts, catches individual failures, unconditionally settles success and deactivates. Larger audiences or partial delivery are silently lost; database update outcomes are not verified. Joined-contact automation repeatedly reads up to 100 rows before claim, with no stable ordering/cursor or exclusion of previously claimed contacts; overlap and outages can starve recipients. Require honest per-recipient outcomes, bounded stable enumeration and explicit recovery semantics.
+- **SEND-04C / P1 candidate:** the add-to-list branch does not check the membership upsert result before marking claims successful, and the worker does not directly verify target list ownership. Inspect CRUD validation and database constraints before assigning isolation severity. Test failed writes and target workspace mismatch.
+- **SEND-04D / P1:** automation logs include recipient email in trigger event data and settlement errors are only logged. Review retention and scope; do not claim successful writes unless persisted.
+
+No additional live data inspection, sends, schedule invocation or configuration changes during this pass. Next: validate corrective CI and review release approval, then separately gate legacy email worker and test with mocked providers. Reassess the automation creation UI and daily scheduling promises before commercial readiness.
+
 ## Tagging decision
 
 First-party evidence only by default. Defer social matching and enrichment. Keep custom tags intact. Do not classify existing rows as automated solely by tag text. Define and test provenance, expiry, valid evidence window, role constraints, duplicate handling, partial failure, workspace isolation and consent independence before any migration. Any schema change needs a tracked additive migration, full-schema CI, generated types, security audit and rollout verification. No migration or tag writes are part of this audit setup.
