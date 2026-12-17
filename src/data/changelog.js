@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Less background reporting traffic",
+          body: "Analytics, live activity and deliverability refresh only while their tab is visible, wait for the current request before starting another, and cancel obsolete requests when leaving a page or changing scope. Returning to a stale tab refreshes its evidence. Deliverability no longer reuses a persisted workspace-only cache. Broadcast processing and delivery safeguards are unchanged.",
+        },
+        {
           title: "Find audience tools faster",
           body: "Workspace search now recognizes media kits, capture intelligence, market comparisons and the sample workspace. Search has a close button, keyboard focus containment and corrected contact navigation. Help and keyboard shortcut wording follow current workspace names, with compact mobile-friendly panels.",
         },

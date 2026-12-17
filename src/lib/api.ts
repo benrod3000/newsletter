@@ -262,16 +262,16 @@ export const auditAPI = {
 }
 
 export const analyticsAPI = {
-  overview: (workspaceId: string, params?: Record<string, unknown>) =>
-    api.get<ApiResponse<AnalyticsOverview>>(`/api/clients/${workspaceId}/analytics`, { params }),
+  overview: (workspaceId: string, params?: Record<string, unknown>, signal?: AbortSignal) =>
+    api.get<ApiResponse<AnalyticsOverview>>(`/api/clients/${workspaceId}/analytics`, { params, signal, ...(signal ? { timeout: 30000 } : {}) }),
   activity: (workspaceId: string) =>
     api.get<ApiResponse>(`/api/clients/${workspaceId}/activity`),
   heatmap: (workspaceId: string, params?: Record<string, unknown>) =>
     api.get<ApiResponse>(`/api/clients/${workspaceId}/analytics/heatmap`, { params }),
   sms: (workspaceId: string) =>
     api.get<ApiResponse>(`/api/clients/${workspaceId}/analytics/sms`),
-  live: (workspaceId: string) =>
-    api.get<ApiResponse>(`/api/clients/${workspaceId}/analytics/live`),
+  live: (workspaceId: string, signal?: AbortSignal) =>
+    api.get<ApiResponse>(`/api/clients/${workspaceId}/analytics/live`, { signal, timeout: 30000 }),
 }
 
 // ── Automations ──
@@ -315,8 +315,8 @@ export const usersAPI = {
 // Basic Auth - the dashboard's bearer token always 401'd, so the page never
 // worked. The workspace-scoped routes share the same implementation.
 export const deliverabilityAPI = {
-  overview: (workspaceId: string) =>
-    api.get<ApiResponse<DeliverabilityOverview>>(`/api/clients/${workspaceId}/deliverability/overview`),
+  overview: (workspaceId: string, signal?: AbortSignal) =>
+    api.get<ApiResponse<DeliverabilityOverview>>(`/api/clients/${workspaceId}/deliverability/overview`, { signal, timeout: 30000 }),
   checkDns: (workspaceId: string, domain: string) =>
     api.get<ApiResponse<DnsCheckResponse>>(`/api/clients/${workspaceId}/deliverability/dns`, { params: { domain } }),
 }

@@ -3,6 +3,7 @@ import AudienceMediaKit from '../../components/AudienceMediaKit'
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { analyticsAPI } from '../../lib/api'
+import { startVisiblePolling } from '../../lib/visible-polling'
 import { fmt, fmtPct, NOT_MEASURED } from '../../lib/format'
 import { coverageMetric, observedRate } from '../../lib/analytics-metrics'
 import { Link } from 'react-router-dom'
@@ -543,16 +544,16 @@ function LivePulse({ workspaceId }) {
   const [pulseId, setPulseId] = useState(null)
   const ref = useRef(null)
 
-  // Poll every 20 seconds
+  // Poll while visible, one request at a time.
   useEffect(() => {
     if (!workspaceId) return
     let cancelled = false
 
-    async function fetchLive() {
+    async function fetchLive(signal) {
       try {
-        const { data: body } = await analyticsAPI.live(workspaceId)
+        const { data: body } = await analyticsAPI.live(workspaceId, signal)
         const data = body?.data ?? body
-        if (!cancelled && data?.events?.length) {
+        if (!cancelled && !signal.aborted && data?.events?.length) {
           setEvents(prev => {
             const existing = new Set(prev.map((e) => `${e.email}-${e.timestamp}`))
             const newEvents = data.events.filter((e) => !existing.has(`${e.email}-${e.timestamp}`))
@@ -564,13 +565,12 @@ function LivePulse({ workspaceId }) {
           })
         }
       } catch (err) {
-        console.error('Live pulse poll failed:', err)
+        if (!signal.aborted) console.error('Live pulse poll failed:', err)
       }
     }
 
-    fetchLive()
-    const interval = setInterval(fetchLive, 20000)
-    return () => { cancelled = true; clearInterval(interval) }
+    const poll = startVisiblePolling(fetchLive, 20000)
+    return () => { cancelled = true; poll.stop() }
   }, [workspaceId])
 
   // GSAP pulse on new events
@@ -614,6 +614,7 @@ export default function AnalyticsPage() {
 function WorkspaceAnalytics({ workspaceId }) {
   const [overview, setOverview] = useState(null)
   const requestSequence = useRef(0)
+  const overviewPoll = useRef(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [days, setDays] = useState(14)
@@ -624,24 +625,25 @@ function WorkspaceAnalytics({ workspaceId }) {
   const [showSms, setShowSms] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
-  const loadOverview = useCallback(async (isRefresh = false) => {
+  const loadOverview = useCallback(async (signal, initial) => {
     if (!workspaceId) return
     const request = ++requestSequence.current
-    if (isRefresh) setRefreshing(true)
-    else setLoading(true)
+    if (initial) setLoading(true)
+    else setRefreshing(true)
     setError(null)
     try {
-      const { data: body } = await analyticsAPI.overview(workspaceId, { days })
+      const { data: body } = await analyticsAPI.overview(workspaceId, { days }, signal)
       const data = body?.data ?? body
       if (data?.period?.days !== days || !Array.isArray(data?.subscriber_growth) || !Array.isArray(data?.top_campaigns)) {
         throw new Error('Incomplete analytics response')
       }
-      if (request === requestSequence.current) setOverview(data)
+      if (!signal.aborted && request === requestSequence.current) setOverview(data)
     } catch (err) {
+      if (signal.aborted) return
       console.error('Failed to load analytics:', err)
       if (request === requestSequence.current) setError('Could not load analytics. Retry to refresh the selected reporting window.')
     } finally {
-      if (request === requestSequence.current) {
+      if (!signal.aborted && request === requestSequence.current) {
         setLoading(false)
         setRefreshing(false)
       }
@@ -651,13 +653,9 @@ function WorkspaceAnalytics({ workspaceId }) {
   useEffect(() => {
     if (!workspaceId) return
     document.title = 'Analytics | Veloce'
-    // Deferred so the effect body itself never calls setState synchronously -
-    // loadOverview sets loading/overview state before its first await.
-    let cancelled = false
-    queueMicrotask(() => { if (!cancelled) loadOverview() })
-    const interval = setInterval(() => loadOverview(true), 60000)
-    const invalidate = () => { requestSequence.current++ }
-    return () => { cancelled = true; clearInterval(interval); invalidate() }
+    const poll = startVisiblePolling(loadOverview, 60000)
+    overviewPoll.current = poll
+    return () => { poll.stop(); overviewPoll.current = null; requestSequence.current++ }
   }, [workspaceId, days, loadOverview])
 
   useEffect(() => {
@@ -737,7 +735,7 @@ function WorkspaceAnalytics({ workspaceId }) {
         <h2 className="text-3xl font-semibold tracking-tight leading-tight">
           Analytics
           {!loading && overview && (
-            <span className="inline-block ml-3 w-2.5 h-2.5 bg-brutal-green animate-pulse align-middle" title="Auto-refreshing" />
+            <span className="inline-block ml-3 w-2.5 h-2.5 bg-brutal-green animate-pulse align-middle" title="Refreshes while this tab is visible" />
           )}
         </h2>
         <div className="flex items-center gap-3">
@@ -763,8 +761,8 @@ function WorkspaceAnalytics({ workspaceId }) {
             ))}
           </div>
           <button
-            onClick={() => loadOverview(true)}
-            disabled={refreshing}
+            onClick={() => overviewPoll.current?.refresh()}
+            disabled={loading || refreshing}
             className="p-2 border border-neutral-200 bg-white hover:bg-brutal-yellow/20 transition disabled:opacity-50"
             title="Refresh data"
             aria-label="Refresh data"
@@ -780,7 +778,7 @@ function WorkspaceAnalytics({ workspaceId }) {
         <EmptyState
           title="Couldn't load analytics"
           description={error}
-          action={{ label: 'Retry', onClick: () => loadOverview(true) }}
+          action={{ label: 'Retry', onClick: () => overviewPoll.current?.refresh() }}
         />
       ) : (
         <div className="dashboard-stack">
