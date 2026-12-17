@@ -24,6 +24,15 @@ The attitude of an independent record label, the precision of an audience intell
 7. Start with mobile. Test keyboard access, readable type, long labels, loading, empty and failure states. Avoid horizontal page overflow.
 8. No new paid services or dependencies unless there is a demonstrated need and explicit approval.
 
+## Contact intelligence: accuracy over completeness
+
+- Distinguish verified permissions, subscriber-declared information, recorded events, approximate location and team-assigned classifications. Source and freshness must be visible wherever the distinction matters.
+- Never guess social profiles, age, gender, occupation or personal interests from an email address, location or username. Do not send contact identifiers to external enrichment services by default.
+- Tags describe their evidence, not a person's identity or intent. Recorded opens and clicks can be automated; a missing event does not establish disinterest.
+- Separate manual and automated tag ownership before reconciling expired automation results. Preserve historical tags with unknown origin; do not silently relabel or delete them.
+- No tag may grant marketing permission, override suppression or replace the canonical audience eligibility check. Unknown evidence remains unknown.
+- Prefer existing capture, contact and reporting workflows. External enrichment and new data collection require a demonstrated need, a privacy review and explicit approval.
+
 ## Signature experiences
 
 These are design directions, not commitments to build new modules.
