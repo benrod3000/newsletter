@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import WidgetsPage from './Widgets'
 
 const m = vi.hoisted(() => ({
-  session: { workspaceId: 'a', email: 'owner@example.invalid' },
+  session: { workspaceId: 'a', email: 'owner@example.invalid', role: 'owner' },
   widgets: vi.fn(), analytics: vi.fn(), lists: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), toast: vi.fn(),
 }))
 vi.mock('../../stores/authStore', () => ({ useAuthStore: () => m.session }))
@@ -17,7 +17,7 @@ vi.mock('../../lib/features', () => ({ SMS_ENABLED: false }))
 
 beforeEach(() => {
   vi.clearAllMocks()
-  m.session = { workspaceId: 'a', email: 'owner@example.invalid' }
+  m.session = { workspaceId: 'a', email: 'owner@example.invalid', role: 'owner' }
   m.widgets.mockResolvedValue({ data: { widgets: [] } })
   m.analytics.mockImplementation((_workspace, days) => Promise.resolve({ data: { period: { days }, widgets: [] } }))
   m.lists.mockResolvedValue({ data: { lists: [{ id: 'list-a', name: 'List A' }] } })
@@ -34,6 +34,45 @@ async function startForm() {
 }
 
 describe('capture form safety', () => {
+  it('presents human goals without adding steps or altering form presets', async () => {
+    render(<WidgetsPage />)
+    await startForm()
+    expect(screen.getByText('Give people a reason to stay connected.')).toBeInTheDocument()
+    const giveaway = screen.getByRole('button', {name:/give something away/i})
+    expect(giveaway).toHaveAttribute('aria-pressed','true')
+    const event = screen.getByRole('button',{name:/bring people together/i})
+    fireEvent.click(event)
+    expect(event).toHaveAttribute('aria-pressed','true')
+    expect(giveaway).toHaveAttribute('aria-pressed','false')
+    fireEvent.click(screen.getByRole('button',{name:/next: permission/i}))
+    expect(screen.getByRole('button',{name:'First Name'})).toHaveAttribute('aria-pressed','true')
+    expect(screen.getByRole('button',{name:'Last Name'})).toHaveAttribute('aria-pressed','true')
+    expect(m.create).not.toHaveBeenCalled()
+  })
+  it('validates the editable name rather than a generated public URL', async () => {
+    render(<WidgetsPage />)
+    await screen.findByRole('button', { name: /new form/i })
+    fireEvent.click(screen.getByRole('button', { name: /new form/i }))
+    fireEvent.click(screen.getByRole('button', { name: /next: permission/i }))
+    expect(screen.getByRole('textbox', { name: 'Form name' })).toHaveAttribute('aria-invalid','true')
+    expect(screen.getByText('Enter a form name.')).toBeInTheDocument()
+    expect(screen.getByText('Created automatically when you publish.')).toBeInTheDocument()
+    expect(screen.queryByText('Required', {exact:true})).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Form name' }), {target:{value:'東京'}})
+    fireEvent.change(screen.getByRole('combobox', {name:'Target List'}), {target:{value:'list-a'}})
+    fireEvent.change(screen.getByPlaceholderText('https://example.com/my-guide.pdf'), {target:{value:'https://example.invalid/guide.pdf'}})
+    fireEvent.click(screen.getByRole('button',{name:/next: permission/i}))
+    expect(screen.getByRole('button',{name:'Next: design'})).toBeInTheDocument()
+  })
+  it('does not offer form mutations to viewers', async () => {
+    m.session={...m.session,role:'viewer'}
+    m.widgets.mockResolvedValue({data:{widgets:[{id:'w',name:'Read-only form',slug:'read-only',type:'newsletter'}]}})
+    render(<WidgetsPage />)
+    expect(await screen.findByText('Read-only form')).toBeInTheDocument()
+    expect(screen.queryByRole('button',{name:/new form/i})).not.toBeInTheDocument()
+    expect(screen.queryByRole('button',{name:'Edit'})).not.toBeInTheDocument()
+    expect(screen.queryByRole('button',{name:'Delete form'})).not.toBeInTheDocument()
+  })
   it('preserves draft values when going back from step two', async () => {
     render(<WidgetsPage />)
     await startForm()

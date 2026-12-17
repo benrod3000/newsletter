@@ -15,20 +15,20 @@ const SHORTCUTS = [
   {
     group: 'Navigation',
     items: [
-      { keys: ['G', 'D'], label: 'Go to Dashboard' },
-      { keys: ['G', 'C'], label: 'Go to Campaigns' },
-      { keys: ['G', 'S'], label: 'Go to Subscribers' },
+      { keys: ['G', 'D'], label: 'Go to Command Center' },
+      { keys: ['G', 'C'], label: 'Go to Broadcasts' },
+      { keys: ['G', 'S'], label: 'Go to Contacts' },
       { keys: ['G', 'L'], label: 'Go to Lists' },
       { keys: ['G', 'A'], label: 'Go to Analytics' },
-      { keys: ['G', 'W'], label: 'Go to Widgets' },
+      { keys: ['G', 'W'], label: 'Go to Capture Forms' },
       { keys: ['G', 'E'], label: 'Go to Settings' },
     ],
   },
   {
     group: 'Actions',
     items: [
-      { keys: ['N', 'C'], label: 'New Campaign' },
-      { keys: ['N', 'S'], label: 'Add Subscriber' },
+      { keys: ['N', 'C'], label: 'New Broadcast' },
+      { keys: ['N', 'S'], label: 'Add Contact' },
       { keys: ['N', 'L'], label: 'New List' },
       { keys: ['E'], label: 'Export CSV' },
       { keys: ['I'], label: 'Import CSV' },
@@ -111,7 +111,7 @@ export default function KeyboardShortcuts() {
         aria-modal="true"
         aria-labelledby="shortcuts-title"
         tabIndex={-1}
-        className="relative w-full max-w-lg bg-brutal-bg border-3 border-brutal-fg shadow-brutal max-h-[80vh] overflow-y-auto focus:outline-none"
+        className="relative w-full max-w-lg bg-white border border-neutral-200 shadow-lg max-h-[80vh] overflow-y-auto focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="border-b-3 border-brutal-fg bg-brutal-yellow px-6 py-4 flex items-center justify-between">

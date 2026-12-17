@@ -11,6 +11,7 @@ import { useCommandAction } from '../../components/useCommandAction'
 import { relativeTime } from '../../lib/time'
 import GeoFilter from '../../components/GeoFilter'
 import AudienceCompare from '../../components/AudienceCompare'
+import AudienceReceipt from '../../components/AudienceReceipt'
 import ContactPagination from '../../components/ContactPagination'
 import { MapPin } from 'lucide-react'
 import { formatDistance } from '../../lib/geo'
@@ -23,15 +24,16 @@ import { STATUS_FILTERS, HEALTH_STYLES } from './Subscribers/constants'
 import { LOCATION_SOURCES, isLocationSource, sourceResponseMatches } from '../../lib/location-source'
 
 export default function SubscribersPage() {
-  const { workspaceId, email } = useAuthStore()
+  const { workspaceId, email, role } = useAuthStore()
   const storageKey = radiusStorageKey(workspaceId, email)
   const location = useLocation()
   const entry = contactEntry(location.search)
   if (entry.invalid) return <div role="alert" className="border border-neutral-200 p-5 space-y-3"><p>Invalid contact filter. No audience was selected.</p><Link to="/dashboard/subscribers" className="text-brutal-green underline">Open Contacts normally</Link></div>
-  return <WorkspaceContacts key={JSON.stringify([storageKey, location.search])} workspaceId={workspaceId} storageKey={storageKey} entry={entry} />
+  return <WorkspaceContacts key={JSON.stringify([storageKey, location.search, role])} workspaceId={workspaceId} storageKey={storageKey} entry={entry} role={role} />
 }
 
-function WorkspaceContacts({ workspaceId, storageKey, entry }) {
+function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
+  const canEdit = role === 'owner' || role === 'editor'
   const toast = useToast()
   const [subscribers, setSubscribers] = useState([])
   const [total, setTotal] = useState(0)
@@ -204,7 +206,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
           if (!sourceResponseMatches(coordinateSource, payload)) throw new Error('Location source filter unavailable')
           setGeoSummary({
             workspaceId, coordinateSource, areas: geoPreviewAreas, clusters: payload.clusters ?? [],
-            inRange: typeof payload.inRange === 'number' ? payload.inRange : null,
+            inRange: Number.isSafeInteger(payload.inRange) && payload.inRange >= 0 ? payload.inRange : null,
             emailEligibleInRange: Number.isSafeInteger(payload.emailEligibleInRange) && payload.emailEligibleInRange >= 0 ? payload.emailEligibleInRange : null,
             coverage: payload.coverage ?? null,
           })
@@ -213,7 +215,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
           if (cancelled) return
           setGeoSummary(previous => ({
             workspaceId, coordinateSource, areas: geoPreviewAreas,
-            clusters: previous?.workspaceId === workspaceId ? previous.clusters : null,
+            clusters: previous?.workspaceId === workspaceId && previous.coordinateSource === coordinateSource ? previous.clusters : null,
             inRange: null,
           }))
           console.error('Failed to load geo summary:', err)
@@ -384,6 +386,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
 
   async function createListFromFilter(name) {
     setFilterListPromptOpen(false)
+    if (!canEdit || loading || error || !filterActive || !total) return
     setBulkMoving(true)
     try {
       const ids = await fetchAllMatchingIds()
@@ -1027,6 +1030,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
       <GeoFilter
         key={mapVersion}
         defaultOpen={entry.geography}
+        atlas
         initialLocations={geoFilter?.locations}
         onChange={(geo) => {
           setPage(1)
@@ -1066,28 +1070,18 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
         Shown only when something is actually narrowing the list, so it does not
         offer to make a list of every contact in the workspace by default.
       */}
-      {filterActive && !loading && !error && total > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border border-neutral-200 bg-brutal-yellow/20 px-4 py-3">
-          <span className="text-xs font-medium">
-            {total.toLocaleString()} contact{total === 1 ? '' : 's'} match this filter
-          </span>
-          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-            <button
-              onClick={() => setFilterListPromptOpen(true)}
-              disabled={bulkMoving}
-              className="px-3 py-1.5 border border-neutral-200 bg-brutal-green text-white font-bold text-[10px] uppercase tracking-wider hover:border-neutral-400 transition disabled:opacity-50"
-            >
-              {bulkMoving ? 'Working...' : 'Create list from these'}
-            </button>
-            <button
-              onClick={() => exportCsv()}
-              className="px-3 py-1.5 border border-neutral-200 bg-white font-bold text-[10px] uppercase tracking-wider hover:border-neutral-400 transition"
-            >
-              Export these {total.toLocaleString()}
-            </button>
-          </div>
-        </div>
-      )}
+      {filterActive && <AudienceReceipt
+        total={total}
+        loading={loading}
+        failed={Boolean(error)}
+        areas={geoFilter?.locations ?? []}
+        sourceLabel={coordinateSource === 'all' ? '' : LOCATION_SOURCES.find(([value]) => value === coordinateSource)?.[1] || 'Selected source'}
+        otherFilters={Boolean(statusFilter || dateFrom || dateTo || search.trim())}
+        canEdit={canEdit}
+        busy={bulkMoving}
+        onCreateList={() => setFilterListPromptOpen(true)}
+        onExport={() => setConfirmExport(true)}
+      />}
 
       {/* Save the current filter values under a name, for re-use. */}
       {filterActive && (
@@ -1366,14 +1360,14 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
                     className="w-4 h-4 accent-brutal-fg cursor-pointer"
                   />
                 </th>
-                <th className="text-left p-3 font-bold text-xs uppercase tracking-wider">Email</th>
+                <th className="text-left p-3 font-bold text-xs uppercase tracking-wider"><span className="sm:hidden">Contact</span><span className="hidden sm:inline">Email</span></th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden sm:table-cell">Name</th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden sm:table-cell">Status</th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden lg:table-cell">Location</th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden md:table-cell">Phone</th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden md:table-cell">Joined</th>
-                {geoFilter && <th className="text-right p-3 font-bold text-xs uppercase tracking-wider">Distance</th>}
-                <th className="text-right p-3"></th>
+                {geoFilter && <th className="text-right p-3 font-bold text-xs uppercase tracking-wider hidden sm:table-cell">Distance</th>}
+                <th className="text-right p-3 hidden sm:table-cell"></th>
               </tr>
             </thead>
             <tbody>
@@ -1390,7 +1384,14 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
                         className="w-4 h-4 accent-brutal-fg cursor-pointer"
                       />
                     </td>
-                    <td className="p-3 font-medium max-w-[220px] sm:max-w-none" title={s.email}><button type="button" className="text-left break-all hover:underline" onClick={(e) => { e.stopPropagation(); setSelectedSubscriber(s) }}>{s.email}</button><span className="block sm:hidden mt-1 text-xs font-normal text-neutral-600">{s.suppressed ? (s.suppressed_reason === 'unsubscribe' ? 'Unsubscribed' : 'Suppressed') : s.confirmed ? 'Confirmed' : 'Pending'}</span></td>
+                    <td className="p-3 font-medium min-w-0" title={s.email}>
+                      <button type="button" className="w-full text-left break-all hover:underline focus-visible:outline-2" onClick={(e) => { e.stopPropagation(); setSelectedSubscriber(s) }}>
+                        {name && <span className="block sm:hidden font-semibold break-words">{name}</span>}
+                        <span className={name ? "block text-xs text-neutral-600 sm:text-sm sm:text-inherit" : "block"}>{s.email}</span>
+                        <span className="block sm:hidden mt-1 text-xs font-normal text-neutral-600">{s.suppressed ? (s.suppressed_reason === 'unsubscribe' ? 'Unsubscribed' : 'Suppressed') : s.confirmed ? 'Confirmed' : 'Pending'}{geoFilter && <span className="text-brutal-green"> · {formatDistance(s.distance)}</span>}</span>
+                        <span className="block sm:hidden text-xs font-medium text-brutal-green mt-2">View contact →</span>
+                      </button>
+                    </td>
                     <td className="p-3 text-brutal-muted hidden sm:table-cell" title={name || undefined}>{name || 'None'}</td>
                     <td className="p-3 hidden sm:table-cell" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center gap-2">
@@ -1431,18 +1432,18 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
                       {relativeTime(s.created_at)}
                     </td>
                     {geoFilter && (
-                      <td className="p-3 text-right">
+                      <td className="p-3 text-right hidden sm:table-cell">
                         <span className="text-xs font-bold text-brutal-green inline-flex items-center gap-1 whitespace-nowrap" title="Approximate straight-line distance">
                           <MapPin size={12} aria-hidden="true"/> {formatDistance(s.distance)}
                         </span>
                       </td>
                     )}
-                    <td className="p-3 text-right" onClick={(e) => e.stopPropagation()}>
+                    <td className="p-3 text-right hidden sm:table-cell" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => setConfirmRemoveId(s.id)}
                         disabled={removingId === s.id || s.suppressed}
                         title={s.suppressed ? 'Protected to preserve opt-out history' : undefined}
-                        className="text-xs font-bold text-brutal-red uppercase tracking-wider hover:opacity-70 disabled:opacity-50"
+                        className="text-xs font-medium text-neutral-600 hover:text-brutal-red disabled:opacity-50"
                       >
                         {s.suppressed ? 'Protected' : removingId === s.id ? 'Removing...' : 'Remove'}
                       </button>
@@ -1485,7 +1486,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
         to, and that the file carries personal data.
       */}
       <ConfirmModal
-        open={confirmExport}
+        open={confirmExport && !loading && !error}
         title={filterActive ? 'Export filtered contacts' : 'Export every contact'}
         message={
           filterActive
@@ -1536,7 +1537,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
       />
 
       <PromptModal
-        open={filterListPromptOpen}
+        open={filterListPromptOpen && canEdit && !loading && !error && filterActive && total > 0}
         title="Create list from filter"
         message={
           describeAreas()

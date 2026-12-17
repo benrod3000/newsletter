@@ -168,11 +168,11 @@ export default function AssetPicker({ workspaceId, value = null, onChange, disab
   const pct = usage.quota ? Math.min(100, Math.round((usage.used / usage.quota) * 100)) : 0
 
   return (
-    <div className="border-3 border-brutal-fg bg-white">
-      <div className="bg-brutal-fg text-white px-3 py-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider gap-3">
+    <div className="border border-neutral-200 bg-white">
+      <div className="bg-neutral-50 border-b border-neutral-200 px-3 py-2.5 flex items-center justify-between text-xs font-medium gap-3">
         <span>Your library</span>
         {usage.quota > 0 && (
-          <span className={pct >= 90 ? 'text-brutal-yellow' : 'opacity-70'}>
+          <span className={pct >= 90 ? 'text-brutal-red' : 'text-neutral-600'}>
             {formatBytes(usage.used)} of {formatBytes(usage.quota)}
           </span>
         )}
@@ -191,7 +191,7 @@ export default function AssetPicker({ workspaceId, value = null, onChange, disab
           />
           <label
             htmlFor="asset-upload"
-            className={`flex items-center justify-center gap-2 px-4 py-3 border-3 border-dashed border-brutal-fg text-xs font-bold uppercase tracking-wider transition ${
+            className={`flex items-center justify-center gap-2 px-4 py-3 border border-dashed border-neutral-400 text-sm font-medium transition ${
               disabled || uploading
                 ? 'opacity-50 cursor-not-allowed'
                 : 'cursor-pointer hover:bg-brutal-yellow/20'
@@ -231,7 +231,7 @@ export default function AssetPicker({ workspaceId, value = null, onChange, disab
             Nothing here yet. Upload the file you want to give away.
           </p>
         ) : (
-          <ul className="divide-y divide-brutal-fg/15 border-3 border-brutal-fg max-h-56 overflow-y-auto">
+          <ul className="divide-y divide-neutral-200 border border-neutral-200 max-h-56 overflow-y-auto">
             {assets.map(asset => {
               const selected = asset.id === value
               return (
@@ -246,7 +246,7 @@ export default function AssetPicker({ workspaceId, value = null, onChange, disab
                       {selected
                         ? <Check size={14} className="text-brutal-green shrink-0" />
                         : <File size={14} className="text-brutal-muted shrink-0" />}
-                      <span className="text-xs font-bold truncate">{asset.filename}</span>
+                      <span className="text-sm font-medium truncate">{asset.filename}</span>
                       <span className="text-[10px] text-brutal-muted ml-auto shrink-0">{formatBytes(asset.bytes)}</span>
                     </button>
                     <button
@@ -254,7 +254,7 @@ export default function AssetPicker({ workspaceId, value = null, onChange, disab
                       onClick={() => handleDelete(asset)}
                       disabled={disabled || deletingId === asset.id}
                       aria-label={`Delete ${asset.filename}`}
-                      className="p-1 text-brutal-muted hover:text-brutal-red disabled:opacity-40 transition-colors"
+                      className="min-w-10 min-h-11 flex items-center justify-center text-brutal-muted hover:text-brutal-red disabled:opacity-40 transition-colors"
                     >
                       {deletingId === asset.id
                         ? <Loader2 size={13} className="animate-spin" />

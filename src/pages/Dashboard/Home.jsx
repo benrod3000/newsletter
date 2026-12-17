@@ -4,13 +4,13 @@ import { useAuthStore } from '../../stores/authStore'
 import { useReveal } from '../../hooks/use-gsap'
 import { analyticsAPI, auditAPI, campaignsAPI, brandingAPI } from '../../lib/api'
 import AudienceCommandCenter from '../../components/AudienceCommandCenter'
+import WorkspaceStart from '../../components/WorkspaceStart'
 import { observedRate } from '../../lib/analytics-metrics'
 import { fmt, fmtPct, NOT_MEASURED } from '../../lib/format'
 import { LoadingState } from '../../components/ux'
 import MetricCard from '../../components/ui/MetricCard'
 import Panel from '../../components/ui/Panel'
 import { Mail, Upload, Settings, Globe, AlertTriangle } from 'lucide-react'
-import Card from '../../components/ui/Card'
 import { relativeTime } from '../../lib/time'
 import { describeAudit, SENSITIVE_ACTIONS } from '../../lib/audit'
 
@@ -328,7 +328,6 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
    * than the most recent. "How did the one I just sent do" is the question this
    * page is being opened to answer, so sort by time here.
    */
-  const reachable = !error && Number.isInteger(stats?.reachable_email_subscribers) && stats.reachable_email_subscribers >= 0 ? stats.reachable_email_subscribers : null
   const lastBroadcast = (stats?.top_campaigns ?? [])
     .slice()
     .sort((a, b) => new Date(b.sent_at) - new Date(a.sent_at))[0] ?? null
@@ -401,6 +400,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
         </div>
       )}
 
+      {!loading && !error && <WorkspaceStart stats={stats} provider={provider} role={role} />}
       {!loading && <AudienceCommandCenter stats={error ? null : stats} provider={provider} role={role} />}
 
       {/* KPI Grid */}
@@ -458,66 +458,6 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
         <Panel compact title={`New contact records · last ${periodDays} days`}>
           <Sparkline points={growth} />
         </Panel>
-      )}
-
-      {/* Next Best Action // shown when user has activity but hasn't sent recently */}
-      {!loading && !error && reachable > 0 && provider?.configured === true && provider?.key_valid === true && stats.campaigns_sent === 0 && (
-        <Card compact padding="p-4 sm:p-5" className="flex items-start gap-4">
-          <div className="w-10 h-10 border border-neutral-200 bg-brutal-yellow flex items-center justify-center shrink-0">
-            <span className="text-lg font-heading">→</span>
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold">Explore your first broadcast</p>
-            <p className="text-xs text-brutal-muted mt-1">Choose a list, compose your message, and complete the sending review.</p>
-            {/* Router navigation, not window.location - a full reload here
-                re-downloads the app in the middle of onboarding. */}
-            <Link to="/dashboard/campaigns" className="inline-block mt-3 px-4 py-2 border border-neutral-200 bg-brutal-yellow font-bold text-xs uppercase tracking-wider hover:border-neutral-400 active:translate-y-0.5 transition">
-              Create a broadcast
-            </Link>
-          </div>
-        </Card>
-      )}
-
-      {/* Next Best Action // no subscribers yet */}
-      {!loading && !error && stats && stats.total_subscribers === 0 && (
-        <Card compact padding="p-4 sm:p-5" className="flex items-start gap-4">
-          <div className="w-10 h-10 border border-neutral-200 bg-brutal-green flex items-center justify-center shrink-0">
-            <span className="text-lg font-heading text-white">1</span>
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold">Start building your audience</p>
-            <p className="text-xs text-brutal-muted mt-1">Set up a capture form and embed it on your website to collect opt-in contacts.</p>
-            <Link to="/dashboard/widgets" className="inline-block mt-3 px-4 py-2 border border-neutral-200 bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:border-neutral-400 active:translate-y-0.5 transition">
-              Create a capture form
-            </Link>
-          </div>
-          <div className="hidden sm:flex shrink-0 items-center gap-6 text-[10px] font-bold text-brutal-muted uppercase tracking-wider">
-            <span>← 1. Capture form</span>
-            <span className="opacity-30">2. Contacts</span>
-            <span className="opacity-30">3. Broadcast</span>
-          </div>
-        </Card>
-      )}
-
-      {!loading && !error && stats && (stats.total_subscribers === 0 || (reachable === 0) || (provider?.configured === false)) && (
-        <Card compact padding="p-4 sm:p-5">
-          <h3 className="text-xl font-semibold tracking-tight">Set up your first broadcast</h3>
-          <p className="text-sm text-neutral-600 mt-2 mb-4">Prepare your sending account and audience before submitting a broadcast.</p>
-          <div className="space-y-3">
-            {[
-              { step: 1, label: 'Connect your email provider', desc: provider?.configured === true ? 'Provider configured. Verify the sender and test credentials.' : 'Configure and test your own sending account.', to: role === 'owner' ? '/dashboard/settings' : '/docs/setup' },
-              { step: 2, label: 'Build your contacts', desc: 'Create a capture form or import contacts with permission.', to: '/dashboard/widgets' },
-              { step: 3, label: 'Review email eligibility', desc: 'Check confirmation, marketing consent and suppression before choosing a list.', to: '/dashboard/subscribers' },
-              { step: 4, label: 'Compose, test and review', desc: 'Check the message, eligible recipients and timing before submitting.', to: '/dashboard/campaigns' },
-            ].map(item => (
-              <Link key={item.step} to={item.to} className="flex items-start gap-3 p-4 border border-neutral-200 hover:border-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-2 transition">
-                <span className="w-8 h-8 border border-neutral-200 bg-brutal-yellow flex items-center justify-center font-semibold text-sm shrink-0" aria-hidden="true">{item.step}</span>
-                <div><p className="text-sm font-medium">{item.label}</p><p className="text-xs text-neutral-600 mt-1">{item.desc}</p></div>
-              </Link>
-            ))}
-          </div>
-          <Link to="/docs/quickstart" className="inline-block mt-4 text-sm font-semibold text-brutal-green underline underline-offset-2">Read the first broadcast guide</Link>
-        </Card>
       )}
 
       {/* Quick Actions + Workspace Info */}

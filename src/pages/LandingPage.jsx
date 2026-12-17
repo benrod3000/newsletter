@@ -122,7 +122,7 @@ export default function LandingPage() {
             </Btn>
           </div>
 
-          <p className="text-sm text-neutral-600">Explore Audience Lens and Audience Blueprint in the interactive demo. Discover local audiences, compare tour markets, and turn audience evidence into an actionable plan. No account required.</p>
+          <p className="text-sm text-neutral-600">Explore a fictional audience, change a radius and see who you can reach. Compare tour markets and review a sample broadcast. No account required.</p>
           <a href="/audience-discovery.html" className="inline-flex items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">Analyze your own audience privately <ArrowRight size={15} aria-hidden="true"/></a>
 
           <p className="text-[10px] text-brutal-muted font-bold uppercase tracking-wider">

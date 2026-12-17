@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../stores/authStore'
 import { deliverabilityAPI } from '../../lib/api'
+import { startVisiblePolling } from '../../lib/visible-polling'
 import { fmtPct } from '../../lib/format'
 import { EmptyState, LoadingState } from '../../components/ux'
 import ErrorBoundary from '../../components/ErrorBoundary'
@@ -147,8 +148,8 @@ function RecRow({ rec, delay = 0 }: { rec: Recommendation; delay?: number }) {
 // ── Main Page ──
 
 export default function DeliverabilityPage() {
-  const { workspaceId } = useAuthStore()
-  return <WorkspaceDeliverability key={workspaceId} workspaceId={workspaceId} />
+  const { workspaceId, email, role } = useAuthStore()
+  return <WorkspaceDeliverability key={JSON.stringify([workspaceId, email, role])} workspaceId={workspaceId} />
 }
 
 function WorkspaceDeliverability({ workspaceId }: { workspaceId: ReturnType<typeof useAuthStore.getState>['workspaceId'] }) {
@@ -158,6 +159,7 @@ function WorkspaceDeliverability({ workspaceId }: { workspaceId: ReturnType<type
   const [errorCode, setErrorCode] = useState<string | null>(null)
   const navigate = useNavigate()
   const [refreshing, setRefreshing] = useState(false)
+  const overviewPoll = useRef<ReturnType<typeof startVisiblePolling> | null>(null)
 
   // Custom domain check state
   const [customDomain, setCustomDomain] = useState('')
@@ -165,30 +167,18 @@ function WorkspaceDeliverability({ workspaceId }: { workspaceId: ReturnType<type
   const [checkingDomain, setCheckingDomain] = useState(false)
   const [dnsError, setDnsError] = useState<string | null>(null)
 
-  const loadData = useCallback(async (isRefresh = false) => {
+  const loadData = useCallback(async (signal: AbortSignal, initial: boolean) => {
     if (!workspaceId) return
-    if (isRefresh) setRefreshing(true)
-    else setLoading(true)
+    if (initial) setLoading(true)
+    else setRefreshing(true)
     setError(null)
     setErrorCode(null)
 
     try {
-      const cacheKey = `deliverability-${workspaceId}`
-      const cached = !isRefresh ? sessionStorage.getItem(cacheKey) : null
-      if (cached) {
-        const parsed = JSON.parse(cached)
-        if (Date.now() - parsed.ts < 60000) {
-          setData(parsed.data)
-          setLoading(false)
-          return
-        }
-      }
-
-      const res = await deliverabilityAPI.overview(workspaceId)
-      const overview = res.data?.data
-      try { sessionStorage.setItem(cacheKey, JSON.stringify({ data: overview, ts: Date.now() })) } catch { /* storage unavailable */ }
-      setData(overview || null)
+      const res = await deliverabilityAPI.overview(workspaceId, signal)
+      if (!signal.aborted) setData(res.data?.data || null)
     } catch (err) {
+      if (signal.aborted) return
       console.error('Deliverability load error:', err)
       // The API answers with { error: { code, message } } and its messages are
       // written to be read by the user - the commonest response here is a 422
@@ -200,18 +190,17 @@ function WorkspaceDeliverability({ workspaceId }: { workspaceId: ReturnType<type
       setErrorCode(apiErr?.code ?? null)
       setError(apiErr?.message || 'Could not load deliverability data.')
     } finally {
-      setLoading(false)
-      setRefreshing(false)
+      if (!signal.aborted) { setLoading(false); setRefreshing(false) }
     }
   }, [workspaceId])
 
   useEffect(() => {
     if (!workspaceId) return
     document.title = 'Deliverability | Veloce'
-    loadData()
-    const interval = setInterval(() => loadData(true), 60000)
-    return () => clearInterval(interval)
-  }, [workspaceId])
+    const poll = startVisiblePolling(loadData, 60000)
+    overviewPoll.current = poll
+    return () => { poll.stop(); overviewPoll.current = null }
+  }, [workspaceId, loadData])
 
   // ── Custom domain DNS check ──
 
@@ -254,8 +243,8 @@ function WorkspaceDeliverability({ workspaceId }: { workspaceId: ReturnType<type
           </p>
         </div>
         <button
-          onClick={() => loadData(true)}
-          disabled={refreshing}
+          onClick={() => overviewPoll.current?.refresh()}
+          disabled={loading || refreshing}
           className="p-2 border border-neutral-200 bg-white hover:bg-brutal-yellow/20 transition"
           title="Refresh"
           aria-label="Refresh deliverability"
@@ -282,7 +271,7 @@ function WorkspaceDeliverability({ workspaceId }: { workspaceId: ReturnType<type
           title="Couldn't load deliverability"
           description={error}
           variant="default"
-          action={{ label: 'Retry', onClick: () => loadData(true) }}
+          action={{ label: 'Retry', onClick: () => overviewPoll.current?.refresh() }}
         />
       ) : (
         <div className="space-y-8">

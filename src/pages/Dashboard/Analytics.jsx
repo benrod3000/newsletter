@@ -1,10 +1,10 @@
-import AudienceReport from '../../components/AudienceReport'
+import AudiencePassport from '../../components/WorkspaceAudiencePassport'
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { analyticsAPI } from '../../lib/api'
+import { startVisiblePolling } from '../../lib/visible-polling'
 import { fmt, fmtPct, NOT_MEASURED } from '../../lib/format'
-import { coverageMetric, observedRate } from '../../lib/analytics-metrics'
-import { Link } from 'react-router-dom'
+import { observedRate } from '../../lib/analytics-metrics'
 import { EmptyState, LoadingState } from '../../components/ux'
 import ErrorBoundary from '../../components/ErrorBoundary'
 import CampaignTimeline from '../../components/CampaignTimeline'
@@ -499,59 +499,21 @@ function CampaignDetailModal({ campaign, workspaceId, onClose }) {
   )
 }
 
-function AudienceHealth({ overview }) {
-  const total = overview?.total_subscribers
-  const reach = coverageMetric(overview?.reachable_email_subscribers, total)
-  const location = coverageMetric(overview?.located_subscribers, total)
-  return (
-    <section className="border border-neutral-200 bg-white p-4 sm:p-5 space-y-3" aria-label="Audience health">
-      <div>
-        <h3 className="text-lg font-semibold tracking-tight">Audience health</h3>
-        <p className="text-xs text-neutral-600 mt-1">Current workspace snapshot, independent of the selected reporting window.</p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div>
-          <p className="text-xs text-neutral-600">Contacts on file</p>
-          <p className="text-3xl font-semibold tabular-nums mt-1">{fmt(total)}</p>
-          <p className="text-xs text-neutral-600 mt-2">Includes contacts who cannot receive marketing email.</p>
-        </div>
-        <Coverage label="Confirmed email-eligible" metric={reach} hint="Confirmed, consented, not suppressed. Eligibility is not a delivery guarantee." />
-        <Coverage label="Recorded coordinate pairs" metric={location} hint="Both coordinates recorded; this count does not verify accuracy or valid ranges." />
-      </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-        <Link to="/dashboard/subscribers" className="font-medium text-brutal-green underline underline-offset-2">Manage contacts</Link>
-        <Link to="/dashboard/widgets" className="font-medium text-brutal-green underline underline-offset-2">Review capture forms</Link>
-      </div>
-    </section>
-  )
-}
-
-function Coverage({ label, metric, hint }) {
-  return (
-    <div>
-      <p className="text-xs text-neutral-600">{label}</p>
-      <p className="text-3xl font-semibold tabular-nums mt-1">{metric ? fmt(metric.part) : NOT_MEASURED}</p>
-      {metric?.percent != null && <><progress className="mt-2 w-full h-2 accent-brutal-green" max={metric.total} value={metric.part} aria-label={label} /><p className="text-xs text-neutral-600">{metric.percent.toFixed(1)}% of contacts · {fmt(metric.missing)} outside this group</p></>}
-      <p className="text-xs text-neutral-600 mt-2">{hint}</p>
-    </div>
-  )
-}
-
 function LivePulse({ workspaceId }) {
   const [events, setEvents] = useState([])
   const [pulseId, setPulseId] = useState(null)
   const ref = useRef(null)
 
-  // Poll every 20 seconds
+  // Poll while visible, one request at a time.
   useEffect(() => {
     if (!workspaceId) return
     let cancelled = false
 
-    async function fetchLive() {
+    async function fetchLive(signal) {
       try {
-        const { data: body } = await analyticsAPI.live(workspaceId)
+        const { data: body } = await analyticsAPI.live(workspaceId, signal)
         const data = body?.data ?? body
-        if (!cancelled && data?.events?.length) {
+        if (!cancelled && !signal.aborted && data?.events?.length) {
           setEvents(prev => {
             const existing = new Set(prev.map((e) => `${e.email}-${e.timestamp}`))
             const newEvents = data.events.filter((e) => !existing.has(`${e.email}-${e.timestamp}`))
@@ -563,13 +525,12 @@ function LivePulse({ workspaceId }) {
           })
         }
       } catch (err) {
-        console.error('Live pulse poll failed:', err)
+        if (!signal.aborted) console.error('Live pulse poll failed:', err)
       }
     }
 
-    fetchLive()
-    const interval = setInterval(fetchLive, 20000)
-    return () => { cancelled = true; clearInterval(interval) }
+    const poll = startVisiblePolling(fetchLive, 20000)
+    return () => { cancelled = true; poll.stop() }
   }, [workspaceId])
 
   // GSAP pulse on new events
@@ -606,13 +567,14 @@ function LivePulse({ workspaceId }) {
 }
 
 export default function AnalyticsPage() {
-  const { workspaceId, email } = useAuthStore()
-  return <WorkspaceAnalytics key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} />
+  const { workspaceId, email, role } = useAuthStore()
+  return <WorkspaceAnalytics key={JSON.stringify([workspaceId, email, role])} workspaceId={workspaceId} role={role} />
 }
 
-function WorkspaceAnalytics({ workspaceId }) {
+function WorkspaceAnalytics({ workspaceId, role }) {
   const [overview, setOverview] = useState(null)
   const requestSequence = useRef(0)
+  const overviewPoll = useRef(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [days, setDays] = useState(14)
@@ -623,24 +585,25 @@ function WorkspaceAnalytics({ workspaceId }) {
   const [showSms, setShowSms] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
-  const loadOverview = useCallback(async (isRefresh = false) => {
+  const loadOverview = useCallback(async (signal, initial) => {
     if (!workspaceId) return
     const request = ++requestSequence.current
-    if (isRefresh) setRefreshing(true)
-    else setLoading(true)
+    if (initial) setLoading(true)
+    else setRefreshing(true)
     setError(null)
     try {
-      const { data: body } = await analyticsAPI.overview(workspaceId, { days })
+      const { data: body } = await analyticsAPI.overview(workspaceId, { days }, signal)
       const data = body?.data ?? body
       if (data?.period?.days !== days || !Array.isArray(data?.subscriber_growth) || !Array.isArray(data?.top_campaigns)) {
         throw new Error('Incomplete analytics response')
       }
-      if (request === requestSequence.current) setOverview(data)
+      if (!signal.aborted && request === requestSequence.current) setOverview(data)
     } catch (err) {
+      if (signal.aborted) return
       console.error('Failed to load analytics:', err)
       if (request === requestSequence.current) setError('Could not load analytics. Retry to refresh the selected reporting window.')
     } finally {
-      if (request === requestSequence.current) {
+      if (!signal.aborted && request === requestSequence.current) {
         setLoading(false)
         setRefreshing(false)
       }
@@ -650,13 +613,9 @@ function WorkspaceAnalytics({ workspaceId }) {
   useEffect(() => {
     if (!workspaceId) return
     document.title = 'Analytics | Veloce'
-    // Deferred so the effect body itself never calls setState synchronously -
-    // loadOverview sets loading/overview state before its first await.
-    let cancelled = false
-    queueMicrotask(() => { if (!cancelled) loadOverview() })
-    const interval = setInterval(() => loadOverview(true), 60000)
-    const invalidate = () => { requestSequence.current++ }
-    return () => { cancelled = true; clearInterval(interval); invalidate() }
+    const poll = startVisiblePolling(loadOverview, 60000)
+    overviewPoll.current = poll
+    return () => { poll.stop(); overviewPoll.current = null }
   }, [workspaceId, days, loadOverview])
 
   useEffect(() => {
@@ -736,7 +695,7 @@ function WorkspaceAnalytics({ workspaceId }) {
         <h2 className="text-3xl font-semibold tracking-tight leading-tight">
           Analytics
           {!loading && overview && (
-            <span className="inline-block ml-3 w-2.5 h-2.5 bg-brutal-green animate-pulse align-middle" title="Auto-refreshing" />
+            <span className="inline-block ml-3 w-2.5 h-2.5 bg-brutal-green animate-pulse align-middle" title="Refreshes while this tab is visible" />
           )}
         </h2>
         <div className="flex items-center gap-3">
@@ -762,8 +721,8 @@ function WorkspaceAnalytics({ workspaceId }) {
             ))}
           </div>
           <button
-            onClick={() => loadOverview(true)}
-            disabled={refreshing}
+            onClick={() => overviewPoll.current?.refresh()}
+            disabled={loading || refreshing}
             className="p-2 border border-neutral-200 bg-white hover:bg-brutal-yellow/20 transition disabled:opacity-50"
             title="Refresh data"
             aria-label="Refresh data"
@@ -779,7 +738,7 @@ function WorkspaceAnalytics({ workspaceId }) {
         <EmptyState
           title="Couldn't load analytics"
           description={error}
-          action={{ label: 'Retry', onClick: () => loadOverview(true) }}
+          action={{ label: 'Retry', onClick: () => overviewPoll.current?.refresh() }}
         />
       ) : (
         <div className="dashboard-stack">
@@ -808,8 +767,7 @@ function WorkspaceAnalytics({ workspaceId }) {
             </div>
           )}
 
-          <AudienceHealth overview={overview} />
-          {overview?.period?.days === days && overview.period.truncated === false && !refreshing && <AudienceReport overview={overview} days={days}/>}
+          <AudiencePassport overview={overview} days={days} workspaceId={workspaceId} role={role} refreshing={refreshing}/>
           <p className="text-xs text-neutral-600">Reporting window: last {days} days. Engagement is measured for broadcasts sent in the window, observed through its end. Recent broadcasts have had less time to collect engagement. Privacy proxies and automated clicks can affect these rates.</p>
 
           {/* STAT CARDS */}

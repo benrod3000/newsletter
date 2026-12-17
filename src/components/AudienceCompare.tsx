@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { GitCompare, RefreshCw } from 'lucide-react'
 import { subscribersAPI } from '../lib/api'
 import WorkspaceTourPlanner from './WorkspaceTourPlanner'
+import AudienceMediaKit from './AudienceMediaKit'
 import { PrintEvidenceButton } from './AudienceReport'
 import { buildMarketPrintReport } from '../lib/audience-report'
 
@@ -63,6 +64,7 @@ export default function AudienceCompare({workspaceId,locations,source,otherFilte
       <p className="text-xs text-neutral-600">Saved coordinates may be approximate. These counts are not predicted sales, attendance or delivery.</p>
       <PrintEvidenceButton label="Print market report / save PDF" buildReport={()=>{if(!validComparison(result,locations.length,source))throw new Error('Invalid market evidence');return buildMarketPrintReport(result,locations,measuredAt)}}/>
       <WorkspaceTourPlanner locations={locations} result={result} measuredAt={measuredAt}/>
+      <AudienceMediaKit key={measuredAt} workspaceId={workspaceId} market={{result,locations,measuredAt}}/>
     </div>}
   </section>
 }

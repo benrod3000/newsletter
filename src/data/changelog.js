@@ -24,8 +24,69 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 17, 2026",
+      items: [
+        {
+          title: "Get to the interactive demo faster",
+          body: "A shorter introduction and compact mobile section selector put the audience experience first. All ten sample tools remain accessible, and the geographic example uses the Atlas presentation. Simulated broadcasts still require review and never send email.",
+        },
+        {
+          title: "A calmer contact directory on phones",
+          body: "Mobile contact rows prioritize names, email addresses, status and distance when applicable. Open the contact detail panel for additional actions instead of a row of destructive buttons. Workspace help now points to Atlas, the applied Audience Receipt and the Passport reporting panel.",
+        },
+        {
+          title: "Find the signature audience experiences",
+          body: "Command Center and workspace search now connect Capture Forms, Audience Atlas and Audience Passport using consistent names. Existing navigation and the sample contact passport remain intact.",
+        },
+        {
+          title: "Audience Passport: your audience on record",
+          body: "Analytics now opens with a concise current audience snapshot, including permission and recorded location coverage. Printable audience reports and partner media kits are grouped behind one optional report panel so they do not crowd the analytics view. Report scope, refresh safeguards and external sharing review remain intact. No new API or navigation item.",
+        },
+      ],
+    },
+    {
       date: "December 16, 2026",
       items: [
+        {
+          title: "Audience Receipt: review the applied contact selection",
+          body: "See the actual contact filter count, selected areas and location source before creating a list or exporting. Draft map counts remain separate from applied contact results; loading and unavailable counts cannot trigger receipt actions. Exports from the receipt use the existing personal-data confirmation. No new navigation or API.",
+        },
+        {
+          title: "Audience Atlas: a clearer geographic preview",
+          body: "The existing Contacts map has a larger viewport and a focused audience summary, separating geographic matches from confirmed email eligibility. Only verified server counts appear in the summary; loading or unavailable evidence stays explicit. Apply the existing filter to act on your selection. No new service or navigation item.",
+        },
+        {
+          title: "Start a capture form with a purpose",
+          body: "Choose the result you want, from building a following to bringing people together. Familiar form types stay visible, and the existing setup, permission, design and review steps remain unchanged.",
+        },
+        {
+          title: "A cleaner mobile capture form builder",
+          body: "Compact step navigation, icon-based form types, lighter controls and accessible field errors. Public URLs are generated on publish, including forms with non-Latin names. Form editing and deletion are restricted to editing roles; deletion is separated from everyday actions and requires confirmation. Existing embedded forms are unchanged.",
+        },
+        {
+          title: "Reporting release quality checks",
+          body: "Media kit export approval is checked against the displayed evidence, and stale workspace requests are canceled on exit. Added regression coverage for refreshed evidence, viewer restrictions, blocked print windows and hidden-tab timing.",
+        },
+        {
+          title: "Less background reporting traffic",
+          body: "Analytics, live activity and deliverability refresh only while their tab is visible, wait for the current request before starting another, and cancel obsolete requests when leaving a page or changing scope. Returning to a stale tab refreshes its evidence. Deliverability no longer reuses a persisted workspace-only cache. Broadcast processing and delivery safeguards are unchanged.",
+        },
+        {
+          title: "Find audience tools faster",
+          body: "Workspace search now recognizes media kits, capture intelligence, market comparisons and the sample workspace. Search has a close button, keyboard focus containment and corrected contact navigation. Help and keyboard shortcut wording follow current workspace names, with compact mobile-friendly panels.",
+        },
+        {
+          title: "A more focused workspace start",
+          body: "New or not-yet-send-ready workspaces now have one audience-first guide instead of repeated setup cards. Explore fictional demo data, collect permission-based contacts, check email eligibility and configure sending when ready. Setup states distinguish recorded evidence from unknown information; no extra requests or automatic sends.",
+        },
+        {
+          title: "A clearer path from collection to audience reporting",
+          body: "The Command Center connects capture forms, geographic planning and audience reporting in one compact task area. Existing location-quality filters remain accessible, and capture editing links respect the workspace role.",
+        },
+        {
+          title: "Audience media kits for partners and promoters",
+          body: "Prepare a partner-facing printable audience introduction from Analytics or an applied market comparison. Choose a purpose, preview rounded-down audience and activity counts, and acknowledge external sharing before opening the PDF-ready document. Counts below 20 and narrow or small market cohorts are withheld. No public link or new report service.",
+        },
         {
           title: "Printable capture and geographic audience evidence",
           body: "Save a form-level capture intelligence report or a deduplicated comparison of applied geographic markets as a browser PDF. Analytics reports now include recorded capture activity. Aggregate evidence only, with source and measurement caveats; no contact identifiers or external report services.",

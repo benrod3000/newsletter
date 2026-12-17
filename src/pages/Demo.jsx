@@ -17,7 +17,7 @@ const tabs = [
   { id: 'passport', label: 'Audience Passport', icon: Fingerprint },
   { id: 'health', label: 'Audience Health', icon: HeartPulse },
   { id: 'audience', label: 'Audience', icon: Users },
-  { id: 'location', label: 'Location', icon: MapPin },
+  { id: 'location', label: 'Audience Atlas', icon: MapPin },
   { id: 'forms', label: 'Capture forms', icon: Share2 },
   { id: 'broadcast', label: 'Broadcast review', icon: Mail },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
@@ -71,6 +71,7 @@ export default function DemoPage() {
   const [tab, setTab] = useState('lens')
   const [passportId, setPassportId] = useState('sample-2')
   const [healthCohort, setHealthCohort] = useState('all')
+  function chooseSection(id) { if (id === 'health') setHealthCohort('all'); setTab(id) }
   const inspectContact = id => { setPassportId(id); setTab('passport') }
   const [eligibleOnly, setEligibleOnly] = useState(false)
   const [applied, setApplied] = useState(initialArea)
@@ -93,19 +94,24 @@ export default function DemoPage() {
   const testValid = reviewedSubject === subject && subject.trim().length > 0
   const sum = key => broadcasts.reduce((n, c) => n + c[key], 0)
 
-  return <div className="space-y-8">
-    <header className="space-y-3 max-w-3xl">
-      <p className="text-xs font-semibold uppercase tracking-widest text-neutral-600">Interactive product demo</p>
-      <h1 className="text-4xl sm:text-5xl font-heading tracking-tight">Own your audience. <span className="text-brutal-green">Explore Veloce.</span></h1>
-      <p className="text-base text-neutral-600">Try a sample workspace with 200 fictional contacts. Start with Audience Lens or create an Audience Blueprint, or try Tour Planner with its separate fictional tour audience. Explore permission, location, capture forms, broadcast review and reporting.</p>
-      <p className="text-sm text-neutral-600 border-l-2 border-brutal-green pl-3">All data is illustrative. No account required; no contacts are saved and no emails are sent. Audience Lens, Audience Blueprint, Tour Planner, Audience Passport and Audience Health run locally; the separate Location tab uses map tiles and place search that may use external services.</p>
-      <a href="/audience-discovery.html" className="inline-flex items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">Analyze your own CSV privately (no upload)</a>
+  return <div className="space-y-5 sm:space-y-8">
+    <header className="space-y-2 max-w-3xl">
+      <p className="text-xs font-semibold uppercase tracking-widest text-brutal-green">Veloce / Interactive demo</p>
+      <h1 className="text-4xl sm:text-5xl font-heading tracking-tight leading-none">Find your people. <span className="text-brutal-green">Make your next move.</span></h1>
+      <p className="text-sm sm:text-base text-neutral-600">Start with 200 fictional contacts. Change the radius and see who you can reach.</p>
+      <p className="text-xs text-neutral-600">Sample data only. No account required, no contacts saved, no emails sent. Tour Planner uses a separate fictional audience. Audience Atlas may use external map and place-search services.</p>
     </header>
     <section className="border border-neutral-200 bg-white" aria-label="Interactive sample workspace">
       <div className="border-b border-neutral-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Sample workspace</h2><span className="text-xs text-neutral-600">Illustrative data</span></div>
       <div className="flex flex-col lg:flex-row min-w-0">
-        <nav aria-label="Demo sections" className="lg:w-52 shrink-0 flex lg:flex-col overflow-x-auto border-b lg:border-b-0 lg:border-r border-neutral-200 p-2 gap-1">
-          {tabs.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} onClick={() => { if (item.id === 'health') setHealthCohort('all'); setTab(item.id) }} className={`flex items-center gap-2 shrink-0 text-sm font-medium px-3 py-2 text-left focus-visible:outline-2 ${tab === item.id ? 'bg-brutal-yellow text-brutal-fg' : 'text-neutral-600 hover:bg-neutral-50'}`}><item.icon size={16} aria-hidden="true"/>{item.label}</button>)}
+        <div className="lg:hidden px-3 py-2 border-b border-neutral-200">
+          <label htmlFor="demo-section" className="block text-xs font-medium text-neutral-600 mb-1">Explore the sample workspace</label>
+          <select id="demo-section" value={tab} onChange={e=>chooseSection(e.target.value)} className="w-full min-h-11 border border-neutral-300 px-3 py-2 bg-white text-base font-medium focus-visible:outline-2">
+            {tabs.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </div>
+        <nav aria-label="Demo sections" className="hidden lg:flex lg:w-52 shrink-0 lg:flex-col border-r border-neutral-200 p-2 gap-1">
+          {tabs.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} onClick={() => chooseSection(item.id)} className={`flex items-center gap-2 shrink-0 text-sm font-medium px-3 py-2 text-left focus-visible:outline-2 ${tab === item.id ? 'bg-brutal-yellow text-brutal-fg' : 'text-neutral-600 hover:bg-neutral-50'}`}><item.icon size={16} aria-hidden="true"/>{item.label}</button>)}
         </nav>
         <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-5">
           {tab === 'blueprint' && <AudienceBlueprint contacts={contacts} onReview={snapshot => { setBlueprintSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('blueprint'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }} onHealth={cohort => { setHealthCohort(cohort); setTab('health') }} onLens={()=>setTab('lens')}/>}
@@ -128,7 +134,7 @@ export default function DemoPage() {
           {tab === 'location' && <>
             <h2 className="text-xl font-semibold">Build a local audience</h2>
             <p className="text-sm text-neutral-600">Move or resize the Austin radius, then apply it. Overlapping areas count a contact once. Locations in this example are fictional.</p>
-            <GeoFilter defaultOpen initialLocations={applied} active={applied.length > 0} subscribers={contacts} total={contacts.length} coverage={{ located: mapped.length, total: contacts.length }} inRange={preview.length ? previewMatches.length : null} emailEligibleInRange={preview.length ? previewMatches.filter(c => c.status === 'Eligible').length : null} onPreview={({ locations }) => setPreview(locations)} onChange={({ locations }) => { setApplied(locations); setReviewed(false); setSimulated(false) }} onClear={() => { setApplied([]); setReviewed(false); setSimulated(false) }}/>
+            <GeoFilter atlas defaultOpen initialLocations={applied} active={applied.length > 0} subscribers={contacts} total={contacts.length} coverage={{ located: mapped.length, total: contacts.length }} inRange={preview.length ? previewMatches.length : null} emailEligibleInRange={preview.length ? previewMatches.filter(c => c.status === 'Eligible').length : null} onPreview={({ locations }) => setPreview(locations)} onChange={({ locations }) => { setApplied(locations); setReviewed(false); setSimulated(false) }} onClear={() => { setApplied([]); setReviewed(false); setSimulated(false) }}/>
             <div className="grid sm:grid-cols-2 gap-3"><Metric label="Applied selection" value={fmt(selected.length)}/><Metric label="Email-eligible in selection" value={fmt(selected.filter(c => c.status === 'Eligible').length)}/></div>
             <ContactTable rows={selected} onInspect={inspectContact}/>
             <button disabled={!applied.length} onClick={() => { setAudienceMode('local'); setReviewed(false); setSimulated(false); setTab('broadcast') }} className="text-sm font-semibold text-brutal-green underline">Review a broadcast to this selection</button>
@@ -165,6 +171,7 @@ export default function DemoPage() {
         </div>
       </div>
     </section>
-    <section className="border border-neutral-200 bg-white p-6 sm:p-8 space-y-3"><h2 className="text-2xl font-semibold">Stop renting your audience.</h2><p className="text-sm text-neutral-600">Build your own workspace and connect your own sending provider.</p><div className="flex flex-wrap gap-3"><Link to="/signup" className="bg-brutal-yellow border border-brutal-fg px-4 py-2 font-semibold text-sm">Create Free Account</Link><Link to="/docs/quickstart" className="border border-neutral-300 px-4 py-2 text-sm">Read the quickstart</Link></div></section>
+    <a href="/audience-discovery.html" className="inline-flex items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">Analyze your own CSV privately (no upload)</a>
+    <section className="border border-neutral-200 bg-white p-6 sm:p-8 space-y-3"><h2 className="text-2xl font-heading uppercase">Stop renting your audience.</h2><p className="text-sm text-neutral-600">Build your own workspace and connect your own sending provider.</p><div className="flex flex-wrap gap-3"><Link to="/signup" className="bg-brutal-yellow border border-brutal-fg px-4 py-2 font-semibold text-sm">Create Free Account</Link><Link to="/docs/quickstart" className="border border-neutral-300 px-4 py-2 text-sm">Read the quickstart</Link></div></section>
   </div>
 }

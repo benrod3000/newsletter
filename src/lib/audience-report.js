@@ -112,13 +112,15 @@ export function renderPrintReport(doc, report, printAction) {
     .metric strong{font-size:17px;font-variant-numeric:tabular-nums}.detail{grid-column:1/-1}
     ul{padding-left:20px}li{margin-bottom:6px}footer{border-top:1px solid #ccc;padding-top:12px;font-size:11px;color:#555}
     button{background:#f5e642;color:#171717;border:1px solid #171717;padding:12px 16px;font:600 14px system-ui;cursor:pointer}
-    .actions{margin:12px 0}button:focus-visible{outline:3px solid #2b7657;outline-offset:3px}
+    .media-kit header{padding:24px 0}.media-kit h1{font-size:38px}.media-kit .subtitle{font-size:17px;color:#2b7657;font-weight:600;margin:10px 0}.media-kit .metric strong{font-size:23px;color:#2b7657}.media-kit h2{border-bottom:1px solid #171717;padding-bottom:6px}.media-kit .metric span{overflow-wrap:anywhere}.media-kit .metric strong{overflow-wrap:anywhere}.actions{margin:12px 0}button:focus-visible{outline:3px solid #2b7657;outline-offset:3px}
     @media(max-width:600px){main{margin:0;padding:16px}h1{font-size:26px}}
     @media print{body{background:white}main{margin:0;padding:0;max-width:none}.actions{display:none}h2{break-after:avoid}header{break-inside:avoid}}
   `)
   doc.head.replaceChildren(meta,style)
-  const main=node('main'),header=node('header')
-  header.append(node('p','VELOCE / AUDIENCE INTELLIGENCE','brand'),node('h1',report.title),node('p','Reporting scope: '+report.period,'meta'),node('p','Audience snapshot reported at: '+report.snapshotAt,'meta'))
+  const main=node('main',undefined,report.variant==='media-kit'?'media-kit':undefined),header=node('header')
+  header.append(node('p','VELOCE / AUDIENCE INTELLIGENCE','brand'),node('h1',report.title))
+  if(report.subtitle)header.append(node('p',report.subtitle,'subtitle'))
+  header.append(node('p','Reporting scope: '+report.period,'meta'),node('p','Audience snapshot reported at: '+report.snapshotAt,'meta'))
   main.append(header)
   const actions=node('div',undefined,'actions'),button=node('button','Print / Save as PDF');button.type='button';button.addEventListener('click',printAction);actions.append(button);main.append(actions)
   const sections=report.sections??[{heading:'Current audience',metrics:report.audience},{heading:'Recorded campaign activity',metrics:report.activity},...(report.extraSections??[])]
