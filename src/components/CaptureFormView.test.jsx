@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import CaptureFormView from './CaptureFormView'
 
 const widget = {
@@ -9,6 +9,22 @@ const widget = {
 }
 
 describe('Shared capture form view', () => {
+  it('offers explicit removal of a completed device location before submission', () => {
+    const clear = vi.fn()
+    render(<CaptureFormView widget={{...widget,collect_location:true}} geoCoords={{latitude:0,longitude:0}} clearGeolocation={clear}/>)
+    expect(screen.getByText('Device location ready to share')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button',{name:'Remove device location'}))
+    expect(clear).toHaveBeenCalledOnce()
+    expect(screen.getByText(/collect your IP address/)).toBeInTheDocument()
+  })
+  it('allows canceling a pending location request and disables removal during submission', () => {
+    const clear = vi.fn()
+    const {rerender}=render(<CaptureFormView widget={{...widget,collect_location:true}} geoLoading clearGeolocation={clear}/>)
+    fireEvent.click(screen.getByRole('button',{name:'Cancel location request'}))
+    expect(clear).toHaveBeenCalledOnce()
+    rerender(<CaptureFormView widget={{...widget,collect_location:true}} geoCoords={{latitude:0,longitude:0}} submitting clearGeolocation={clear}/>)
+    expect(screen.getByRole('button',{name:'Remove device location'})).toBeDisabled()
+  })
   it('renders all configured fields in a slim form and stacks additional fields', () => {
     const { container } = render(<CaptureFormView widget={widget} />)
     expect(screen.getByLabelText('Email address')).toBeRequired()

@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Clearer optional device location controls",
+          body: "Capture forms now distinguish device location ready to share from a completed submission, offer cancellation or removal before submitting, and ignore obsolete location callbacks. IP collection disclosure stays visible. Capture Forms also uses the compact dashboard rhythm.",
+        },
+        {
           title: "A more compact workspace on mobile",
           body: "Command Center and Analytics use tighter section spacing, consistent dashboard panels, compact metrics and a meaningful zero-growth state. Contacts now has pagination above the table, selectable 10/25/50 rows, page-local selection, and clearer approximate-distance labels. Existing filtering and data definitions remain intact.",
         },
