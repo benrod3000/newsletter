@@ -11,6 +11,7 @@ import { useCommandAction } from '../../components/useCommandAction'
 import { relativeTime } from '../../lib/time'
 import GeoFilter from '../../components/GeoFilter'
 import AudienceCompare from '../../components/AudienceCompare'
+import AudienceReceipt from '../../components/AudienceReceipt'
 import ContactPagination from '../../components/ContactPagination'
 import { MapPin } from 'lucide-react'
 import { formatDistance } from '../../lib/geo'
@@ -23,15 +24,16 @@ import { STATUS_FILTERS, HEALTH_STYLES } from './Subscribers/constants'
 import { LOCATION_SOURCES, isLocationSource, sourceResponseMatches } from '../../lib/location-source'
 
 export default function SubscribersPage() {
-  const { workspaceId, email } = useAuthStore()
+  const { workspaceId, email, role } = useAuthStore()
   const storageKey = radiusStorageKey(workspaceId, email)
   const location = useLocation()
   const entry = contactEntry(location.search)
   if (entry.invalid) return <div role="alert" className="border border-neutral-200 p-5 space-y-3"><p>Invalid contact filter. No audience was selected.</p><Link to="/dashboard/subscribers" className="text-brutal-green underline">Open Contacts normally</Link></div>
-  return <WorkspaceContacts key={JSON.stringify([storageKey, location.search])} workspaceId={workspaceId} storageKey={storageKey} entry={entry} />
+  return <WorkspaceContacts key={JSON.stringify([storageKey, location.search, role])} workspaceId={workspaceId} storageKey={storageKey} entry={entry} role={role} />
 }
 
-function WorkspaceContacts({ workspaceId, storageKey, entry }) {
+function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
+  const canEdit = role === 'owner' || role === 'editor'
   const toast = useToast()
   const [subscribers, setSubscribers] = useState([])
   const [total, setTotal] = useState(0)
@@ -384,6 +386,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
 
   async function createListFromFilter(name) {
     setFilterListPromptOpen(false)
+    if (!canEdit || loading || error || !filterActive || !total) return
     setBulkMoving(true)
     try {
       const ids = await fetchAllMatchingIds()
@@ -1067,28 +1070,18 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
         Shown only when something is actually narrowing the list, so it does not
         offer to make a list of every contact in the workspace by default.
       */}
-      {filterActive && !loading && !error && total > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border border-neutral-200 bg-brutal-yellow/20 px-4 py-3">
-          <span className="text-xs font-medium">
-            {total.toLocaleString()} contact{total === 1 ? '' : 's'} match this filter
-          </span>
-          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-            <button
-              onClick={() => setFilterListPromptOpen(true)}
-              disabled={bulkMoving}
-              className="px-3 py-1.5 border border-neutral-200 bg-brutal-green text-white font-bold text-[10px] uppercase tracking-wider hover:border-neutral-400 transition disabled:opacity-50"
-            >
-              {bulkMoving ? 'Working...' : 'Create list from these'}
-            </button>
-            <button
-              onClick={() => exportCsv()}
-              className="px-3 py-1.5 border border-neutral-200 bg-white font-bold text-[10px] uppercase tracking-wider hover:border-neutral-400 transition"
-            >
-              Export these {total.toLocaleString()}
-            </button>
-          </div>
-        </div>
-      )}
+      {filterActive && <AudienceReceipt
+        total={total}
+        loading={loading}
+        failed={Boolean(error)}
+        areas={geoFilter?.locations ?? []}
+        sourceLabel={coordinateSource === 'all' ? '' : LOCATION_SOURCES.find(([value]) => value === coordinateSource)?.[1] || 'Selected source'}
+        otherFilters={Boolean(statusFilter || dateFrom || dateTo || search.trim())}
+        canEdit={canEdit}
+        busy={bulkMoving}
+        onCreateList={() => setFilterListPromptOpen(true)}
+        onExport={() => setConfirmExport(true)}
+      />}
 
       {/* Save the current filter values under a name, for re-use. */}
       {filterActive && (
@@ -1486,7 +1479,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
         to, and that the file carries personal data.
       */}
       <ConfirmModal
-        open={confirmExport}
+        open={confirmExport && !loading && !error}
         title={filterActive ? 'Export filtered contacts' : 'Export every contact'}
         message={
           filterActive
@@ -1537,7 +1530,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry }) {
       />
 
       <PromptModal
-        open={filterListPromptOpen}
+        open={filterListPromptOpen && canEdit && !loading && !error && filterActive && total > 0}
         title="Create list from filter"
         message={
           describeAreas()

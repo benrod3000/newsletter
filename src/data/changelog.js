@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Audience Receipt: review the applied contact selection",
+          body: "See the actual contact filter count, selected areas and location source before creating a list or exporting. Draft map counts remain separate from applied contact results; loading and unavailable counts cannot trigger receipt actions. Exports from the receipt use the existing personal-data confirmation. No new navigation or API.",
+        },
+        {
           title: "Audience Atlas: a clearer geographic preview",
           body: "The existing Contacts map has a larger viewport and a focused audience summary, separating geographic matches from confirmed email eligibility. Only verified server counts appear in the summary; loading or unavailable evidence stays explicit. Apply the existing filter to act on your selection. No new service or navigation item.",
         },
