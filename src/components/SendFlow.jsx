@@ -235,17 +235,17 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
   const recipientCount = estimate?.count
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-brutal-fg/40 p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-brutal-fg/40 p-2 sm:p-4">
       <div
         ref={dialogRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Review broadcast"
-        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-neutral-200 bg-white shadow-lg focus-visible:outline-2"
+        className="w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden border border-neutral-200 bg-white shadow-lg focus-visible:outline-2"
       >
         {/* Progress */}
-        <div className="border-b border-neutral-200 p-4 flex items-center gap-2">
+        <div className="border-b border-neutral-200 p-3 sm:p-4 flex items-center gap-2 shrink-0">
           {STEPS.map((s, i) => {
             const Icon = s.icon
             const done = i < stepIndex
@@ -268,7 +268,8 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
           })}
         </div>
 
-        <div className="p-4 sm:p-6">
+        <div className="p-3 sm:p-5 overflow-y-auto min-h-0">
+          <p className="text-xs text-neutral-600 font-medium mb-3">Step {stepIndex+1} of {STEPS.length} · {STEPS[stepIndex].label}</p>
           {step === 'preview' && (
             <div className="space-y-4">
               <h3 className="text-xl font-semibold tracking-tight">Preview</h3>
@@ -285,7 +286,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                 title="Newsletter preview"
                 srcDoc={campaign?.editor_html || '<p style="font-family:sans-serif;padding:2rem;color:#888">This newsletter is empty.</p>'}
                 sandbox=""
-                className="w-full h-[360px] border border-neutral-200 bg-white"
+                className="w-full h-[260px] sm:h-[360px] border border-neutral-200 bg-white"
               />
               <p className="text-[10px] text-brutal-muted font-bold uppercase tracking-wider">
                 This previews the saved draft HTML. Images and fonts may render differently in each email client.
@@ -301,14 +302,14 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                 and sending to your audience cannot be undone.
               </p>
 
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input
                   type="email"
                   value={testEmail}
                   onChange={(e) => setTestEmail(e.target.value)}
                   placeholder="you@example.com"
                   aria-label="Test recipient email"
-                  className="flex-1 px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10"
+                  className="flex-1 min-w-[140px] px-3 py-3 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10"
                 />
                 <Btn variant="secondary" size="md" onClick={handleTest} disabled={testing || !testEmail.trim()}>
                   {testing ? 'Sending...' : 'Send test'}
@@ -454,7 +455,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
         </div>
 
         {/* Footer */}
-        <div className="border-t border-neutral-200 p-4 flex items-center justify-between gap-3">
+        <div className="border-t border-neutral-200 bg-white p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <button
             type="button"
             onClick={stepIndex === 0 ? onClose : () => { setAcknowledged(false); setStep(STEPS[stepIndex - 1].key) }}

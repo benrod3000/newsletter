@@ -5,6 +5,7 @@ import Link from '@tiptap/extension-link'
 import Image from '@tiptap/extension-image'
 import Placeholder from '@tiptap/extension-placeholder'
 import DOMPurify from 'dompurify'
+import { AlertTriangle, Link2, CheckCircle, X } from 'lucide-react'
 import { getAuthToken } from '../lib/api'
 import PromptModal from './PromptModal'
 
@@ -36,7 +37,7 @@ const ToolbarButton = ({ active, onClick, children, title }) => (
     title={title}
     aria-label={title}
     aria-pressed={active}
-    className={`px-2 py-1 text-xs font-medium border-2 transition ${
+    className={`min-h-9 px-2 py-1 text-xs font-medium border transition ${
       active
         ? 'border-brutal-fg bg-brutal-yellow text-brutal-fg'
         : 'border-transparent text-brutal-fg/50 hover:text-brutal-fg hover:border-brutal-fg'
@@ -112,7 +113,7 @@ export default function EmailEditor({ content, onChange, onSave, saving, readOnl
   }, [editor])
 
   const toggleHtmlMode = useCallback(() => {
-    if (!editor) return
+    if (!editor || readOnly) return
     if (!htmlMode) {
       // Entering HTML mode // capture current content, exit preview
       setHtmlValue(editor.getHTML())
@@ -124,7 +125,7 @@ export default function EmailEditor({ content, onChange, onSave, saving, readOnl
       setPreviewHtml(editor.getHTML())
     }
     setHtmlMode(!htmlMode)
-  }, [editor, htmlMode, htmlValue, onChange])
+  }, [editor, htmlMode, htmlValue, onChange, readOnly])
 
   // ── Link Checker ──
   const [checkingLinks, setCheckingLinks] = useState(false)
@@ -163,7 +164,7 @@ export default function EmailEditor({ content, onChange, onSave, saving, readOnl
   return (
     <div className="border border-neutral-200 bg-white" aria-busy={saving}>
       {/* Toolbar */}
-      <div className="border-b border-neutral-200 bg-brutal-bg px-3 py-2 flex flex-wrap items-center gap-1">
+      <fieldset disabled={readOnly} aria-label="Formatting and draft tools" className="border-b border-neutral-200 bg-brutal-bg px-2 py-2 flex flex-wrap items-center gap-1 min-w-0">
         <ToolbarButton active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold">B</ToolbarButton>
         <ToolbarButton active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic">I</ToolbarButton>
         <ToolbarButton active={editor.isActive('heading', { level: 1 })} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} title="Heading 1">H1</ToolbarButton>
@@ -266,23 +267,23 @@ export default function EmailEditor({ content, onChange, onSave, saving, readOnl
         >
           {saving ? 'Saving...' : 'Save Draft'}
         </button>
-      </div>
+      </fieldset>
 
       {/* Link Checker Results */}
       {linkResults && (
         <div className="border-b border-neutral-200 bg-brutal-bg px-4 py-3 space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium">
-              🔗 Link Check: {linkResults.total} total,{' '}
+              <Link2 size={14} className="inline mr-1" aria-hidden="true"/> Link check: {linkResults.total} total,{' '}
               <span className="text-brutal-green">{linkResults.valid} valid</span>
               {linkResults.broken > 0 && (
                 <><span className="text-brutal-muted">, </span><span className="text-brutal-red">{linkResults.broken} broken</span></>
               )}
             </p>
-            <button onClick={() => setLinkResults(null)} className="text-xs font-bold text-brutal-muted hover:text-brutal-fg">×</button>
+            <button onClick={() => setLinkResults(null)} aria-label="Close link results" className="text-xs font-bold text-brutal-muted hover:text-brutal-fg"><X size={15}/></button>
           </div>
           {linkResults.missingUnsub && (
-            <p className="text-[10px] text-brutal-red font-bold">⚠️ Missing <code className="bg-white px-1">{'{{unsubscribe_url}}'}</code> tag. Add it for CAN-SPAM compliance</p>
+            <p className="text-[10px] text-brutal-red font-bold"><AlertTriangle size={14} className="inline mr-1" aria-hidden="true"/> Missing <code className="bg-white px-1">{'{{unsubscribe_url}}'}</code> tag. Add it for CAN-SPAM compliance</p>
           )}
           {linkResults.results.filter(r => !r.valid).map((r, i) => (
             <div key={i} className="flex items-start gap-2 text-[10px]">
@@ -291,9 +292,9 @@ export default function EmailEditor({ content, onChange, onSave, saving, readOnl
               {r.statusCode && <span className="text-brutal-muted shrink-0">(HTTP {r.statusCode})</span>}
             </div>
           ))}
-          {linkResults.error && <p className="text-[10px] text-brutal-red font-bold">⚠️ {linkResults.error}</p>}
+          {linkResults.error && <p className="text-[10px] text-brutal-red font-bold"><AlertTriangle size={14} className="inline mr-1" aria-hidden="true"/> {linkResults.error}</p>}
           {!linkResults.error && linkResults.broken === 0 && !linkResults.missingUnsub && (
-            <p className="text-[10px] text-brutal-green font-bold">✓ All links look good</p>
+            <p className="text-[10px] text-brutal-green font-bold"><CheckCircle size={14} className="inline mr-1" aria-hidden="true"/> All links look good</p>
           )}
         </div>
       )}
@@ -315,14 +316,14 @@ export default function EmailEditor({ content, onChange, onSave, saving, readOnl
       ) : splitMode ? (
         <div className="flex flex-col lg:flex-row divide-y-3 lg:divide-y-0 lg:divide-x-3 divide-brutal-fg min-h-[300px]">
           {/* Left: Editor */}
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <div className="border-b-2 border-brutal-fg/20 bg-brutal-surface px-3 py-1">
               <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">Editor</span>
             </div>
             <EditorContent editor={editor} />
           </div>
           {/* Right: Rendered Preview */}
-          <div className="flex-1 bg-white">
+          <div className="flex-1 min-w-0 bg-white">
             <div className="border-b-2 border-brutal-fg/20 bg-brutal-surface px-3 py-1">
               <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">Preview</span>
             </div>
@@ -330,9 +331,7 @@ export default function EmailEditor({ content, onChange, onSave, saving, readOnl
           </div>
         </div>
       ) : (
-        <div className={previewMode === 'mobile' ? 'max-w-[375px] mx-auto border-x-3 border-brutal-fg' : ''}>
-          <EditorContent editor={editor} />
-        </div>
+        previewMode === 'mobile' ? <div className="max-w-[375px] mx-auto border-x border-neutral-200"><p className="text-xs text-neutral-600 p-3 border-b border-neutral-200">Narrow preview. Actual inbox rendering may differ.</p><div className="p-4 prose prose-sm max-w-none break-words" dangerouslySetInnerHTML={{__html:DOMPurify.sanitize(editor.getHTML())}}/></div> : <EditorContent editor={editor} />
       )}
 
       <PromptModal

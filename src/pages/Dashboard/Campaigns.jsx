@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
+import { CalendarDays, ChevronLeft, ChevronRight, FileText, Plus, Smartphone } from 'lucide-react'
 import { useAuthStore } from '../../stores/authStore'
 import { campaignsAPI, listsAPI, getAuthToken } from '../../lib/api'
 import SendFlow from '../../components/SendFlow'
@@ -29,7 +30,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
   const [error, setError] = useState(null)
   const [busyId, setBusyId] = useState(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
-  const [viewMode, setViewMode] = useState('calendar')
+  const [viewMode, setViewMode] = useState('cards')
   const [calendarMonth, setCalendarMonth] = useState(new Date().getMonth())
   const [calendarYear, setCalendarYear] = useState(new Date().getFullYear())
   const [editingId, setEditingId] = useState(null)
@@ -45,7 +46,8 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
   const saveLock = useRef(false)
   const reviewLock = useRef(false)
   const [openingReview, setOpeningReview] = useState(false)
-  const dirty = editingId === 'new' || editContent !== (editCampaign?.editor_html || '') || editSubject !== (editCampaign?.subject || '') || editAudience !== (editCampaign?.audience || 'confirmed')
+  const readOnly = editingId !== null && editingId !== 'new' && editCampaign?.status !== 'draft'
+  const dirty = !readOnly && (editingId === 'new' || editContent !== (editCampaign?.editor_html || '') || editSubject !== (editCampaign?.subject || '') || editAudience !== (editCampaign?.audience || 'confirmed'))
   const [testEmailId, setTestEmailId] = useState(null)
   const [testEmail, setTestEmail] = useState('')
   const [testSending, setTestSending] = useState(false)
@@ -171,6 +173,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
     setOpeningReview(true)
     try {
       if (editingId) {
+        if (readOnly) { toast.addToast('Return the broadcast to draft before reviewing changes.', 'warning'); return }
         if (id !== editingId) { toast.addToast('Close the current editor before reviewing another broadcast', 'warning'); return }
         id = await saveDraft()
         if (!id) return
@@ -247,6 +250,20 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
     }
   }
 
+  function requestUnschedule(c) {
+    if (c.status !== 'scheduled' || busyId || editingId) return
+    setConfirmAction({ title: 'Return to draft?', message: 'This cancels the pending schedule if it has not started. You can edit the draft and complete a fresh sending review afterward.', confirmLabel: 'Return to draft', onCancel: () => setConfirmAction(null), onConfirm: async () => {
+      setConfirmAction(null); setBusyId(c.id)
+      try {
+        const {data} = await campaignsAPI.unschedule(workspaceId,c.id)
+        if (data?.status !== 'draft') throw new Error('Schedule status could not be verified')
+        await loadCampaigns()
+        toast.addToast('Schedule canceled. Broadcast returned to draft.', 'success')
+      } catch { toast.addToast('Could not cancel the schedule. Refresh to check its current status.', 'error'); await loadCampaigns() }
+      finally { setBusyId(null) }
+    } })
+  }
+
   // ---- Edit draft flow ----
   function openEditor(c) {
     if (editingId || saveLock.current) return
@@ -279,7 +296,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
 
   // Explicit saves serialize writes and persist the complete draft before review.
   const saveDraft = useCallback(async ({ automatic = false } = {}) => {
-    if (!editingId || !workspaceId || saveLock.current || (automatic && reviewLock.current)) return null
+    if (!editingId || readOnly || !workspaceId || saveLock.current || (automatic && reviewLock.current)) return null
     if (!editSubject.trim()) {
       if (!automatic) toast.addToast('Please enter a subject line', 'warning')
       return null
@@ -311,15 +328,15 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
     }
   // loadCampaigns is only used for explicit saves; workspaceId scopes that request.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingId, workspaceId, editContent, editSubject, editAudience, toast])
+  }, [editingId, readOnly, workspaceId, editContent, editSubject, editAudience, toast])
 
   // Existing drafts only: never create a campaign merely because someone typed.
   // A failed background save waits for explicit retry instead of looping.
   useEffect(() => {
-    if (!editingId || editingId === 'new' || !dirty || autosaving || autosaveFailed || openingReview || sendFlowCampaign || !editSubject.trim()) return
+    if (!editingId || readOnly || editingId === 'new' || !dirty || autosaving || autosaveFailed || openingReview || sendFlowCampaign || !editSubject.trim()) return
     const timer = setTimeout(() => { saveDraft({ automatic: true }) }, 2000)
     return () => clearTimeout(timer)
-  }, [editingId, dirty, autosaving, autosaveFailed, openingReview, sendFlowCampaign, editSubject, saveDraft])
+  }, [editingId, readOnly, dirty, autosaving, autosaveFailed, openingReview, sendFlowCampaign, editSubject, saveDraft])
 
   return (
     <div className="dashboard-stack">
@@ -341,7 +358,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
           open={true}
           title={confirmAction.title}
           message={confirmAction.message}
-          confirmLabel="Send"
+          confirmLabel={confirmAction.confirmLabel || "Send"}
           onConfirm={confirmAction.onConfirm}
           onCancel={confirmAction.onCancel}
           danger={confirmAction.danger}
@@ -375,7 +392,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
             <button aria-pressed={viewMode === 'cards'} onClick={() => setViewMode('cards')} className={`shrink-0 px-3 py-1.5 font-medium text-xs transition border-l border-neutral-200 ${viewMode === 'cards' ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'}`}>Cards</button>
             <button aria-pressed={viewMode === 'calendar'} onClick={() => setViewMode('calendar')} className={`shrink-0 px-3 py-1.5 font-medium text-xs transition border-l border-neutral-200 ${viewMode === 'calendar' ? 'bg-brutal-yellow text-brutal-fg' : 'bg-white text-brutal-muted hover:text-brutal-fg'}`}>Calendar</button>
           </div>
-          <Btn variant="primary" size="md" onClick={startNewCampaign}>+ New Broadcast</Btn>
+          <Btn variant="primary" size="md" onClick={startNewCampaign} disabled={!!editingId} icon={<Plus size={16} aria-hidden="true"/>}>New broadcast</Btn>
           {SMS_ENABLED && <button
             onClick={async () => {
               setSmsOpen(!smsOpen)
@@ -396,7 +413,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
             }}
             className="px-3 py-2 border border-neutral-200 bg-brutal-green text-white font-bold text-[10px] uppercase tracking-wider hover:border-neutral-400 transition flex items-center gap-1.5"
           >
-            📱 SMS/RC{smsOpen ? 'S ▲' : 'S ▼'}
+            <Smartphone size={14} aria-hidden="true"/> SMS/RCS {smsOpen ? 'Hide' : 'Show'}
           </button>}
         </div>
       </div>
@@ -540,17 +557,18 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
       {/* ======== EDIT DRAFT PANEL (also used for new newsletters) ======== */}
       {(editingId || editingId === 'new') && (
         <div className="border border-neutral-200 bg-white animate-fade-up">
-          <div className="border-b border-neutral-200 bg-white px-5 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <span className="text-xl font-semibold tracking-tight">{editingId === 'new' ? 'New Broadcast' : 'Edit Broadcast'}</span>
-              {editCampaign?.name && <span className="text-[10px] font-mono font-bold bg-brutal-fg text-brutal-yellow px-2 py-0.5">{editCampaign.name}</span>}
+          <div className="border-b border-neutral-200 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="text-xl font-semibold tracking-tight">{editingId === 'new' ? 'New broadcast' : readOnly ? 'Broadcast details' : 'Edit broadcast'}</span>
+              {editCampaign?.name && <span className="text-xs font-medium bg-brutal-bg px-2 py-1 break-all">{editCampaign.name}</span>}
             </div>
             <button onClick={closeEditor} disabled={autosaving || openingReview || !!sendFlowCampaign} className="px-3 py-1 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:border-neutral-400 transition">
               Close
             </button>
           </div>
 
-          <fieldset disabled={autosaving || openingReview || !!sendFlowCampaign} className="p-4 sm:p-6 space-y-6 min-w-0">
+          <fieldset disabled={autosaving || openingReview || !!sendFlowCampaign} className="p-3 sm:p-5 space-y-4 min-w-0">
+            {readOnly && <p className="border border-neutral-200 bg-brutal-bg p-3 text-sm">This broadcast is read-only. {editCampaign?.status === 'scheduled' ? 'Close this view and return it to draft before editing.' : 'Its saved content and audience are shown for reference.'}</p>}
             {/* Subject + Audience row */}
             <div className="grid sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
@@ -559,9 +577,10 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
                   <input
                     type="text"
                     id="broadcast-subject"
+                    readOnly={readOnly}
                     value={editSubject}
                     onChange={(e) => setEditSubject(e.target.value)}
-                    className="flex-1 px-4 py-2.5 bg-white border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
+                    className="flex-1 min-w-0 px-3 py-3 bg-white border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10 placeholder:text-brutal-muted"
                     placeholder="Enter a subject line"
                   />
                 </div>
@@ -570,9 +589,10 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
                 <label htmlFor="broadcast-audience" className="block text-xs font-medium text-brutal-muted mb-1">Audience</label>
                 <select
                   id="broadcast-audience"
+                  disabled={readOnly}
                   value={editAudience}
                   onChange={(e) => setEditAudience(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-brutal-bg border border-neutral-200 text-sm font-bold focus-visible:outline-2"
+                  className="w-full min-w-0 px-3 py-3 bg-white border border-neutral-200 text-sm font-medium focus-visible:outline-2"
                 >
                   {!AUDIENCE_OPTIONS.some(opt => opt.value === editAudience) && !lists.some(l => `list:${l.id}` === editAudience) && (
                     <option value={editAudience}>{getAudienceLabel(editAudience, lists)} (not in current options)</option>
@@ -592,7 +612,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
                 <p className="mt-1.5 text-xs font-medium text-brutal-muted">
                   Only contacts eligible for email can receive broadcasts. The actual count is checked during review.{' '}
                   Sending to a location?{' '}
-                  <Link to="/dashboard/subscribers" onClick={e => {
+                  <Link to="/dashboard/subscribers?view=geography" onClick={e => {
                     if (dirty || autosaving || openingReview) {
                       e.preventDefault()
                       toast.addToast('Save your draft before leaving to create a list.', 'warning')
@@ -614,7 +634,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
                   onChange={setEditContent}
                   onSave={() => saveDraft()}
                   saving={autosaving}
-                  readOnly={autosaving || openingReview || !!sendFlowCampaign}
+                  readOnly={readOnly || autosaving || openingReview || !!sendFlowCampaign}
                 />
               </Suspense>
             </div>
@@ -626,10 +646,10 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
                   role="status"
                   className={`text-xs font-medium ${autosaving ? 'text-brutal-yellow-text' : autosaveFailed ? 'text-brutal-red' : dirty ? 'text-neutral-600' : 'text-brutal-green'}`}
                 >
-                  {autosaving ? '● Saving...' : autosaveFailed ? 'Not saved - retry' : dirty ? 'Unsaved changes' : 'Saved'}
+                  {readOnly ? 'Read-only' : autosaving ? 'Saving…' : autosaveFailed ? 'Not saved - retry' : dirty ? 'Unsaved changes' : 'Saved'}
                 </span>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {editingId !== 'new' && (
                   <>
                     {editCampaign?.status === 'sent' && (
@@ -652,12 +672,12 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
                         disabled={autosaving}
                         className="px-4 py-2 border border-neutral-200 bg-white text-brutal-fg font-bold text-[10px] uppercase tracking-wider hover:bg-brutal-surface transition disabled:opacity-50"
                       >
-                        {editCampaign?.public_archive ? '📄 Unpublish' : '📄 Publish to Web'}
+                        <span className="inline-flex gap-1 items-center"><FileText size={14} aria-hidden="true"/>{editCampaign?.public_archive ? 'Unpublish' : 'Publish to web'}</span>
                       </button>
                     )}
                   </>
                 )}
-                <Btn
+                {!readOnly && <Btn
                   variant="primary"
                   size="md"
                   onClick={() => sendNow(editingId)}
@@ -669,8 +689,8 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
                     labels name a process rather than promising an immediate
                     send, which is the point of the flow existing.
                   */}
-                  {openingReview ? 'Preparing review…' : 'Review & Send'}
-                </Btn>
+                  {openingReview ? 'Preparing review…' : 'Review & send'}
+                </Btn>}
               </div>
             </div>
           </fieldset>
@@ -682,7 +702,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
       ) : campaigns.length === 0 ? (
         <EmptyState title="Nothing sent yet" description="Your first newsletter is waiting to be written." action={{ label: '+ Write Your First Newsletter', onClick: startNewCampaign }} />
       ) : viewMode === 'cards' ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {campaigns.map((c) => {
             const status = c.status || 'draft'; const isBusy = busyId === c.id; const isConfirmingDelete = confirmDeleteId === c.id
             return (
@@ -711,12 +731,13 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
                       <>
                         <button onClick={() => openEditor(c)} className="flex-1 py-1.5 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-yellow transition">Edit</button>
                         <button onClick={() => { setTestEmailId(c.id); setTestEmail(email || '') }} className="px-2 py-1.5 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-green hover:text-white transition" title="Send test" aria-label="Send test email">Test</button>
-                        <button onClick={() => sendNow(c.id)} disabled={isBusy} className="flex-1 py-1.5 border border-neutral-200 bg-brutal-yellow text-brutal-fg font-medium text-xs hover:opacity-80 disabled:opacity-50">{isBusy ? 'Scheduling...' : 'Send'}</button>
+                        <button onClick={() => sendNow(c.id)} disabled={isBusy} className="flex-1 py-1.5 border border-neutral-200 bg-brutal-yellow text-brutal-fg font-medium text-xs hover:opacity-80 disabled:opacity-50">{isBusy ? 'Working…' : 'Review & send'}</button>
                         <button onClick={() => setConfirmDeleteId(c.id)} disabled={isBusy} className="px-3 py-1.5 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-red hover:text-white transition">Delete</button>
                       </>
                     )}
                   </div>
                 )}
+                {status === 'scheduled' && <div className="border-t border-neutral-200 pt-3 flex flex-wrap gap-2 items-center"><CalendarDays size={15} aria-hidden="true"/><span className="text-xs text-neutral-600">{c.scheduled_for ? new Date(c.scheduled_for).toLocaleString() : 'Schedule time unavailable'}</span><Btn variant="secondary" size="sm" disabled={isBusy || !!editingId} onClick={()=>requestUnschedule(c)}>Return to draft</Btn></div>}
                 {status === 'sent' && (
                   <div className="border-t border-neutral-200 pt-3 flex items-center gap-2">
                     <button onClick={() => openEditor(c)} className="flex-1 py-1.5 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-yellow transition">
@@ -788,8 +809,8 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
                       ) : (
                         <div
                           className="font-bold text-brutal-fg cursor-pointer hover:text-brutal-green transition"
-                          onClick={(e) => { e.stopPropagation(); setInlineEditId(c.id); setInlineEditVal(c.title || c.name || '') }}
-                          title="Click to rename"
+                          onClick={(e) => { if (status !== 'draft') return; e.stopPropagation(); setInlineEditId(c.id); setInlineEditVal(c.title || c.name || '') }}
+                          title={status === 'draft' ? "Click to rename draft" : undefined}
                         >
                           {c.title || c.name}
                         </div>
@@ -810,12 +831,12 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
                           {isConfirmingDelete ? (
                             <><button onClick={() => deleteCampaign(c.id)} disabled={isBusy} className="px-2 py-1 bg-brutal-red text-white border border-neutral-200 text-xs font-medium hover:opacity-90">Delete</button><button onClick={() => setConfirmDeleteId(null)} className="px-2 py-1 bg-white border border-neutral-200 text-xs font-medium">Cancel</button></>
                           ) : (
-                            <><button onClick={() => openEditor(c)} className="px-3 py-1 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-yellow transition">Edit</button><button onClick={() => sendNow(c.id)} disabled={isBusy} className="px-3 py-1 border border-neutral-200 bg-brutal-yellow text-brutal-fg font-medium text-xs hover:border-neutral-400 transition disabled:opacity-50">{isBusy ? 'Sending...' : 'Send Now'}</button><button onClick={() => setConfirmDeleteId(c.id)} disabled={isBusy} className="px-2 py-1 border-2 border-transparent text-xs font-bold text-brutal-fg/50 uppercase tracking-wider hover:text-brutal-red hover:border-brutal-fg transition">Delete</button></>
+                            <><button onClick={() => openEditor(c)} className="px-3 py-1 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-yellow transition">Edit</button><button onClick={() => sendNow(c.id)} disabled={isBusy} className="px-3 py-1 border border-neutral-200 bg-brutal-yellow text-brutal-fg font-medium text-xs hover:border-neutral-400 transition disabled:opacity-50">{isBusy ? 'Sending...' : 'Review & send'}</button><button onClick={() => setConfirmDeleteId(c.id)} disabled={isBusy} className="px-2 py-1 border-2 border-transparent text-xs font-bold text-brutal-fg/50 uppercase tracking-wider hover:text-brutal-red hover:border-brutal-fg transition">Delete</button></>
                           )}
                         </div>
                       ) : (
                         <div className="flex items-center justify-end gap-2">
-                          {status === 'sent' ? (
+                          {status === 'scheduled' ? <Btn variant="secondary" size="sm" disabled={isBusy || !!editingId} onClick={()=>requestUnschedule(c)}>Return to draft</Btn> : status === 'sent' ? (
                             <>
                               <button onClick={() => openEditor(c)} className="px-3 py-1 border border-neutral-200 bg-white text-brutal-fg font-medium text-xs hover:bg-brutal-yellow transition">View</button>
                               {c.public_archive && c.public_slug && (
