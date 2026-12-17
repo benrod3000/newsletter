@@ -33,8 +33,8 @@ el('csv-file').addEventListener('change',async event=>{
 })
 el('sample').addEventListener('click',()=>{
   clear()
-  const cities=[['Austin','TX','US'],['Austin','TX','US'],['Dallas','TX','US'],['Denver','CO','US']]
-  const rows=Array.from({length:200},(_,i)=>{const [city,region,country]=cities[i%4];return ['contact'+(i+1)+'@example.com',i%10===0?'pending':i%10===1?'unsubscribed':'subscribed',i<180?city:'',i<180?region:'',i<180?country:'',i<160?'30.2':'',i<160?'-97.7':'',i<120?'ip_estimate':''].join(',')})
+  const cities=[['Austin','TX','US','30.2672','-97.7431'],['Austin','TX','US','30.2672','-97.7431'],['Dallas','TX','US','32.7767','-96.7970'],['Denver','CO','US','39.7392','-104.9903']]
+  const rows=Array.from({length:200},(_,i)=>{const [city,region,country,lat,lng]=cities[i%4];return ['contact'+(i+1)+'@example.com',i%10===0?'pending':i%10===1?'unsubscribed':'subscribed',i<180?city:'',i<180?region:'',i<180?country:'',i<160?lat:'',i<160?lng:'',i<120?'ip_estimate':''].join(',')})
   load(['email,status,city,state,country,latitude,longitude,coordinate_source',...rows,rows[0],',pending,,,,,,','not-an-email,active,,,,,,'].join('\n'))
   el('status').textContent='Fictional sample loaded. '+parsed.rows.length+' data rows.'
 })

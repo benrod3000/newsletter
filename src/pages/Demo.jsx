@@ -99,6 +99,7 @@ export default function DemoPage() {
       <h1 className="text-4xl sm:text-5xl font-heading tracking-tight">Own your audience. <span className="text-brutal-green">Explore Veloce.</span></h1>
       <p className="text-base text-neutral-600">Try a sample workspace with 200 fictional contacts. Start with Audience Lens or create an Audience Blueprint, or try Tour Planner with its separate fictional tour audience. Explore permission, location, capture forms, broadcast review and reporting.</p>
       <p className="text-sm text-neutral-600 border-l-2 border-brutal-green pl-3">All data is illustrative. No account required; no contacts are saved and no emails are sent. Audience Lens, Audience Blueprint, Tour Planner, Audience Passport and Audience Health run locally; the separate Location tab uses map tiles and place search that may use external services.</p>
+      <a href="/audience-discovery.html" className="inline-flex items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">Analyze your own CSV privately (no upload)</a>
     </header>
     <section className="border border-neutral-200 bg-white" aria-label="Interactive sample workspace">
       <div className="border-b border-neutral-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Sample workspace</h2><span className="text-xs text-neutral-600">Illustrative data</span></div>
