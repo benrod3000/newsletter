@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Create a sample Audience Blueprint",
+          body: "Choose a campaign goal, compare permission-aware geographic candidates, review location and permission gaps, and carry the exact selection into simulated broadcast review. Download an aggregate fictional report without contact identifiers. Runs locally with no additional services.",
+        },
+        {
           title: "Filter contacts by location source",
           body: "Distinguish IP-derived estimates, visitor-shared coordinates, mapped contacts with unknown sources, and missing coordinates. The source filter applies to Contacts, saved filters, radius counts and filtered exports. Background map markers remain workspace-wide. Invalid radius selections are rejected instead of silently broadening the audience.",
         },
