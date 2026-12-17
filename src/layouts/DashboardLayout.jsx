@@ -12,42 +12,21 @@ const KeyboardShortcuts = lazy(() => import('../components/KeyboardShortcuts'))
 const HelpPanel = lazy(() => import('../components/HelpPanel'))
 
 const navGroups = [
-  {
-    label: null,
-    items: [
-      { path: '/dashboard', label: 'Command Center', icon: LayoutDashboard },
-    ],
-  },
-  {
-    label: 'Messaging',
-    items: [
-      { path: '/dashboard/campaigns', label: 'Broadcasts', icon: Send },
-    ],
-  },
-  {
-    label: 'People',
-    items: [
-      { path: '/dashboard/subscribers', label: 'Contacts', icon: Users },
-      { path: '/dashboard/lists', label: 'Lists', icon: PieChart },
-    ],
-  },
-  {
-    label: 'Insights',
-    items: [
-      { path: '/dashboard/analytics', label: 'Analytics', icon: BarChart3 },
-      { path: '/dashboard/deliverability', label: 'Deliverability', icon: Shield },
-    ],
-  },
-  {
-    label: 'Growth',
-    items: [
-      { path: '/dashboard/widgets', label: 'Capture Forms', icon: Globe },
-      // Next to Capture Forms because that is what the files are for: a giveaway
-      // is picked here and handed out there.
-      { path: '/dashboard/media', label: 'Media', icon: Image },
-      { path: '/dashboard/settings', label: 'Settings', icon: Settings },
-    ],
-  },
+  { label: null, items: [{ path: '/dashboard', label: 'Command Center', icon: LayoutDashboard }] },
+  { label: 'Audience', items: [
+    { path: '/dashboard/subscribers', label: 'Contacts', icon: Users },
+    { path: '/dashboard/lists', label: 'Lists', icon: PieChart },
+  ] },
+  { label: 'Acquisition', items: [
+    { path: '/dashboard/widgets', label: 'Capture Forms', icon: Globe },
+    { path: '/dashboard/media', label: 'Media', icon: Image },
+  ] },
+  { label: 'Messaging', items: [{ path: '/dashboard/campaigns', label: 'Broadcasts', icon: Send }] },
+  { label: 'Reporting', items: [
+    { path: '/dashboard/analytics', label: 'Analytics', icon: BarChart3 },
+    { path: '/dashboard/deliverability', label: 'Deliverability', icon: Shield },
+  ] },
+  { label: 'Workspace', items: [{ path: '/dashboard/settings', label: 'Settings', icon: Settings }] },
 ]
 
 export default function DashboardLayout() {
@@ -55,7 +34,7 @@ export default function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
-  const { email, workspaceId, role, clearAuth } = useAuthStore()
+  const { email, role, clearAuth } = useAuthStore()
 
   const handleLogout = () => {
     clearAuth()
@@ -105,10 +84,11 @@ export default function DashboardLayout() {
 
   useEffect(() => { closeMobile() }, [location.pathname, closeMobile])
   const navLinkClick = () => { closeMobile() }
+  const currentSection = navGroups.flatMap(group => group.items).find(item => location.pathname === item.path || (item.path !== '/dashboard' && location.pathname.startsWith(item.path + '/')))?.label || 'Workspace'
 
   const sidebarContent = (expanded) => (
     <>
-      <nav aria-label="Dashboard navigation" className="flex-1 p-3 space-y-4 overflow-y-auto">
+      <nav aria-label="Dashboard navigation" className="flex-1 p-3 space-y-3 overflow-y-auto">
         {navGroups.map((group) => (
           <div key={group.label || 'overview'} className="space-y-1">
             {group.label && expanded && (
@@ -127,13 +107,13 @@ export default function DashboardLayout() {
                   title={!expanded ? item.label : undefined}
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex items-center px-3 py-2.5 text-sm font-medium border transition-colors ${
+                  className={`flex items-center min-h-11 px-3 py-2 text-sm font-medium border transition-colors ${
                     active
-                      ? 'border-neutral-200 bg-neutral-100 text-brutal-fg'
+                      ? 'border-neutral-200 border-l-4 border-l-brutal-green bg-brutal-bg text-brutal-fg font-semibold'
                       : 'border-transparent text-neutral-600 hover:text-brutal-fg hover:bg-neutral-50'
                   }`}
                 >
-                  <Icon size={16} className="shrink-0" />
+                  <Icon size={17} className={`shrink-0 ${active ? 'text-brutal-green' : ''}`} aria-hidden="true" />
                   {expanded && <span className="ml-3 truncate">{item.label}</span>}
                 </Link>
               )
@@ -146,15 +126,14 @@ export default function DashboardLayout() {
         <div className="border-t border-neutral-200 p-4 space-y-1">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-600">Account</p>
           <p className="text-xs font-medium truncate">{email}</p>
-          <p className="text-[9px] font-mono text-brutal-muted truncate">Workspace: {workspaceId?.slice(0, 12)}</p>
-          <p className="text-[10px] font-bold text-brutal-muted uppercase tracking-wider">{role || 'Admin'}</p>
+          <p className="text-[10px] font-bold text-brutal-muted uppercase tracking-wider">{role || 'Role not available'}</p>
         </div>
       )}
     </>
   )
 
   return (
-    <div className="min-h-screen bg-white text-brutal-fg flex flex-col font-sans">
+    <div className="dashboard-shell min-h-screen bg-white text-brutal-fg flex flex-col font-sans">
       <a href="#dashboard-main" className="sr-only focus:not-sr-only focus:fixed focus:z-[60] focus:top-2 focus:left-2 focus:bg-white focus:p-3">Skip to main content</a>
       <Suspense fallback={null}>
         <CommandPalette />
@@ -162,13 +141,13 @@ export default function DashboardLayout() {
         <HelpPanel />
       </Suspense>
       {/* Top Bar */}
-      <header ref={headerRef} className="border-b border-neutral-200 bg-white px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-40">
-        <div className="flex items-center gap-4">
+      <header ref={headerRef} className="border-b border-neutral-200 bg-white px-3 sm:px-6 py-2 flex items-center justify-between gap-2 sticky top-0 z-40">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           {/* Mobile hamburger // visible on screens < lg */}
           <button
             ref={mobileToggleRef}
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="lg:hidden p-2 border border-neutral-200 bg-white hover:bg-neutral-100 transition-colors"
+            className="lg:hidden shrink-0 min-h-11 min-w-11 p-2 border border-neutral-200 bg-white hover:bg-neutral-100 transition-colors"
             aria-label="Open navigation menu"
             aria-controls="mobile-dashboard-nav"
             aria-haspopup="dialog"
@@ -188,9 +167,7 @@ export default function DashboardLayout() {
             {sidebarOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
           </button>
 
-          <Link to="/dashboard" className="font-heading text-2xl tracking-wider uppercase leading-none select-none">
-            <span className="text-brutal-green">Vel</span>oce
-          </Link>
+          <div className="min-w-0"><Link to="/dashboard" className="block font-heading text-2xl tracking-wider uppercase leading-none select-none" aria-label="Veloce home"><span className="text-brutal-green">Vel</span>oce</Link><p className="lg:hidden text-[10px] text-neutral-600 truncate max-w-[120px] sm:max-w-[200px]">{currentSection}</p></div>
 
           {/* Current workspace */}
           <div className="hidden md:flex items-center gap-2 ml-2 px-3 py-1 border border-neutral-200 bg-white">
@@ -201,11 +178,11 @@ export default function DashboardLayout() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1 sm:gap-3 shrink-0">
           <button
             aria-label="Search"
             onClick={() => window.dispatchEvent(new CustomEvent('toggle-command-palette'))}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-600 hover:text-brutal-fg transition-colors"
+            className="flex min-h-11 min-w-10 justify-center items-center gap-1.5 px-2 text-xs font-medium text-neutral-600 hover:text-brutal-fg transition-colors"
           >
             <Search size={14} />
             <span className="hidden lg:inline">Search</span>
@@ -213,7 +190,7 @@ export default function DashboardLayout() {
           <button
             aria-label="Help"
             onClick={() => window.dispatchEvent(new CustomEvent('toggle-help-panel'))}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-brutal-fg/50 hover:text-brutal-fg transition-colors"
+            className="flex min-h-11 min-w-10 justify-center items-center gap-1.5 px-2 text-xs font-medium text-neutral-600 hover:text-brutal-fg transition-colors"
           >
             <HelpCircle size={14} />
             <span className="hidden lg:inline">Help</span>
@@ -221,7 +198,7 @@ export default function DashboardLayout() {
           <button
             onClick={handleLogout}
             aria-label="Sign out"
-            className="flex items-center gap-1.5 px-3 py-1.5 border border-neutral-200 bg-white text-neutral-700 font-medium text-xs hover:bg-neutral-100 transition-colors"
+            className="flex min-h-11 min-w-10 justify-center items-center gap-1.5 px-2 sm:px-3 border border-neutral-200 bg-white text-neutral-700 font-medium text-xs hover:bg-neutral-100 transition-colors"
           >
             <LogOut size={14} />
             <span className="hidden sm:inline">Sign out</span>
@@ -246,10 +223,10 @@ export default function DashboardLayout() {
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
-          className="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] border-r border-neutral-200 bg-white flex flex-col shadow-lg lg:hidden"
+          className="fixed inset-y-0 left-0 z-50 w-72 max-w-[90vw] border-r border-neutral-200 bg-white flex flex-col shadow-lg lg:hidden"
         >
           {/* Close button for mobile drawer */}
-          <div className="flex justify-end p-2 border-b border-neutral-200">
+          <div className="flex items-center justify-between p-3 border-b border-neutral-200"><span className="font-heading text-2xl tracking-wider">VELOCE</span>
             <button
               ref={closeButtonRef}
               onClick={closeMobile}
@@ -292,7 +269,7 @@ export default function DashboardLayout() {
           themselves, which is the behaviour they were always written for.
         */}
         <main id="dashboard-main" ref={mainRef} tabIndex={-1} className="flex-1 min-w-0 bg-white overflow-x-hidden">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 sm:py-10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-5 sm:py-8">
             <div className="animate-fade-up">
               <Outlet />
             </div>

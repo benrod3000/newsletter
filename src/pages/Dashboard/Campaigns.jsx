@@ -322,7 +322,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
   }, [editingId, dirty, autosaving, autosaveFailed, openingReview, sendFlowCampaign, editSubject, saveDraft])
 
   return (
-    <div className="space-y-8">
+    <div className="dashboard-stack">
       {/* Staged send: preview, required test, real recipient count, then send. */}
       {sendFlowCampaign && (
         <SendFlow

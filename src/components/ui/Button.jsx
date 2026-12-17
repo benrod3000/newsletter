@@ -31,6 +31,8 @@ function BtnBase({
   return (
     <button
       ref={ref}
+      data-veloce-button={variant}
+      data-button-size={size}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={`inline-flex items-center justify-center gap-2 font-bold uppercase tracking-wider transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green motion-reduce:transition-none
