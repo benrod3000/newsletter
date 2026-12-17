@@ -1,5 +1,7 @@
 import { chunkCsv } from "../../utils/chunkCsv"
 import { useEffect, useState, useRef } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { contactEntry } from '../../lib/contact-entry'
 import { useAuthStore } from '../../stores/authStore'
 import { subscribersAPI, savedFiltersAPI, getAuthToken } from '../../lib/api'
 import { EmptyState, LoadingState } from '../../components/ux'
@@ -20,10 +22,13 @@ import { LOCATION_SOURCES, isLocationSource, sourceResponseMatches } from '../..
 export default function SubscribersPage() {
   const { workspaceId, email } = useAuthStore()
   const storageKey = radiusStorageKey(workspaceId, email)
-  return <WorkspaceContacts key={storageKey ?? 'no-workspace'} workspaceId={workspaceId} storageKey={storageKey} />
+  const location = useLocation()
+  const entry = contactEntry(location.search)
+  if (entry.invalid) return <div role="alert" className="border border-neutral-200 p-5 space-y-3"><p>Invalid contact filter. No audience was selected.</p><Link to="/dashboard/subscribers" className="text-brutal-green underline">Open Contacts normally</Link></div>
+  return <WorkspaceContacts key={JSON.stringify([storageKey, location.search])} workspaceId={workspaceId} storageKey={storageKey} entry={entry} />
 }
 
-function WorkspaceContacts({ workspaceId, storageKey }) {
+function WorkspaceContacts({ workspaceId, storageKey, entry }) {
   const toast = useToast()
   const [subscribers, setSubscribers] = useState([])
   const [total, setTotal] = useState(0)
@@ -31,7 +36,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
   const [resolvedFilterKey, setResolvedFilterKey] = useState(null)
   const [error, setError] = useState(null)
   const [statusFilter, setStatusFilter] = useState('')
-  const [coordinateSource, setCoordinateSource] = useState('all')
+  const [coordinateSource, setCoordinateSource] = useState(entry.source)
   const [search, setSearch] = useState('')
   const [showAddForm, setShowAddForm] = useState(false)
   const [newSubscriber, setNewSubscriber] = useState({ email: '', first_name: '', last_name: '' })
@@ -84,7 +89,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
   const [dateTo, setDateTo] = useState('')
 
   // Geo-radius filter
-  const [geoFilter, setGeoFilter] = useState(() => readRadiusFilter(storageKey))
+  const [geoFilter, setGeoFilter] = useState(() => entry.explicit ? null : readRadiusFilter(storageKey))
   const [mapVersion, setMapVersion] = useState(0)
   function updateGeoFilter(filter, resetMap = false) {
     const normalized = normalizeRadiusFilter(filter)
@@ -1014,6 +1019,7 @@ function WorkspaceContacts({ workspaceId, storageKey }) {
       */}
       <GeoFilter
         key={mapVersion}
+        defaultOpen={entry.geography}
         initialLocations={geoFilter?.locations}
         onChange={(geo) => {
           setPage(1)

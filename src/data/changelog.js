@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 16, 2026",
       items: [
         {
+          title: "Your audience command center",
+          body: "The workspace home now brings actual contact totals, email eligibility and recorded coordinate coverage together, with direct links to geographic targeting and missing or unknown location evidence. Explicit links start a fresh filter rather than inheriting a saved radius. Provider readiness and recorded email engagement remain separate from audience eligibility.",
+        },
+        {
           title: "Private Audience Discovery",
           body: "Analyze your own CSV in a separate browser-only tool without creating an account or uploading contact data. See duplicate addresses, missing fields, supplied subscription-status labels and geographic coverage. Download an aggregate report without contact identifiers or locality labels. No external enrichment or verified-consent claims.",
         },
