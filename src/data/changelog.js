@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 18, 2026",
       items: [
         {
+          title: "More carefully scoped contact downloads",
+          body: "Contact privacy downloads include selected contact, permission and activity fields, not confirmation or unsubscribe tokens or unreviewed link data. The download describes its coverage; other records may need a separately reviewed request."
+        },
+        {
           title: "Compare reach on your phone",
           body: "See post views and email eligibility side by side. Expand the contact rules when you need them, then follow one guide from signup to show night."
         },
