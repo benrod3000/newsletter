@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 18, 2026",
       items: [
         {
+          title: "Tracking permission today",
+          body: "Audience Passport shows how many email-eligible contacts currently allow tracking. Analytics explains why historical open and click rates use all reported sends, including messages without tracking."
+        },
+        {
           title: "Preview retained form data",
           body: "Workspace owners can open Capture Forms and choose 30, 90, 180 or 365 days to count older submissions, including those without a linked contact. The preview shows counts only and leaves all records unchanged."
         },

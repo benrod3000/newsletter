@@ -1,3 +1,4 @@
+import TrackingCoverage from './TrackingCoverage'
 import { useState, useId } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
@@ -9,6 +10,7 @@ import AudienceMediaKit from './AudienceMediaKit'
 type Overview = {
   total_subscribers?: number | null
   reachable_email_subscribers?: number | null
+  tracking_permitted_email_subscribers?: number | null
   located_subscribers?: number | null
   period?: { days: number; start: string; end: string; truncated: boolean }
   [key: string]: unknown
@@ -59,6 +61,7 @@ export default function WorkspaceAudiencePassport({overview,days,workspaceId,rol
       <Coverage label="Confirmed email-eligible" metric={reach} hint="Confirmed, consented, not suppressed. Not a delivery guarantee."/>
       <Coverage label="Recorded coordinate pairs" metric={location} hint="Stored pairs, not verified addresses or coordinate accuracy."/>
     </div>
+    <TrackingCoverage eligible={reach?.part} permitted={overview?.tracking_permitted_email_subscribers} />
     <div className="flex flex-wrap gap-x-5 gap-y-2 px-4 pb-4 text-sm">
       <Link to="/dashboard/subscribers" className="font-medium text-brutal-green underline underline-offset-2">Manage contacts</Link>
       <Link to="/dashboard/subscribers?view=geography" className="font-medium text-brutal-green underline underline-offset-2">Explore markets</Link>
