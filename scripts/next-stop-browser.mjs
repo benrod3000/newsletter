@@ -1,3 +1,4 @@
+import { checkBridge } from './check-placement-style.mjs'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { preview } from 'vite'
@@ -6,6 +7,7 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 4173, strictP
 const origin = 'http://127.0.0.1:4173'
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
+  await checkBridge(browser)
   for (const width of [375, 1440, 320]) {
     const page = await browser.newPage({ viewport: { width, height: 812 }, hasTouch: width < 500 })
     page.setDefaultTimeout(8000)
