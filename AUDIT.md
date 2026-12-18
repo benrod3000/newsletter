@@ -241,6 +241,14 @@ Next Stop stays synthetic and isolated. Build a product-only Shopify development
 
 No production data read in this pass beyond deployment metadata. No installs, migrations, secrets, customer access, payments, live sends, release merges or deploys. Source findings are not observed incidents or compliance certification.
 
+## Pass 7: Narrower contact privacy downloads — December 18, 2026
+
+Production remains unchanged by request. Reviewed the workspace privacy download, its generated schema and the separate legacy admin download at backend `e6cf8feb0ee40fa8e9e7042c167fa68d35d89243`. Both selectable subscriber rows included action-token columns; campaign event metadata and raw URLs had no explicit review boundary. This is a source-confirmed exposure in authorized downloads, not evidence of an unauthorized disclosure or downloaded real record.
+
+Draft [backend PR #57](https://github.com/benrod3000/newsletter-core/pull/57) uses explicit subject, event, note and submission projections; preserves consent, suppression, contact data and raw subject network fields within existing authorized scope; projects known network geography rather than returning arbitrary nested JSON; omits unreviewed URLs and event metadata, action tokens and note-author IDs. It adds an explicit incomplete-scope notice and no-store to the legacy admin response. Mocked regression coverage includes workspace role, wrong/missing subject, service-role submission filters, detached and foreign-workspace fixtures, child read failure, token/metadata omission and invalid geography. The legacy admin export retains its existing authorization and audit behavior; role review and audit minimization remain open. Arbitrary entered text may still need third-party redaction. No live export, contact mutation, migration or deployment performed.
+
+PRIV-03 is only **partially addressed** by this candidate. Do not represent these downloads as a complete subject access response. Detached records, changed identifiers, additional record categories, manual verified-request review, and PRIV-04 atomic erasure/dispatch coordination remain unresolved. PRIV-01/02 storefront minimization remains a design gate; do not change generic Capture Forms or use network context for a Shopify shopper. CI is pending as of draft creation.
+
 ## Tagging decision
 
 First-party evidence only by default. Defer social matching and enrichment. Keep custom tags intact. Do not classify existing rows as automated solely by tag text. Define and test provenance, expiry, valid evidence window, role constraints, duplicate handling, partial failure, workspace isolation and consent independence before any migration. Any schema change needs a tracked additive migration, full-schema CI, generated types, security audit and rollout verification. No migration or tag writes are part of this audit setup.
