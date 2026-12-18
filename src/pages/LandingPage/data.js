@@ -95,9 +95,9 @@ export const REACHABILITY_STATES = [
 
 export const HOW_IT_WORKS = [
   { id: 'connect', number: '01', icon: Plug, title: 'Connect', body: 'Add your own Resend, SES or SendGrid key.' },
-  { id: 'import', number: '02', icon: Upload, title: 'Import', body: 'Bring a CSV, or collect signups from your site.' },
-  { id: 'understand', number: '03', icon: Search, title: 'Understand', body: 'See who you can reach, and why.' },
-  { id: 'send', number: '04', icon: Send, title: 'Send', body: 'Pick an audience, check the real count, send.' },
+  { id: 'import', number: '02', icon: Upload, title: 'Collect', body: 'Import a CSV or put a signup form on your site.' },
+  { id: 'understand', number: '03', icon: Search, title: 'Target', body: 'Draw a radius around the venue and save nearby contacts to a list.' },
+  { id: 'send', number: '04', icon: Send, title: 'Send', body: 'Send a test, review eligible recipients, then send now or schedule. Check recorded opens and clicks afterward.' },
 ]
 
 /*
