@@ -304,6 +304,7 @@ export default function CaptureFormView({
 
                   <button
                     type="submit"
+                    data-matched-button={placementStyle ? "true" : undefined}
                     disabled={submitting || preview}
                     className={`${inline ? 'shrink-0 px-4' : 'w-full'} border-3 text-white font-bold ${buttonPad} uppercase tracking-wider hover:shadow-brutal disabled:opacity-50 transition active:translate-y-0.5`}
                     style={{ fontFamily: placementStyle?.font, borderRadius: placementStyle?.radius, backgroundColor: styles.primary_color || '#0a0a0a', borderColor: styles.border_color || '#0a0a0a', color: styles.button_text_color || '#ffffff' }}
