@@ -286,6 +286,8 @@ export const automationsAPI = {
 // ── Widgets / Capture Forms ──
 
 export const widgetsAPI = {
+  retention: (workspaceId: string, days: number, signal: AbortSignal) =>
+    api.get<unknown>(`/api/clients/${workspaceId}/widgets/retention`, { params: { days }, signal }),
   intelligence: (workspaceId: string, id: string, days: number, signal?: AbortSignal) =>
     api.get(`/api/clients/${workspaceId}/widgets/${id}/intelligence`, { params: { days }, signal }),
   analytics: (workspaceId: string, days = 30) =>

@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 18, 2026",
       items: [
         {
+          title: "Preview retained form data",
+          body: "Workspace owners can open Capture Forms and choose 30, 90, 180 or 365 days to count older submissions, including those without a linked contact. The preview shows counts only and leaves all records unchanged."
+        },
+        {
           title: "What confirmed means",
           body: "Contact details, imports and guides now explain how a signup or import can set confirmed status without verifying an inbox. Try a sample unsubscribe on the homepage to see how the eligible audience changes. The example leaves real contacts untouched."
         },
