@@ -27,6 +27,36 @@ function renderPage() {
 }
 
 describe('LandingPage', () => {
+  it('dismisses the phone menu with Escape and returns focus to its trigger', () => {
+    renderPage()
+    const button = screen.getByRole('button', { name: 'Open menu' })
+    fireEvent.click(button)
+    const drawer = document.getElementById('mobile-navigation')
+    const link = drawer.querySelector('a')
+    link.focus()
+    fireEvent.keyDown(link, { key: 'Escape' })
+    expect(button).toHaveFocus()
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(drawer).not.toBeInTheDocument()
+  })
+
+  it('keeps both reach figures together at the base breakpoint', () => {
+    renderPage()
+    const comparison = screen.getByText('Social post').parentElement.parentElement
+    expect(comparison).toHaveClass('grid', 'grid-cols-2')
+    expect(comparison).toContainElement(screen.getByText('Your email list'))
+  })
+
+  it('reveals eligibility rules on demand and keeps a single setup guide', () => {
+    const { container } = renderPage()
+    const summary = screen.getByText('Why are some contacts excluded?')
+    expect(summary.parentElement.open).toBe(false)
+    fireEvent.click(summary)
+    expect(summary.parentElement.open).toBe(true)
+    expect(summary.parentElement).toContainElement(screen.getByText('Unreachable'))
+    expect(container.querySelectorAll('#workflow h3')).toHaveLength(4)
+  })
+
   it('labels illustrative data and filters example contacts without a backend', () => {
     renderPage()
     expect(screen.getByText(/sample workspace/i, { selector: 'span' })).toBeInTheDocument()

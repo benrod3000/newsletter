@@ -28,7 +28,7 @@ export default function AlgorithmSwitch({ eligible }: { eligible: number }) {
   const seen = locked ? 0 : 100 * reach
   return (
     <section id="algorithm-switch" aria-labelledby="switch-heading"
-      className="scroll-mt-24 bg-brutal-fg text-white px-4 sm:px-8 py-10 sm:py-16">
+      className="scroll-mt-24 bg-brutal-fg text-white px-4 sm:px-8 py-7 sm:py-10">
       <div className="max-w-5xl mx-auto">
         <div className="flex flex-wrap justify-between gap-2 text-xs uppercase font-bold tracking-wider">
           <span className="text-brutal-yellow">Los Angeles / Show night</span>
@@ -37,19 +37,19 @@ export default function AlgorithmSwitch({ eligible }: { eligible: number }) {
         <h2 id="switch-heading" className="font-heading text-4xl sm:text-6xl uppercase leading-none mt-4">
           The venue changed. Doors open in two hours.
         </h2>
-        <p className="mt-3 text-base text-neutral-200">You need to get the word out. Change the reach of your post, then see what happens if you lose access to the account.</p>
-        <div className="grid sm:grid-cols-2 gap-5 sm:gap-10 mt-6 border-y border-neutral-600 py-5">
+        <p className="mt-3 text-base text-neutral-200">Adjust your post’s reach. Then try losing access to your account.</p>
+        <div className="grid grid-cols-2 gap-3 sm:gap-10 mt-4 border-y border-neutral-600 py-4">
           <div className="min-w-0">
             <h3 className="font-bold">Social post</h3>
             <p className="text-sm text-neutral-300">10,000 followers</p>
             <Seats fraction={seen / 10000} color="#f5e642" />
-            <p className="text-sm"><strong className="font-heading text-4xl text-brutal-yellow tabular-nums mr-2">{seen.toLocaleString('en-US')}</strong>see this post in the simulation</p>
+            <p className="text-sm"><strong className="block sm:inline font-heading text-4xl text-brutal-yellow tabular-nums mr-2">{seen.toLocaleString('en-US')}</strong>simulated views</p>
           </div>
           <div className="min-w-0">
             <h3 className="font-bold">Your email list</h3>
-            <p className="text-sm text-neutral-300">10,310 contacts on file</p>
+            <p className="text-sm text-neutral-300">10,310 contacts</p>
             <Seats fraction={eligible / 10310} color="#81deb3" />
-            <p className="text-sm"><strong className="font-heading text-4xl text-[#81deb3] tabular-nums mr-2">{eligible.toLocaleString('en-US')}</strong>eligible for email</p>
+            <p className="text-sm"><strong className="block sm:inline font-heading text-4xl text-[#81deb3] tabular-nums mr-2">{eligible.toLocaleString('en-US')}</strong>eligible for email</p>
           </div>
         </div>
         <div className="grid sm:grid-cols-2 gap-x-10 gap-y-2 items-center mt-5">
