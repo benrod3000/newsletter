@@ -12,11 +12,17 @@ const fans = groups.flatMap(group => Array.from({ length: group.count },
 
 type Plan = { first: number; picks: number[]; consent: boolean }
 type Draft = { label: string; subject: string; count: number }
-type Props = { plan: Plan; onChange: (plan: Plan) => void; onReview: (draft: Draft) => void }
+type Props = { placement: string; onPlace: (position: string) => void; plan: Plan; onChange: (plan: Plan) => void; onReview: (draft: Draft) => void }
 
-export default function NextStop({ plan, onChange, onReview }: Props) {
+export default function NextStop({ placement, onPlace, plan, onChange, onReview }: Props) {
   const { first, picks, consent } = plan
   const [notice, setNotice] = useState('')
+  const [draft, setDraft] = useState(placement)
+  const [feedback, setFeedback] = useState('')
+  const alert = <div className="border-l-4 border-brutal-green bg-white p-3">
+    <strong>Local drop alerts</strong>
+    <p>Choose pickup cities for the Westbound tee.</p>
+  </div>
   const people = picks.length ? [...fans, { picks, eligible: consent }] : fans
   const eligible = people.filter(fan => fan.eligible)
   const base = eligible.filter(fan => fan.picks.includes(first)).length
@@ -36,9 +42,42 @@ export default function NextStop({ plan, onChange, onReview }: Props) {
       <h2 className="font-heading text-4xl uppercase leading-tight">Where should we go next?</h2>
       <p className="text-sm">Compare where fans would travel for a tour tee. These choices tell us about interest, not home addresses or expected sales.</p>
     </div>
+    <section aria-label="Shopify placement rehearsal" className="border-[3px] border-brutal-fg grid md:grid-cols-2">
+      <div className="p-4 space-y-3">
+        <h3 className="font-bold">Set up local drop alerts</h3>
+        <p className="text-sm">Shopify simulation. Changes stay in this demo until you refresh.</p>
+        <label className="block text-sm font-medium">Product page placement
+          <select className="mt-1 block w-full min-h-11 bg-white border border-brutal-fg p-2 text-base"
+            value={draft} onChange={e => { setDraft(e.target.value); setFeedback('') }}>
+            <option value="">No alert block</option>
+            <option>Below price</option>
+            <option>Below add to cart</option>
+          </select>
+        </label>
+        <div className="flex gap-3 flex-wrap">
+          <button type="button" disabled={draft === placement}
+            className="min-h-11 border-2 border-brutal-fg bg-brutal-yellow font-bold px-3 disabled:opacity-50"
+            onClick={() => { onPlace(draft); setFeedback(draft ? 'Placement saved in demo.' : 'Block removed from demo.') }}>
+            {placement && !draft ? 'Remove block' : 'Save placement'}
+          </button>
+          {draft !== placement && <button type="button" className="underline min-h-11"
+            onClick={() => { setDraft(placement); setFeedback('') }}>Discard changes</button>}
+        </div>
+        <p role="status" className="text-sm">{draft !== placement ? 'Unsaved preview. ' : feedback + ' '}
+          {placement ? 'Saved position: ' + placement : 'No placement saved.'}</p>
+      </div>
+      <div className="bg-neutral-100 p-4 space-y-3 text-sm" aria-label="Sample product page" role="group">
+        <p className="uppercase tracking-wider font-bold text-xs">Product page preview</p>
+        <h4 className="font-heading text-3xl">Westbound tour tee</h4>
+        <p>$32</p>
+        {draft === 'Below price' && alert}
+        <div className="bg-brutal-fg text-white p-3 text-center font-bold">Add to cart (preview)</div>
+        {draft === 'Below add to cart' && alert}
+      </div>
+    </section>
     <div className="grid xl:grid-cols-5 gap-5 items-start">
       <div className="xl:col-span-2 border-2 border-brutal-fg">
-        <h3 className="bg-brutal-yellow border-b-2 border-brutal-fg p-3 text-sm font-bold">01 / Storefront preview</h3>
+        <h3 className="bg-brutal-yellow border-b-2 border-brutal-fg p-3 text-sm font-bold">Try the sample form</h3>
         <div className="p-4 space-y-3">
           <p className="font-bold">Westbound tour tee · $32</p>
           <fieldset>
@@ -62,7 +101,7 @@ export default function NextStop({ plan, onChange, onReview }: Props) {
         </div>
       </div>
       <div className="xl:col-span-3 space-y-4 min-w-0">
-        <h3 className="font-bold text-sm">02 / Compare second stops</h3>
+        <h3 className="font-bold text-sm">Compare second stops</h3>
         <label className="flex items-center flex-wrap gap-3 text-sm">First stop
           <select className="min-h-11 p-2 border border-neutral-400 bg-white text-base" value={first}
             onChange={e => update({ ...plan, first: Number(e.target.value) })}>

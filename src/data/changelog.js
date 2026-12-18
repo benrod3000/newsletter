@@ -32,7 +32,7 @@ export const CHANGELOG = [
         },
         {
           title: "Which city would add more fans?",
-          body: "Try Next Stop in the demo. Choose where a fictional fan would travel for a merch drop, see which cities share fans and review a sample invitation without sending email."
+          body: "In Next Stop, preview and save a local alert placement on a fictional product page. No Shopify store is connected. Choose where a fictional fan would travel for a merch drop, see which cities share fans and review a sample invitation without sending email."
         },
         {
           title: "What if the venue changes?",
