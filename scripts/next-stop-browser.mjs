@@ -32,13 +32,31 @@ try {
     await checkWidth('placement')
     const host = page.getByLabel('Sample storefront')
     const mode = page.getByLabel('Widget style')
-    const link = page.getByRole('link', { name: 'Choose pickup cities' })
+    const main = page.getByRole('group', { name: 'Sample product page' })
+    const link = main.getByRole('link', { name: 'Choose pickup cities' })
     const appearance = () => link.evaluate(el => {
       const css = getComputedStyle(el)
       return [css.backgroundColor, css.fontFamily, css.borderRadius, css.color]
     })
     const paper = await appearance()
     assert.equal(paper[0], 'rgb(33, 82, 57)')
+    const compare = page.getByLabel('Compare another section')
+    await compare.check()
+    const second = page.getByRole('group', { name: /Second placement/ }).getByRole('link')
+    const readOther = () => second.evaluate(el => getComputedStyle(el).backgroundColor)
+    const other = await readOther()
+    const action = main.getByText('Add to cart (preview)')
+    const original = await action.getAttribute('style')
+    await action.evaluate(el => {
+      el.style.backgroundColor = 'rgb(23, 81, 109)'
+      el.style.borderRadius = '12px'
+    })
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('a[href="#sample-pickup"]')).some(el => getComputedStyle(el).backgroundColor === 'rgb(23, 81, 109)'))
+    assert.equal((await appearance())[2], '12px')
+    assert.equal(await readOther(),other)
+    await checkWidth('comparison')
+    await action.evaluate((el,value) => el.setAttribute('style',value), original)
+    await compare.uncheck()
     await mode.selectOption('custom')
     await page.getByLabel('Button color').fill('#ffffff')
     await host.selectOption('dark')
