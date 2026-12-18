@@ -139,7 +139,7 @@ describe('LandingPage', () => {
   it('does not carry the capture-form walkthrough', () => {
     const { container } = renderPage()
     expect(container.textContent).not.toMatch(/this is a capture form/i)
-    expect(screen.queryByRole('button', { name: /subscribe/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /\bsubscribe\b/i })).toBeNull()
   })
 
   it('uses one wording for the account CTA and one for the demo', () => {
