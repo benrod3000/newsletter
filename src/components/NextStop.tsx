@@ -40,7 +40,7 @@ export default function NextStop({ look, saveLook, placement, onPlace, plan, onC
     <strong className="text-lg">Local drop alerts</strong>
     <p>Choose pickup cities for the Westbound tee.</p>
     <a href="#sample-pickup" className="flex items-center justify-center text-center min-h-11 p-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
-      style={{ ...buttonStyle(accent, widget.radius), outlineColor: widget.color, border: '1px solid ' + widget.color }}
+      style={{ ...buttonStyle(accent, widget.radius), transition: 'none', outlineColor: widget.color, border: '1px solid ' + widget.color }}
       onClick={e => { e.preventDefault(); document.getElementById('sample-pickup')?.focus() }}>Choose pickup cities</a>
   </div>
   const people = picks.length ? [...fans, { picks, eligible: consent }] : fans
