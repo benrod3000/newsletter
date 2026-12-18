@@ -27,6 +27,14 @@ export const CHANGELOG = [
       date: "December 17, 2026",
       items: [
         {
+          title: "More private email links and browser views",
+          body: "Browser copies of broadcasts now show a general version. Email clicks no longer change a contact’s saved location. New open, click and download activity requires tracking permission. Older email links still open, but no longer add activity. Reported counts may be lower.",
+        },
+        {
+          title: "Older signup links and confirmations",
+          body: "The old standalone signup page has closed. Use the publisher’s current Capture Form. Older confirmation emails now ask you to confirm explicitly. For a download promised through an old confirmation link, contact the publisher. Current Capture Forms still deliver requested files.",
+        },
+        {
           title: "Clearer scheduling and opt-out safeguards",
           body: "Scheduled broadcasts show the earliest time they are eligible for processing, not a promise of exact delivery. Explicit email unsubscribe now withdraws marketing permission even when a contact was already suppressed. Owner-only bulk list cleanup is paused to preserve existing contacts and opt-out history.",
         },
