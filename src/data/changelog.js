@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 18, 2026",
       items: [
         {
+          title: "Match an approved site",
+          body: "Forms with a verified placement can use a separate embed snippet to match nearby button styling and typography. A hosted form link is included for sites that restrict embeds."
+        },
+        {
           title: "Compare reach on your phone",
           body: "See post views and email eligibility side by side. Expand the contact rules when you need them, then follow one guide from signup to show night."
         },

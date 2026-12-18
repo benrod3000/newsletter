@@ -1,3 +1,4 @@
+import { matchedEmbed } from '../src/lib/matched-embed.mjs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
@@ -76,5 +77,47 @@ export async function checkBridge(browser) {
   await frame('a').waitForFunction(()=>window.observed)
   assert.equal(await color('a'),'rgb(245, 230, 66)')
   await page.close()
+  await checkRealForm(browser)
   console.log('Cross-origin style checks passed')
+}
+
+async function checkRealForm(browser) {
+  const host='https://publisher.invalid', forms='https://forms.invalid'
+  const code=matchedEmbed(forms+'/w','fixture','primary')
+  const page=await browser.newPage({ viewport:{width:375,height:812} })
+  page.setDefaultTimeout(8000)
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url())
+    if ([host,'https://other.invalid'].includes(url.origin)) {
+      return route.fulfill({contentType:'text/html',body:'<section style="font-family:Georgia,serif"><button style="background:#123456;border-radius:13px">Shop</button>'+code+'</section>'})
+    }
+    if (url.pathname==='/api/public/forms/fixture' && route.request().method()==='GET') {
+      return route.fulfill({headers:{'Access-Control-Allow-Origin':forms},json:{widget:{
+        id:'fixture',type:'newsletter',headline:'Westbound',button_text:'Join',collect_location:false,
+        styles:{primary_color:'#abcd12'},verified_placement:{origin:host,id:'primary',enabled:true}
+      }}})
+    }
+    if (url.origin!==forms) return route.abort()
+    const path=url.pathname==='/w/fixture' ? '/index.html' : url.pathname
+    if (!/^\/(index\.html|veloce-placement\.js|assets\/[\w.-]+)$/.test(path)) return route.abort()
+    return route.fulfill({path:'dist'+path})
+  })
+  for (const origin of [host,'https://other.invalid']) {
+    await page.goto(origin)
+    const frame=page.frame({url:forms+'/w/fixture'})
+    const submit=frame.locator('button[type=submit]')
+    await submit.waitFor()
+    const waitColor=rgb=>frame.waitForFunction(value=>getComputedStyle(document.querySelector('button[type=submit]')).backgroundColor===value,rgb)
+    if (origin===host) {
+      await waitColor('rgb(18, 52, 86)')
+      assert.equal(await submit.evaluate(el=>el.style.borderRadius),'13px')
+      await page.locator('section button').evaluate(el=>{el.style.backgroundColor='#783411'})
+      await waitColor('rgb(120, 52, 17)')
+    } else {
+      await waitColor('rgb(171, 205, 18)')
+    }
+    assert.equal(await page.locator('a').getAttribute('href'),forms+'/w/fixture')
+  }
+  await page.close()
+  console.log('Generated snippet and built Capture Form passed')
 }

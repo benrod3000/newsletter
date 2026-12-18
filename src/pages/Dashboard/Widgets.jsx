@@ -1,3 +1,4 @@
+import { matchedEmbed } from '../../lib/matched-embed.mjs'
 import CaptureRetention from '../../components/CaptureRetention'
 import { useEffect, useState, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
@@ -1114,6 +1115,14 @@ function WorkspaceWidgets({ workspaceId, role }) {
                   {/* Embed code panel (inline expand) */}
                   {showEmbed === w.id && (
                     <div className="border-t-3 border-brutal-fg bg-brutal-surface p-6 space-y-3">
+                      {w.verified_placement?.enabled === true && /^[a-zA-Z0-9_-]{1,64}$/.test(w.verified_placement.id) && (
+                        <details className="text-sm">
+                          <summary className="cursor-pointer font-bold">Match my site</summary>
+                          <p>Use a WordPress Custom HTML block or Squarespace Code Block on the approved site. Place it inside a section with a button. If scripts or frames are blocked, use the form link.</p>
+                          <textarea aria-label="Matched embed code" readOnly rows={5} className="w-full font-mono text-xs" onFocus={e => e.target.select()} value={matchedEmbed(EMBED_BASE, w.id, w.verified_placement.id)}/>
+                          <a className="underline" href={EMBED_BASE + '/' + w.id}>Open hosted form</a>
+                        </details>
+                      )}
                       <div className="flex items-center justify-between">
                         <p className="text-xs font-bold uppercase tracking-wider">Embed Code</p>
                         <div className="flex gap-2">

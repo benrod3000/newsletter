@@ -1,3 +1,4 @@
+import { listenForStyle } from '../lib/placement-style.mjs'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useEmbedHeight } from '../hooks/use-embed-height'
 import { useParams } from 'react-router-dom'
@@ -37,6 +38,17 @@ function PublicCaptureForm({ id }) {
   const geoRequest = useRef(0)
   useEffect(() => () => { geoRequest.current++ }, [])
   const [geoRequested, setGeoRequested] = useState(false)
+  const [placementStyle, setPlacementStyle] = useState(null)
+  useEffect(() => {
+    const config = widget?.verified_placement
+    if (!config || config.enabled !== true || window.parent === window) return
+    try {
+      return listenForStyle(config.origin, config.id, config.button_color, setPlacementStyle)
+    } catch {
+      // Leave saved form styles intact on malformed placement configuration.
+      return
+    }
+  }, [widget])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -217,6 +229,7 @@ function PublicCaptureForm({ id }) {
   return (
     <CaptureFormView
       widget={widget}
+      placementStyle={placementStyle}
       allowTexts={allowTexts}
       {...{ email, firstName, lastName, phone, smsConsent, analyticsConsent, setAnalyticsConsent, postal, message,
         geoCoords, geoLoading, geoRequested, submitting, submitted, downloadUrl, emailSent, error,

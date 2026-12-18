@@ -7,7 +7,7 @@ const noop = () => {}
  * passes preview=true and no submission handler; it never sends a request.
  */
 export default function CaptureFormView({
-  widget, preview = false, email = '', firstName = '', lastName = '', phone = '',
+  widget, placementStyle = null, preview = false, email = '', firstName = '', lastName = '', phone = '',
   analyticsConsent = false, setAnalyticsConsent = noop,
   allowTexts = false, smsConsent = false, postal = '', message = '', geoCoords = null,
   geoLoading = false, geoRequested = false, submitting = false, submitted = false,
@@ -18,7 +18,10 @@ export default function CaptureFormView({
 }) {
   const prefix = useId()
   const fields = widget.fields || { email: { required: true } }
-  const styles = widget.styles || {}
+  const styles = placementStyle ? {
+    ...widget.styles, bg_color: placementStyle.surface, primary_color: placementStyle.fill,
+    button_text_color: placementStyle.label, border_color: '#222222', text_color: '#222222',
+  } : widget.styles || {}
   const widgetType = widget.type || 'lead_magnet'
   if (widgetType === 'sms_list' && (!allowTexts || !fields.phone?.required)) {
     return <p role="status" className="p-4 bg-brutal-bg text-sm font-bold text-brutal-fg">Text signups are currently unavailable.</p>
@@ -72,13 +75,13 @@ export default function CaptureFormView({
     : `flex items-center justify-center ${isSmall ? 'p-2' : 'p-3 @min-[36rem]:p-6'}`
 
   return (
-    <div className={`${pageCls} @container motion-safe:animate-fade-up`} style={{ backgroundColor: styles.bg_color || '#f5f5f0' }}>
+    <div className={`${pageCls} @container motion-safe:animate-fade-up`} style={{ fontFamily: placementStyle?.font, backgroundColor: styles.bg_color || '#f5f5f0' }}>
       <div className={`w-full ${sizeCls}`}>
         <div className={isSlim ? 'border-3' : 'border-3 shadow-brutal'} style={{ borderColor: styles.border_color || '#0a0a0a', backgroundColor: '#fff' }}>
           {/* Header - hidden in compact mode */}
           {!isCompact && (
             <div className={`border-b-3 ${headerPad}`} style={{ backgroundColor: styles.primary_color || '#f5e642', borderColor: styles.border_color || '#0a0a0a' }}>
-              <h1 className={`font-heading ${headlineSize} uppercase tracking-tight leading-none`} style={{ color: styles.button_text_color || '#0a0a0a' }}>
+              <h1 className={`font-heading ${headlineSize} uppercase tracking-tight leading-none`} style={{ fontFamily: placementStyle?.font, color: styles.button_text_color || '#0a0a0a' }}>
                 {widget.headline}
               </h1>
             </div>
@@ -303,7 +306,7 @@ export default function CaptureFormView({
                     type="submit"
                     disabled={submitting || preview}
                     className={`${inline ? 'shrink-0 px-4' : 'w-full'} border-3 text-white font-bold ${buttonPad} uppercase tracking-wider hover:shadow-brutal disabled:opacity-50 transition active:translate-y-0.5`}
-                    style={{ backgroundColor: styles.primary_color || '#0a0a0a', borderColor: styles.border_color || '#0a0a0a', color: styles.button_text_color || '#ffffff' }}
+                    style={{ fontFamily: placementStyle?.font, borderRadius: placementStyle?.radius, backgroundColor: styles.primary_color || '#0a0a0a', borderColor: styles.border_color || '#0a0a0a', color: styles.button_text_color || '#ffffff' }}
                   >
                     {submitting ? 'Sending...' : widget.button_text}
                   </button>

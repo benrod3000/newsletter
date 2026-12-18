@@ -50,20 +50,30 @@ export function hostBridge(frame, origin, id, initial) {
   return {update,close(){ closed=true; window.removeEventListener('message',receive) }}
 }
 
-export function widgetBridge(root, action, origin, id, override) {
+export function listenForStyle(origin, id, override, apply) {
   check(origin,id)
   if (window.parent===window) return () => {}
   function receive(e) {
+    if (e.origin===origin && e.source===window.parent && e.data?.type==='veloce.probe.v1' && e.data.id===id) {
+      window.parent.postMessage({type:'veloce.ready.v1',id},origin)
+      return
+    }
     if (e.origin!==origin || e.source!==window.parent || e.data?.id!==id ||
         e.data?.type!=='veloce.style.v1' || Object.keys(e.data).length!==3 || !valid(e.data.theme)) return
     const {surface,ink,accent,font,radius}=e.data.theme
     const fill=typeof override==='string' && /^#[\da-f]{6}$/i.test(override) ? override : accent
     const text=readable(surface,ink)
-    Object.assign(root.style,{backgroundColor:surface,color:text,fontFamily:font})
-    Object.assign(action.style,{backgroundColor:fill,color:readable(fill,'#ffffff'),
-      borderRadius:radius+'px',border:'2px solid '+text,outlineColor:text,fontFamily:'inherit'})
+    apply({surface,text,fill,font,radius,label:readable(fill,'#ffffff')})
   }
   window.addEventListener('message',receive)
   window.parent.postMessage({type:'veloce.ready.v1',id},origin)
   return () => window.removeEventListener('message',receive)
+}
+
+export function widgetBridge(root, action, origin, id, override) {
+  return listenForStyle(origin,id,override,({surface,text,fill,font,radius})=>{
+    Object.assign(root.style,{backgroundColor:surface,color:text,fontFamily:font})
+    Object.assign(action.style,{backgroundColor:fill,color:readable(fill,'#ffffff'),
+      borderRadius:radius+'px',border:'2px solid '+text,outlineColor:text,fontFamily:'inherit'})
+  })
 }
