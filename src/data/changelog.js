@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 17, 2026",
       items: [
         {
+          title: "Choose email tracking separately",
+          body: "Capture Forms that subscribe people to emails now show an optional tracking checkbox for new contacts. It starts unchecked. Repeat submissions leave saved email and tracking choices alone. The unsubscribe link in an email also lets you turn off tracking and keep your subscription.",
+        },
+        {
           title: "More private email links and browser views",
           body: "Browser copies of broadcasts now show a general version. Email clicks no longer change a contact’s saved location. New open, click and download activity requires tracking permission. Older email links still open, but no longer add activity. Reported counts may be lower.",
         },

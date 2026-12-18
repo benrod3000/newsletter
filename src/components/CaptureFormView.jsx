@@ -8,6 +8,7 @@ const noop = () => {}
  */
 export default function CaptureFormView({
   widget, preview = false, email = '', firstName = '', lastName = '', phone = '',
+  analyticsConsent = false, setAnalyticsConsent = noop,
   smsConsent = false, postal = '', message = '', geoCoords = null,
   geoLoading = false, geoRequested = false, submitting = false, submitted = false,
   downloadUrl = null, emailSent = false, error = '',
@@ -28,7 +29,8 @@ export default function CaptureFormView({
   const isSmall = widget.size === 'small'
   const isLarge = widget.size === 'large'
   const isCompact = isSlim || isSmall
-  const inline = isSlim && !fields.first_name?.required && !fields.last_name?.required && !fields.phone?.required && !fields.postal_code?.required && widgetType !== 'feedback'
+  const subscribes = widget.subscribe_to_list === true
+  const inline = isSlim && !subscribes && !fields.first_name?.required && !fields.last_name?.required && !fields.phone?.required && !fields.postal_code?.required && widgetType !== 'feedback'
   const locationNotice = collectLocation && !submitted
   /*
    * No max-width. The host page decides how wide this is.
@@ -201,7 +203,7 @@ export default function CaptureFormView({
                       size={1}
                       autoComplete="email"
                       value={email}
-                      onChange={e => { setEmail(e.target.value); setError('') }}
+                      onChange={e => { setEmail(e.target.value); setAnalyticsConsent(false); setError('') }}
                       placeholder={widget.placeholder || 'you@example.com'}
                       className={`w-full ${inputPad} bg-white border-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition ${error ? 'border-brutal-red' : 'border-brutal-fg'}`}
                       required
@@ -267,6 +269,26 @@ export default function CaptureFormView({
                         maxLength={2000}
                         className="w-full px-4 py-3 bg-white border-3 border-brutal-fg text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition resize-y"
                       />
+                    </div>
+                  )}
+                  {subscribes && (
+                    <div className="space-y-2 text-left text-xs leading-relaxed text-neutral-800">
+                      <p className="font-semibold">By submitting, you agree to receive emails from this sender.</p>
+                      <label className="flex items-start gap-2 py-1">
+                        <input
+                          type="checkbox"
+                          checked={analyticsConsent}
+                          onChange={e => setAnalyticsConsent(e.target.checked)}
+                          disabled={preview || submitting}
+                          aria-describedby={`${prefix}-analytics-help`}
+                          className="mt-0.5 size-4 shrink-0 accent-brutal-green"
+                        />
+                        <span>Allow this sender to measure my email opens, link clicks and download clicks. (Optional)</span>
+                      </label>
+                      <p id={`${prefix}-analytics-help`} className="text-neutral-600">
+                        This choice applies to new contacts only. To turn tracking off later, use the unsubscribe link in an email.
+                        {!collectLocation && <> <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline">Privacy notice</a></>}
+                      </p>
                     </div>
                   )}
                   {error && !isSlim && (
