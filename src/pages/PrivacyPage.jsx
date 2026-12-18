@@ -67,7 +67,7 @@ export default function PrivacyPage() {
           <p>SMS campaigns are not yet available, so no text messages are currently sent. Phone numbers are already collected, with explicit consent, through our widget forms and CSV import, and are stored so the feature can use them later. When sending is enabled, subscribers who gave a phone number and SMS consent may receive text messages via Twilio; standard message and data rates may apply, messages are only sent between 8am and 9pm in the subscriber's local time, and replying STOP opts out at any time. Carriers are not liable for delayed or undelivered messages.</p>
 
           <h2 className="font-heading text-2xl uppercase mt-8">8. Cookies & Tracking</h2>
-          <p>We use email tracking pixels (opens and clicks) to provide analytics to workspace operators. Widget forms use a single session cookie for spam prevention. We do not use third-party tracking cookies, advertising cookies, or cross-site tracking.</p>
+          <p>With tracking permission, Veloce uses a small image to measure email opens and signed links to measure clicks. Email software and forwarded messages can affect these counts. Turning off tracking prevents future Veloce email engagement recording without deleting prior activity. Widget forms use a single session cookie for spam prevention. We do not use third-party tracking cookies, advertising cookies, or cross-site tracking.</p>
 
           <h2 className="font-heading text-2xl uppercase mt-8">9. Security</h2>
           <p>We implement reasonable security measures including encryption in transit (TLS 1.3), encryption at rest, PBKDF2 password hashing, JWT authentication, and rate limiting. No method of transmission over the internet is 100% secure.</p>
