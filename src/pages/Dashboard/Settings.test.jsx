@@ -89,4 +89,26 @@ describe('workspace settings', () => {
     expect(await screen.findByText('Two-factor authentication is active')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Set Up Two-Factor Auth' })).not.toBeInTheDocument()
   })
+
+  it('shows previously enabled automations as paused and removes creation controls', async () => {
+    m.automations.mockResolvedValue({ data: { automations: [{ id: 'fixture-trigger', name: 'Saved Welcome', is_active: true, trigger_type: 'subscriber_joined', action_type: 'send_email' }], execution_status: 'paused', creation_available: false } })
+    render(<SettingsPage />)
+    await screen.findByDisplayValue('Workspace A')
+    fireEvent.click(screen.getByRole('button', { name: 'Automations' }))
+    expect(await screen.findByText('Saved Welcome')).toBeInTheDocument()
+    expect(screen.getByText('Execution paused')).toBeInTheDocument()
+    expect(screen.getByText('Previously saved as enabled')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /New Automation|Create Automation/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Pending contacts are preserved.')).toBeInTheDocument()
+  })
+
+  it('distinguishes load failure from an empty automation inventory', async () => {
+    m.automations.mockRejectedValue(new Error('unavailable'))
+    render(<SettingsPage />)
+    await screen.findByDisplayValue('Workspace A')
+    fireEvent.click(screen.getByRole('button', { name: 'Automations' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Saved automations unavailable.')
+    expect(screen.queryByText('No saved automation definitions.')).not.toBeInTheDocument()
+  })
+
 })
