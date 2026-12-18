@@ -31,6 +31,10 @@ export const CHANGELOG = [
           body: "See post views and email eligibility side by side. Expand the contact rules when you need them, then follow one guide from signup to show night."
         },
         {
+          title: "Which city would add more fans?",
+          body: "Try Next Stop in the demo. Choose where a fictional fan would travel for a merch drop, see which cities share fans and review a sample invitation without sending email."
+        },
+        {
           title: "What if the venue changes?",
           body: "Try a fictional Los Angeles show on the homepage. Adjust post reach, simulate losing account access and see how email eligibility responds to an unsubscribe. Download four sample contacts to explore the CSV format."
         },

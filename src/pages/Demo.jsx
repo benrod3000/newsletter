@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Users, MapPin, Mail, Share2, BarChart3, Target, Route, Fingerprint, HeartPulse, ClipboardList } from 'lucide-react'
+import { Users, MapPin, Mail, Share2, BarChart3, Target, Route, Ticket, Fingerprint, HeartPulse, ClipboardList } from 'lucide-react'
 import GeoFilter from '../components/GeoFilter'
 import AudienceLens from '../components/AudienceLens'
 import AudienceBlueprint from '../components/AudienceBlueprint'
 import AudiencePassport from '../components/AudiencePassport'
 import AudienceHealth from '../components/AudienceHealth'
+import NextStop from '../components/NextStop'
 import TourPlanner, { tourContacts } from '../components/TourPlanner'
 import CaptureFormView from '../components/CaptureFormView'
 import { pointInAnyRadius } from '../lib/geo-count'
@@ -14,6 +15,7 @@ const tabs = [
   { id: 'lens', label: 'Audience Lens', icon: Target },
   { id: 'blueprint', label: 'Audience Blueprint', icon: ClipboardList },
   { id: 'tour', label: 'Tour Planner', icon: Route },
+  { id: 'next-stop', label: 'Next Stop', icon: Ticket },
   { id: 'passport', label: 'Audience Passport', icon: Fingerprint },
   { id: 'health', label: 'Audience Health', icon: HeartPulse },
   { id: 'audience', label: 'Audience', icon: Users },
@@ -84,13 +86,15 @@ export default function DemoPage() {
   const [audienceMode, setAudienceMode] = useState('all')
   const [lensSnapshot, setLensSnapshot] = useState(null)
   const [blueprintSnapshot, setBlueprintSnapshot] = useState(null)
+  const [plan, setPlan] = useState({ first: 0, picks: [0], consent: false })
+  const [drop, setDrop] = useState(null)
   const [tourSnapshot, setTourSnapshot] = useState(null)
   const [reviewedSubject, setReviewedSubject] = useState(null)
   const [reviewed, setReviewed] = useState(false)
   const [simulated, setSimulated] = useState(false)
   const selected = match(applied)
   const previewMatches = match(preview)
-  const recipients = (audienceMode === 'blueprint' ? contacts.filter(c => blueprintSnapshot?.ids.includes(c.id)) : audienceMode === 'tour' ? tourContacts.filter(c => tourSnapshot?.ids.includes(c.id)) : audienceMode === 'lens' ? contacts.filter(c => lensSnapshot?.ids.includes(c.id)) : audienceMode === 'local' ? (applied.length ? selected : []) : contacts).filter(c => c.status === 'Eligible').length
+  const recipients = audienceMode === 'drop' ? (drop?.count ?? 0) : (audienceMode === 'blueprint' ? contacts.filter(c => blueprintSnapshot?.ids.includes(c.id)) : audienceMode === 'tour' ? tourContacts.filter(c => tourSnapshot?.ids.includes(c.id)) : audienceMode === 'lens' ? contacts.filter(c => lensSnapshot?.ids.includes(c.id)) : audienceMode === 'local' ? (applied.length ? selected : []) : contacts).filter(c => c.status === 'Eligible').length
   const testValid = reviewedSubject === subject && subject.trim().length > 0
   const sum = key => broadcasts.reduce((n, c) => n + c[key], 0)
 
@@ -99,7 +103,7 @@ export default function DemoPage() {
       <p className="text-xs font-semibold uppercase tracking-widest text-brutal-green">Veloce / Interactive demo</p>
       <h1 className="text-4xl sm:text-5xl font-heading tracking-tight leading-none">Find your people. <span className="text-brutal-green">Make your next move.</span></h1>
       <p className="text-sm sm:text-base text-neutral-600">Start with 200 fictional contacts. Change the radius and see who you can reach.</p>
-      <p className="text-xs text-neutral-600">Sample data only. No account required, no contacts saved, no emails sent. Tour Planner uses a separate fictional audience. Audience Atlas may use external map and place-search services.</p>
+      <p className="text-xs text-neutral-600">Sample data only. No account required, no contacts saved, no emails sent. Tour Planner and Next Stop each use separate fictional audiences. Audience Atlas may use external map and place-search services.</p>
     </header>
     <section className="border border-neutral-200 bg-white" aria-label="Interactive sample workspace">
       <div className="border-b border-neutral-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Sample workspace</h2><span className="text-xs text-neutral-600">Illustrative data</span></div>
@@ -116,6 +120,25 @@ export default function DemoPage() {
         <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-5">
           {tab === 'blueprint' && <AudienceBlueprint contacts={contacts} onReview={snapshot => { setBlueprintSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('blueprint'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }} onHealth={cohort => { setHealthCohort(cohort); setTab('health') }} onLens={()=>setTab('lens')}/>}
           {tab === 'lens' && <AudienceLens contacts={contacts} onReview={snapshot => { setLensSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('lens'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }}/>}
+          {tab === 'next-stop' && <NextStop plan={plan} onChange={next => {
+            setPlan(next)
+            setDrop(null)
+            if (audienceMode === 'drop') {
+              setSubject('')
+              setReviewedSubject(null)
+              setReviewed(false)
+              setSimulated(false)
+            }
+          }} onReview={draft => {
+            setDrop(draft)
+            setSubject(draft.subject)
+            setAudienceMode('drop')
+            setReviewedSubject(null)
+            setReviewed(false)
+            setSimulated(false)
+            setTab('broadcast')
+            requestAnimationFrame(() => document.getElementById('sample-review')?.focus())
+          }}/>}
           {tab === 'tour' && <TourPlanner onReview={snapshot => { setTourSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('tour'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }}/>}
           {tab === 'passport' && <AudiencePassport contacts={contacts} selectedId={passportId} onSelect={setPassportId} onExplore={()=>setTab('lens')}/>}
           {tab === 'health' && <AudienceHealth contacts={contacts} initialCohort={healthCohort} onInspect={inspectContact} onExplore={()=>setTab('lens')}/>}
@@ -151,12 +174,12 @@ export default function DemoPage() {
             <div className="mx-auto w-full" style={{ maxWidth: mobile ? 375 : 720 }} inert={true}><CaptureFormView preview widget={{ type: 'newsletter', headline, description: 'Get news and updates from our team.', size, fields: { email: { required: true } }, collect_location: false, button_text: 'Subscribe', styles: { primary_color: color, button_text_color: '#171717' } }}/></div>
           </>}
           {tab === 'broadcast' && <>
-            <h2 className="text-xl font-semibold">Review before sending</h2>
+            <h2 id="sample-review" tabIndex={-1} className="text-xl font-semibold scroll-mt-24">Review before sending</h2>
             <p className="text-sm text-neutral-600">This simulation uses local sample counts. It never contacts an email provider.</p>
             <label className="block text-sm space-y-1">Subject<input className="block w-full border border-neutral-300 px-3 py-2" value={subject} onChange={e => { setSubject(e.target.value); setReviewedSubject(null); setReviewed(false); setSimulated(false) }}/></label>
-            <label className="block text-sm space-y-1">Audience<select className="block w-full border border-neutral-300 px-3 py-2" value={audienceMode} onChange={e => { setAudienceMode(e.target.value); setReviewed(false); setSimulated(false) }}><option value="all">All confirmed email-eligible contacts</option><option value="local" disabled={!applied.length}>Applied geographic selection</option>{lensSnapshot && <option value="lens">{lensSnapshot.label}</option>}{blueprintSnapshot && <option value="blueprint">{blueprintSnapshot.label}</option>}{tourSnapshot && <option value="tour">{tourSnapshot.label}</option>}</select></label>
+            <label className="block text-sm space-y-1">Audience<select className="block w-full border border-neutral-300 px-3 py-2" value={audienceMode} onChange={e => { if (e.target.value === 'drop') setSubject(drop?.subject ?? ''); else if (audienceMode === 'drop') setSubject(''); setAudienceMode(e.target.value); setReviewedSubject(null); setReviewed(false); setSimulated(false) }}><option value="all">All confirmed email-eligible contacts</option><option value="local" disabled={!applied.length}>Applied geographic selection</option>{lensSnapshot && <option value="lens">{lensSnapshot.label}</option>}{blueprintSnapshot && <option value="blueprint">{blueprintSnapshot.label}</option>}{(drop || audienceMode === 'drop') && <option value="drop" disabled={!drop}>{drop?.label ?? 'Choose stops again in Next Stop'}</option>}{tourSnapshot && <option value="tour">{tourSnapshot.label}</option>}</select></label>
             <Metric label="Eligible sample recipients" value={fmt(recipients)}/>
-            <div className="border border-neutral-200 p-4 space-y-3"><p className="text-sm font-medium">Subject: {subject || 'Not set'}</p><p className="text-sm text-neutral-600">Join us this weekend for our community event.</p><button type="button" disabled={!subject.trim()} onClick={() => { setReviewedSubject(subject); setReviewed(false); setSimulated(false) }} className="border border-neutral-300 px-3 py-2 text-sm font-medium disabled:opacity-50">Simulate test email</button>{testValid && <p role="status" className="text-sm text-brutal-green">Sample test complete. No email was sent.</p>}</div>
+            <div className="border border-neutral-200 p-4 space-y-3"><p className="text-sm font-medium">Subject: {subject || 'Not set'}</p><p className="text-sm text-neutral-600">{audienceMode === 'drop' ? (drop ? 'Join us for a Westbound tee pop-up in your chosen city.' : 'Return to Next Stop to review your changes.') : 'Join us this weekend for our community event.'}</p><button type="button" disabled={!subject.trim() || (audienceMode === 'drop' && !drop)} onClick={() => { setReviewedSubject(subject); setReviewed(false); setSimulated(false) }} className="border border-neutral-300 px-3 py-2 text-sm font-medium disabled:opacity-50">Simulate test email</button>{testValid && <p role="status" className="text-sm text-brutal-green">Sample test complete. No email was sent.</p>}</div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={!testValid} checked={reviewed} onChange={e => { setReviewed(e.target.checked); setSimulated(false) }}/> I reviewed the sample test and recipients.</label>
             <button disabled={!testValid || !reviewed || recipients === 0 || simulated} onClick={() => setSimulated(true)} className="bg-brutal-yellow border border-brutal-fg px-4 py-2 text-sm font-semibold disabled:opacity-50">Simulate broadcast</button>
             {simulated && <p role="status" className="text-sm text-brutal-green">Simulation complete for {fmt(recipients)} sample recipients. No messages sent.</p>}
