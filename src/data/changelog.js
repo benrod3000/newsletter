@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 17, 2026",
       items: [
         {
+          title: "Clearer Capture Form confirmations",
+          body: "Forms wait for a saved response and any required list membership before showing success. If the connection drops, retrying unchanged answers on the same open form avoids a second saved response or delivery. A saved download request and a confirmed email send are shown separately."
+        },
+        {
           title: "Choose email tracking separately",
           body: "Capture Forms that subscribe people to emails now show an optional tracking checkbox for new contacts. It starts unchecked. Repeat submissions leave saved email and tracking choices alone. The unsubscribe link in an email also lets you turn off tracking and keep your subscription.",
         },
