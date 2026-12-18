@@ -12,16 +12,36 @@ const fans = groups.flatMap(group => Array.from({ length: group.count },
 
 type Plan = { first: number; picks: number[]; consent: boolean }
 type Draft = { label: string; subject: string; count: number }
-type Props = { placement: string; onPlace: (position: string) => void; plan: Plan; onChange: (plan: Plan) => void; onReview: (draft: Draft) => void }
+type Look = { dark: boolean; mode: string; color: string }
+const paper = { backgroundColor: '#f7f0df', color: '#263c30', fontFamily: 'Georgia, serif', radius: 20, accent: '#215239' }
+const night = { backgroundColor: '#171825', color: '#faf8ff', fontFamily: 'Arial, sans-serif', radius: 4, accent: '#c4acff' }
+const veloce = { backgroundColor: '#fff', color: '#151515', fontFamily: 'Arial, sans-serif', radius: 0, accent: '#f5e642' }
+function buttonStyle(backgroundColor: string, borderRadius: number) {
+  const [r,g,b] = [1,3,5].map(i => {
+    const v = parseInt(backgroundColor.slice(i,i+2),16)/255
+    return v <= 0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4
+  })
+  const color = r*0.2126 + g*0.7152 + b*0.0722 > 0.179 ? '#000' : '#fff'
+  return { backgroundColor, borderRadius, color }
+}
+type Props = { look: Look; saveLook: (look: Look) => void; placement: string; onPlace: (position: string) => void; plan: Plan; onChange: (plan: Plan) => void; onReview: (draft: Draft) => void }
 
-export default function NextStop({ placement, onPlace, plan, onChange, onReview }: Props) {
+export default function NextStop({ look, saveLook, placement, onPlace, plan, onChange, onReview }: Props) {
   const { first, picks, consent } = plan
   const [notice, setNotice] = useState('')
   const [draft, setDraft] = useState(placement)
   const [feedback, setFeedback] = useState('')
-  const alert = <div className="border-l-4 border-brutal-green bg-white p-3">
-    <strong>Local drop alerts</strong>
+  const [style, setStyle] = useState(look)
+  const host = style.dark ? night : paper
+  const widget = style.mode === 'veloce' ? veloce : host
+  const accent = style.mode === 'custom' ? style.color : widget.accent
+  const dirty = draft !== placement || (Boolean(draft) && (style.dark !== look.dark || style.mode !== look.mode || style.color !== look.color))
+  const alert = <div className="space-y-2 border p-3" style={{ backgroundColor: widget.backgroundColor, color: widget.color, fontFamily: widget.fontFamily, borderRadius: widget.radius }}>
+    <strong className="text-lg">Local drop alerts</strong>
     <p>Choose pickup cities for the Westbound tee.</p>
+    <a href="#sample-pickup" className="flex items-center justify-center text-center min-h-11 p-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
+      style={{ ...buttonStyle(accent, widget.radius), outlineColor: widget.color, border: '1px solid ' + widget.color }}
+      onClick={e => { e.preventDefault(); document.getElementById('sample-pickup')?.focus() }}>Choose pickup cities</a>
   </div>
   const people = picks.length ? [...fans, { picks, eligible: consent }] : fans
   const eligible = people.filter(fan => fan.eligible)
@@ -56,24 +76,44 @@ export default function NextStop({ placement, onPlace, plan, onChange, onReview 
             <option>Below add to cart</option>
           </select>
         </label>
+        {draft && <fieldset className="space-y-2 min-w-0">
+          <legend className="font-bold">Widget appearance</legend>
+          <label className="block text-sm">Sample storefront
+            <select className="block w-full min-h-11 bg-white border p-2 text-base" value={style.dark ? 'dark' : 'light'}
+              onChange={e => setStyle({ ...style, dark: e.target.value === 'dark' })}>
+              <option value="light">Canyon Paper</option><option value="dark">Midnight Records</option>
+            </select>
+          </label>
+          <label className="block text-sm">Widget style
+            <select className="block w-full min-h-11 bg-white border p-2 text-base" value={style.mode}
+              onChange={e => setStyle({ ...style, mode: e.target.value })}>
+              <option value="match">Match my site</option><option value="custom">Customize button</option><option value="veloce">Veloce</option>
+            </select>
+          </label>
+          {style.mode === 'custom' && <div className="flex flex-wrap gap-3 items-center text-sm">
+            <label className="flex items-center gap-2">Button color<input type="color" className="size-11" value={style.color}
+              onChange={e => setStyle({ ...style, color: e.target.value })}/></label>
+            <button type="button" className="underline min-h-11" onClick={() => setStyle({ ...style, mode: 'match', color: '#b73931' })}>Reset to site</button>
+          </div>}
+        </fieldset>}
         <div className="flex gap-3 flex-wrap">
-          <button type="button" disabled={draft === placement}
+          <button type="button" disabled={!dirty}
             className="min-h-11 border-2 border-brutal-fg bg-brutal-yellow font-bold px-3 disabled:opacity-50"
-            onClick={() => { onPlace(draft); setFeedback(draft ? 'Placement saved in demo.' : 'Block removed from demo.') }}>
+            onClick={() => { saveLook(draft ? style : look); onPlace(draft); setFeedback(draft ? 'Placement saved in demo.' : 'Block removed from demo.') }}>
             {placement && !draft ? 'Remove block' : 'Save placement'}
           </button>
-          {draft !== placement && <button type="button" className="underline min-h-11"
-            onClick={() => { setDraft(placement); setFeedback('') }}>Discard changes</button>}
+          {dirty && <button type="button" className="underline min-h-11"
+            onClick={() => { setStyle(look); setDraft(placement); setFeedback('') }}>Discard changes</button>}
         </div>
-        <p role="status" className="text-sm">{draft !== placement ? 'Unsaved preview. ' : feedback + ' '}
+        <p role="status" className="text-sm">{dirty ? 'Unsaved preview. ' : feedback + ' '}
           {placement ? 'Saved position: ' + placement : 'No placement saved.'}</p>
       </div>
-      <div className="bg-neutral-100 p-4 space-y-3 text-sm" aria-label="Sample product page" role="group">
+      <div className="p-5 space-y-4 text-base min-w-0" style={{ backgroundColor: host.backgroundColor, color: host.color, fontFamily: host.fontFamily }} aria-label="Sample product page" role="group">
         <p className="uppercase tracking-wider font-bold text-xs">Product page preview</p>
-        <h4 className="font-heading text-3xl">Westbound tour tee</h4>
+        <h4 className="font-bold text-3xl">Westbound tour tee</h4>
         <p>$32</p>
         {draft === 'Below price' && alert}
-        <div className="bg-brutal-fg text-white p-3 text-center font-bold">Add to cart (preview)</div>
+        <div style={buttonStyle(host.accent, host.radius)} className="p-3 text-center font-bold">Add to cart (preview)</div>
         {draft === 'Below add to cart' && alert}
       </div>
     </section>
@@ -82,7 +122,7 @@ export default function NextStop({ placement, onPlace, plan, onChange, onReview 
         <h3 className="bg-brutal-yellow border-b-2 border-brutal-fg p-3 text-sm font-bold">Try the sample form</h3>
         <div className="p-4 space-y-3">
           <p className="font-bold">Westbound tour tee · $32</p>
-          <fieldset>
+          <fieldset id="sample-pickup" tabIndex={-1} className="scroll-mt-24">
             <legend className="text-sm">Where would you pick this up? Choose any cities for Alex, our sample fan.</legend>
             {cities.map((name, i) => <label key={name} className="flex items-center min-h-11 gap-3 font-medium">
               <input type="checkbox" className="size-5 accent-brutal-green" checked={picks.includes(i)}
