@@ -96,3 +96,31 @@ describe('Visitor location preference', () => {
     expect(screen.queryByText('Use my precise location')).not.toBeInTheDocument()
   })
 })
+
+describe('Capture Form retries', () => {
+  it('retains answers and the attempt ID until the visitor changes the response', async () => {
+    axios.get.mockResolvedValueOnce({ data: { widget: {
+      size: 'slim', type: 'lead_magnet', button_text: 'Request file', collect_location: false,
+    } } })
+    axios.post.mockReset()
+      .mockRejectedValueOnce(new Error('lost response'))
+      .mockResolvedValueOnce({ data: {} })
+      .mockResolvedValueOnce({ data: { ok: true, replayed: true } })
+    renderWidget()
+    const email = await screen.findByLabelText('Email address')
+    fireEvent.change(email, { target: { value: 'first@example.test' } })
+    const send = () => fireEvent.submit(email.closest('form'))
+    send()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
+    expect(email).toHaveValue('first@example.test')
+    send()
+    await screen.findByText(/could not confirm your submission/i)
+    fireEvent.change(email, { target: { value: 'second@example.test' } })
+    send()
+    await screen.findByText(/Your request was saved/)
+    const ids = axios.post.mock.calls.map(([, payload]) => payload.attempt_id)
+    expect(ids[0]).toMatch(/^[a-f0-9-]{36}$/)
+    expect(ids[1]).toBe(ids[0])
+    expect(ids[2]).not.toBe(ids[0])
+  })
+})

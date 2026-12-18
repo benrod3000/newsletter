@@ -18,6 +18,9 @@ function PublicCaptureForm({ id }) {
   // two customers naming a form the same thing would otherwise resolve to
   // whichever was created most recently.
   const submitLock = useRef(false)
+  // Keep retries local to this mounted form. Never put answers in browser storage.
+  const attempt = useRef(null)
+  const [deliveryUnknown, setDeliveryUnknown] = useState(false)
   const [widget, setWidget] = useState(null)
   const [email, setEmail] = useState('')
   const [firstName, setFirstName] = useState('')
@@ -130,7 +133,18 @@ function PublicCaptureForm({ id }) {
         payload.browser_latitude = geoCoords.latitude;
         payload.browser_longitude = geoCoords.longitude;
       }
+      const answers = JSON.stringify(payload)
+      if (attempt.current?.answers !== answers) {
+        attempt.current = { answers, id: crypto.randomUUID() }
+      }
+      payload.attempt_id = attempt.current.id
       const { data } = await axios.post(`${API_URL}/api/public/forms/${id}/submit`, payload)
+      if (data?.ok !== true) {
+        setError('We could not confirm your submission. Please try again.')
+        return
+      }
+      attempt.current = null
+      setDeliveryUnknown(data.replayed === true && widgetType === 'lead_magnet')
       setDownloadUrl(data?.download_url || null)
       // Whether the delivery email actually went out. Used to decide what the
       // success screen may claim - it used to say "check your inbox"
@@ -184,6 +198,14 @@ function PublicCaptureForm({ id }) {
           </p>
         </div>
       </div>
+    )
+  }
+
+  if (deliveryUnknown) {
+    return (
+      <p role="status" className="p-4 text-sm font-bold text-brutal-fg bg-brutal-bg">
+        Your request was saved. We couldn’t confirm email delivery. Check your inbox and spam folder before requesting another copy.
+      </p>
     )
   }
 
