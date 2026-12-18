@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 18, 2026",
       items: [
         {
+          title: "A final check before sending downloads",
+          body: "Capture Forms check the contact’s email address and opt-out status again before sending a download. If that check fails, the response stays saved and the email is skipped."
+        },
+        {
           title: "Compare reach on your phone",
           body: "See post views and email eligibility side by side. Expand the contact rules when you need them, then follow one guide from signup to show night."
         },
