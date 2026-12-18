@@ -769,6 +769,7 @@ function WorkspaceAnalytics({ workspaceId, role }) {
 
           <AudiencePassport overview={overview} days={days} workspaceId={workspaceId} role={role} refreshing={refreshing}/>
           <p className="text-xs text-neutral-600">Reporting window: last {days} days. Engagement is measured for broadcasts sent in the window, observed through its end. Recent broadcasts have had less time to collect engagement. Privacy proxies and automated clicks can affect these rates.</p>
+          <p className="text-sm text-neutral-700">Recorded open and click rates use all reported email sends, including messages without tracking. Tracking coverage at send time is unavailable. Current permissions cannot tell you how many past messages included tracking.</p>
 
           {/* STAT CARDS */}
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
