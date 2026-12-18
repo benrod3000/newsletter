@@ -45,3 +45,35 @@ describe('Shared capture form view', () => {
     expect(screen.queryByLabelText('Email address')).not.toBeInTheDocument()
   })
 })
+
+describe('Capture Form tracking choice', () => {
+  const signup = { ...widget, type: 'newsletter', subscribe_to_list: true, fields: { email: { required: true } } }
+  it('shows the subscription notice and an optional unchecked choice even on slim forms', () => {
+    const change = vi.fn()
+    render(<CaptureFormView widget={signup} setAnalyticsConsent={change} />)
+    expect(screen.getByText('By submitting, you agree to receive emails from this sender.')).toBeVisible()
+    const checkbox = screen.getByRole('checkbox', { name: /measure my email opens/i })
+    expect(checkbox).not.toBeChecked()
+    expect(checkbox).not.toBeRequired()
+    fireEvent.click(checkbox)
+    expect(change).toHaveBeenCalledWith(true)
+    expect(screen.getByRole('link', { name: 'Privacy notice' })).toHaveAttribute('href', '/privacy')
+  })
+  it('keeps a one-time delivery free of subscription and analytics prompts', () => {
+    render(<CaptureFormView widget={{...signup, type: 'lead_magnet', subscribe_to_list: false}} />)
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(screen.queryByText(/agree to receive emails/)).not.toBeInTheDocument()
+  })
+  it('clears the choice when the email address changes', () => {
+    const change = vi.fn()
+    render(<CaptureFormView widget={signup} analyticsConsent setAnalyticsConsent={change} />)
+    fireEvent.change(screen.getByLabelText('Email address'), {target: {value: 'new@example.test'}})
+    expect(change).toHaveBeenCalledWith(false)
+  })
+  it('does not accept changes in previews or during submission', () => {
+    const { rerender } = render(<CaptureFormView widget={signup} preview />)
+    expect(screen.getByRole('checkbox')).toBeDisabled()
+    rerender(<CaptureFormView widget={signup} submitting />)
+    expect(screen.getByRole('checkbox')).toBeDisabled()
+  })
+})

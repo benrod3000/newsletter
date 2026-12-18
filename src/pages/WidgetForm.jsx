@@ -23,6 +23,7 @@ function PublicCaptureForm({ id }) {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
+  const [analyticsConsent, setAnalyticsConsent] = useState(false)
   const [smsConsent, setSmsConsent] = useState(false)
   const [postal, setPostal] = useState('')
   const [message, setMessage] = useState('')
@@ -113,7 +114,12 @@ function PublicCaptureForm({ id }) {
     setGeoLoading(false)
     setSubmitting(true)
     try {
-      const payload = { email: email.trim() };
+      const payload = {
+        email: email.trim(),
+        permission_version: 'capture-analytics-v1',
+        displayed_subscription: widget.subscribe_to_list === true,
+        analytics_consent: widget.subscribe_to_list === true && analyticsConsent === true,
+      };
       if (firstName.trim()) payload.first_name = firstName.trim();
       if (lastName.trim()) payload.last_name = lastName.trim();
       if (phone.trim()) { payload.phone = phone.trim(); payload.sms_consent = smsConsent; }
@@ -184,7 +190,7 @@ function PublicCaptureForm({ id }) {
   return (
     <CaptureFormView
       widget={widget}
-      {...{ email, firstName, lastName, phone, smsConsent, postal, message,
+      {...{ email, firstName, lastName, phone, smsConsent, analyticsConsent, setAnalyticsConsent, postal, message,
         geoCoords, geoLoading, geoRequested, submitting, submitted, downloadUrl, emailSent, error,
         setEmail, setFirstName, setLastName, setPhone, setSmsConsent, setPostal,
         setMessage, setError, requestGeolocation, clearGeolocation, handleSubmit }}
