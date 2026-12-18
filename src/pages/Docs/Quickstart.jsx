@@ -7,7 +7,7 @@ export default function Quickstart() {
     <article className="space-y-7">
       <header className="space-y-3">
         <h1 className="text-4xl font-heading tracking-tight">Your first broadcast</h1>
-        <p className="text-base text-neutral-600">Follow these steps when you are ready to send to an opted-in audience. Provider approval and contact confirmation may take time.</p>
+        <p className="text-base text-neutral-600">Follow these steps when you are ready to send to an opted-in audience. Provider approval may take time.</p>
       </header>
       <Step number={1} title="Create your workspace">
         <p><Link to="/signup" className="text-brutal-green underline">Create an account</Link> or explore the <Link to="/demo" className="text-brutal-green underline">interactive demo</Link> with fictional data first.</p>
@@ -18,7 +18,7 @@ export default function Quickstart() {
       </Step>
       <Step number={3} title="Build an audience with permission">
         <p>In <strong>Contacts</strong>, import a CSV or add contacts you have permission to email. Alternatively, use <strong>Capture Forms</strong> to collect signups from your website. An address on file is not necessarily eligible for email.</p>
-        <p>Review confirmation, marketing consent and suppression status. Do not treat a request for a download or feedback as permission for unrelated future broadcasts.</p>
+        <p>Review contact status, marketing consent and suppression separately. A single opt-in signup or CSV import can set confirmed status without verifying the inbox. Do not treat a request for a download or feedback as permission for unrelated future broadcasts.</p>
       </Step>
       <Step number={4} title="Choose your audience">
         <p>Create a list if you want to target a subset. For local outreach, open the radius filter in Contacts, choose an area, apply the selection and create a list. Saved filters can be reapplied; lists represent saved membership. Contacts without coordinates cannot match a radius.</p>

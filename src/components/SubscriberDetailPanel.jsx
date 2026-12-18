@@ -272,6 +272,12 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove, o
           </Section>
 
           <Section title="Consent">
+            <Row label="Record status" value={subscriber.confirmed ? 'Confirmed' : 'Pending'} />
+            <p className="text-sm text-neutral-700">
+              A signup or import can set confirmed status without verifying who owns the inbox.
+            </p>
+            {subscriber.consent_source?.startsWith('widget:') && <Row label="Source" value="Capture Form" />}
+            {subscriber.consent_source?.startsWith('import:') && <Row label="Source" value="CSV import" />}
             <Row label="Email Marketing" value={subscriber.consent_email_marketing ? 'Yes' : 'No'} />
             <Row label="Analytics" value={subscriber.consent_analytics_tracking ? 'Yes' : 'No'} />
             {subscriber.suppressed && <Row label="Suppressed" value={subscriber.suppressed_reason || 'Yes'} />}

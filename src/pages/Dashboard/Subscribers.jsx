@@ -875,9 +875,13 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
               className="w-4 h-4 accent-brutal-fg"
             />
             <label htmlFor="import-confirmed" className="text-xs font-bold text-brutal-fg/60 uppercase tracking-wider">
-              Mark as confirmed (skip verification emails)
+              Mark new contacts as confirmed
             </label>
           </div>
+          <p className="text-sm text-neutral-700">
+            This sets a list status without verifying the inbox. The import sends no verification email.
+            Marketing permission is recorded separately below.
+          </p>
           {/*
             Consent is asserted here rather than assumed. Imported rows used to land
             with no consent recorded, which once sending began enforcing consent read
@@ -1297,7 +1301,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
             </div>
           </div>
           <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">
-            New subscribers are added as unconfirmed (pending), the same as a normal signup.
+            Manually added contacts start as pending. Check marketing permission separately before sending.
           </p>
           <div className="flex gap-3">
             <Btn

@@ -24,6 +24,15 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 18, 2026",
+      items: [
+        {
+          title: "What confirmed means",
+          body: "Contact details, imports and guides now explain how a signup or import can set confirmed status without verifying an inbox. Try a sample unsubscribe on the homepage to see how the eligible audience changes. The example leaves real contacts untouched."
+        },
+      ],
+    },
+    {
       date: "December 17, 2026",
       items: [
         {
