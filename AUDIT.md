@@ -183,6 +183,30 @@ Source baseline `f933a305`. Candidate [backend #48](https://github.com/benrod300
 - **Legacy signup and confirmation.** Candidate closes the standalone entry point and removes the obsolete external IP lookup. Old confirmation URLs lead to review before a conditional update. The old download forwarding path is removed. Modern Capture Forms keep their edge-based location workflow and requested file delivery. External legacy embeds are unverified.
 - **Product impact.** Analytics permission defaults to false. Newly captured contacts may generate no tracked opens, clicks or offer claims. Preserve this distinction in audience metrics and review a separate optional permission control before enabling wider attribution. Unsigned HTTP(S) redirects remain for compatibility. No historical deletion, migration or provider delivery test.
 
+## Capture permission and raw network retention review, December 17
+
+Proposed release [backend #50](https://github.com/benrod3000/newsletter-core/pull/50) and [frontend #62](https://github.com/benrod3000/newsletter/pull/62). A versioned optional email analytics choice applies on new email subscription inserts. Public repeats and duplicate insert races must preserve saved email and tracking choices. An existing subscriber can withdraw tracking using the email token independently of full unsubscribe. The choice is self-reported on single opt-in forms. It does not verify control of the mailbox. Anonymous impression and form submission counts, location collection, and SMS are separate. Browser and provider acceptance remain separate from automated coverage.
+
+Read-only production snapshot of widget submissions, using aggregate counts only. All 27 had raw IP and user agent, 21 had a referrer, 12 had no linked subscriber, and none had a separate network geography snapshot. All 27 were older than 90 days. None were older than 180 days or missing a creation date. Detachment does not establish why the link is absent. No raw data was returned or changed.
+
+### Repeatable retention impact check
+
+```sql
+select count(*) as submissions,
+  count(ip_address) as with_ip,
+  count(user_agent) as with_agent,
+  count(referrer) as with_referrer,
+  count(*) filter(where subscriber_id is null) as detached,
+  count(*) filter(where created_at is null) as undated,
+  count(*) filter(where created_at < now() - interval '90 days' and (ip_address is not null or user_agent is not null)) as older_90,
+  count(*) filter(where created_at < now() - interval '180 days' and (ip_address is not null or user_agent is not null)) as older_180,
+  count(*) filter(where subscriber_id is null and ip_address is not null) as detached_ip,
+  count(ip_context) as network_snapshots
+from public.widget_submissions;
+```
+
+A 90-day raw IP and user agent policy would currently affect 27 submissions. A 180-day policy would currently affect zero. These are comparisons only. No time limit or cleanup is active. Keep raw identifiers, referrers, derived geography, analytics consent history and opt-out protection separate in any decision. Before implementing expiry, test null and boundary dates, detached submissions, idempotent repeat runs and preservation of contact, consent, source, geography and suppression fields in a disposable database. Do not reconstruct missing location sources. Raw field removal cannot be undone using the application.
+
 ## Tagging decision
 
 First-party evidence only by default. Defer social matching and enrichment. Keep custom tags intact. Do not classify existing rows as automated solely by tag text. Define and test provenance, expiry, valid evidence window, role constraints, duplicate handling, partial failure, workspace isolation and consent independence before any migration. Any schema change needs a tracked additive migration, full-schema CI, generated types, security audit and rollout verification. No migration or tag writes are part of this audit setup.
