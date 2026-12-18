@@ -121,9 +121,17 @@ async function checkRealForm(browser) {
     assert.equal(await page.locator('a').getAttribute('href'),forms+'/w/fixture')
     assert.equal(await page.locator('section > [role=status]').count(),0)
     await page.goto(origin+'/published#veloce-test=primary&form=fixture')
+    page.on('pageerror',err=>console.log('DiagnosticError',err.message))
     const report=page.locator('section > [role=status]')
     if (origin===host) {
-      await report.filter({hasText:'Button color and corners match'}).waitFor()
+      try { await report.filter({hasText:'Button color and corners match'}).waitFor() }
+      catch (error) {
+        console.log('DiagnosticError',await report.allTextContents(),page.url(),await page.frame({url:forms+'/w/fixture'})?.evaluate(()=>{
+          const button=document.querySelector('form button[type=submit]')
+          return button ? [getComputedStyle(button).backgroundColor,getComputedStyle(button).borderRadius,button.offsetWidth,button.offsetHeight] : 'missing'
+        }))
+        throw error
+      }
       const testFrame=page.frame({url:forms+'/w/fixture'})
       await testFrame.locator('button[type=submit]').evaluate(el=>el.style.setProperty('border-radius','30px','important'))
       await page.evaluate(()=>window.dispatchEvent(new Event('resize')))
