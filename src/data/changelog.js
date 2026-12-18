@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 17, 2026",
       items: [
         {
+          title: "Phone numbers and text permission",
+          body: "While texting is off, Capture Forms can still collect a phone number without offering text updates. Older SMS-only forms display an unavailable notice. Repeat submissions preserve saved numbers and text preferences."
+        },
+        {
           title: "Clearer Capture Form confirmations",
           body: "Forms wait for a saved response and any required list membership before showing success. If the connection drops, retrying unchanged answers on the same open form avoids a second saved response or delivery. A saved download request and a confirmed email send are shown separately."
         },
