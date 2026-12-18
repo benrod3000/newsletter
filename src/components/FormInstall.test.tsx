@@ -1,0 +1,48 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import FormInstall from './FormInstall'
+
+const props={base:'https://forms.invalid/w',widgetId:'tee',standard:'standard snippet',close:vi.fn()}
+const placement={enabled:true,id:'block1',origin:'https://shop.invalid'}
+afterEach(()=>{ cleanup(); vi.unstubAllGlobals() })
+function choose(value:string) {
+  fireEvent.change(screen.getByLabelText('Installation method'),{target:{value}})
+}
+it('offers a hosted link and specific instructions without site approval',()=>{
+  render(<FormInstall {...props}/>)
+  expect(screen.getByRole('option',{name:'Match my site'})).toBeDisabled()
+  for (const [value,hint] of [['WordPress','Custom HTML'],['Squarespace','Code Block']]) {
+    fireEvent.change(screen.getByLabelText('Website platform'),{target:{value}})
+    expect(screen.getByText(new RegExp(hint))).toBeInTheDocument()
+  }
+  fireEvent.click(screen.getByText(/Scripts or frames/))
+  expect(screen.getByLabelText('Hosted form link')).toHaveValue('https://forms.invalid/w/tee')
+})
+it('requires an exact approved origin and copies the displayed matched snippet only',async()=>{
+  const writeText=vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator',{clipboard:{writeText}})
+  render(<FormInstall {...props} placement={placement}/>)
+  choose('match')
+  const type=(value:string)=>fireEvent.change(screen.getByLabelText('Published page URL'),{target:{value}})
+  for(const input of ['http://shop.invalid','https://shop.invalid.other.invalid','https://www.shop.invalid','https://shop.invalid:8443','https://a@shop.invalid']) {
+    type(input)
+    expect(screen.queryByText('Copy embed code')).toBeNull()
+  }
+  type('https://shop.invalid/events?private=123')
+  const code=(screen.getByLabelText('Selected embed code') as HTMLTextAreaElement).value
+  expect(code).toContain('data-placement="block1"')
+  expect(code).not.toContain('private')
+  fireEvent.click(screen.getByText('Copy embed code'))
+  await screen.findByText('Embed code copied.')
+  expect(writeText).toHaveBeenCalledWith(code)
+  choose('standard')
+  expect(screen.getByLabelText('Selected embed code')).toHaveValue('standard snippet')
+  expect(screen.queryByText('Embed code copied.')).toBeNull()
+})
+it('keeps manual copy available when the clipboard is unavailable',async()=>{
+  vi.stubGlobal('navigator',{})
+  render(<FormInstall {...props}/>)
+  fireEvent.click(screen.getByText('Copy embed code'))
+  await screen.findByText(/Clipboard unavailable/)
+  expect(screen.getByLabelText('Selected embed code')).toHaveValue('standard snippet')
+})
