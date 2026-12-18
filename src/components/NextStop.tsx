@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 const cities = ['Los Angeles', 'Anaheim', 'San Diego']
 // Each row is one fictional fan. A city preference is independent of home location.
@@ -16,14 +16,83 @@ type Look = { dark: boolean; mode: string; color: string }
 const paper = { backgroundColor: '#f7f0df', color: '#263c30', fontFamily: 'Georgia, serif', radius: 20, accent: '#215239' }
 const night = { backgroundColor: '#171825', color: '#faf8ff', fontFamily: 'Arial, sans-serif', radius: 4, accent: '#c4acff' }
 const veloce = { backgroundColor: '#fff', color: '#151515', fontFamily: 'Arial, sans-serif', radius: 0, accent: '#f5e642' }
-function buttonStyle(backgroundColor: string, borderRadius: number) {
+function luminance(backgroundColor: string) {
   const [r,g,b] = [1,3,5].map(i => {
     const v = parseInt(backgroundColor.slice(i,i+2),16)/255
     return v <= 0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4
   })
-  const color = r*0.2126 + g*0.7152 + b*0.0722 > 0.179 ? '#000' : '#fff'
+  return r*0.2126 + g*0.7152 + b*0.0722
+}
+function buttonStyle(backgroundColor: string, borderRadius: number) {
+  const color = luminance(backgroundColor) > 0.179 ? '#000' : '#fff'
   return { backgroundColor, borderRadius, color }
 }
+
+// Only read the selected section and its designated primary action.
+function solidColor(value: string) {
+  const match = /^rgb\((\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\)$/.exec(value)
+  if (!match || match.slice(1).some(channel => Number(channel)>255)) return null
+  return '#' + match.slice(1).map(channel => Number(channel).toString(16).padStart(2,'0')).join('')
+}
+function StorePreview({ host, style, draft, label }: { host: typeof paper; style: Look; draft: string; label: string }) {
+  const root = useRef<HTMLDivElement>(null)
+  const primary = useRef<HTMLDivElement>(null)
+  const [sample, setSample] = useState(veloce)
+  useLayoutEffect(() => {
+    const container = root.current
+    const action = primary.current
+    if (!container || !action) return
+    function measure() {
+      if (!container || !action) return
+      const surface = getComputedStyle(container)
+      const button = getComputedStyle(action)
+      const backgroundColor = solidColor(surface.backgroundColor) ?? veloce.backgroundColor
+      const foreground = solidColor(surface.color)
+      const light = luminance(backgroundColor)
+      const ink = foreground ? luminance(foreground) : light
+      const ratio = (Math.max(light, ink)+0.05)/(Math.min(light, ink)+0.05)
+      const radius = /^\d+(\.\d+)?px$/.test(button.borderRadius) ? Math.min(32,parseFloat(button.borderRadius)) : 0
+      setSample({
+        backgroundColor, radius,
+        color: foreground && ratio >= 4.5 ? foreground : buttonStyle(backgroundColor,0).color,
+        fontFamily: surface.fontFamily || veloce.fontFamily,
+        accent: solidColor(button.backgroundColor) ?? veloce.accent,
+      })
+    }
+    const observer = new MutationObserver(measure)
+    for (const element of [container,action]) {
+      observer.observe(element,{ attributes:true, attributeFilter:['style','class'] })
+      element.addEventListener('transitionend',measure)
+    }
+    window.addEventListener('resize', measure)
+    measure()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize',measure)
+      for (const element of [container,action]) element.removeEventListener('transitionend',measure)
+    }
+  }, [host])
+  const widget = style.mode === 'veloce' ? veloce : sample
+  const accent = style.mode === 'custom' ? style.color : widget.accent
+  const alert = <div className="space-y-2 border p-3" style={{ backgroundColor: widget.backgroundColor, color: widget.color, fontFamily: widget.fontFamily, borderRadius: widget.radius }}>
+    <strong className="text-lg">Local drop alerts</strong>
+    <p>Choose pickup cities for the Westbound tee.</p>
+    <a href="#sample-pickup" className="flex items-center justify-center text-center min-h-11 p-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
+      style={{ ...buttonStyle(accent, widget.radius), transition: 'none', outlineColor: widget.color, border: '1px solid ' + widget.color }}
+      onClick={e => { e.preventDefault(); document.getElementById('sample-pickup')?.focus() }}>Choose pickup cities</a>
+  </div>
+  return (
+      <div ref={root} className="p-5 space-y-4 text-base min-w-0" style={{ backgroundColor: host.backgroundColor, color: host.color, fontFamily: host.fontFamily }} aria-label={label} role="group">
+        <p className="uppercase tracking-wider font-bold text-xs">{label}</p>
+        <h4 className="font-bold text-3xl">Westbound tour tee</h4>
+        <p>$32</p>
+        {draft === 'Below price' && alert}
+        <div ref={primary} style={buttonStyle(host.accent, host.radius)} className="p-3 text-center font-bold">Add to cart (preview)</div>
+        {draft === 'Below add to cart' && alert}
+      </div>
+  )
+}
+
 type Props = { look: Look; saveLook: (look: Look) => void; placement: string; onPlace: (position: string) => void; plan: Plan; onChange: (plan: Plan) => void; onReview: (draft: Draft) => void }
 
 export default function NextStop({ look, saveLook, placement, onPlace, plan, onChange, onReview }: Props) {
@@ -33,16 +102,8 @@ export default function NextStop({ look, saveLook, placement, onPlace, plan, onC
   const [feedback, setFeedback] = useState('')
   const [style, setStyle] = useState(look)
   const host = style.dark ? night : paper
-  const widget = style.mode === 'veloce' ? veloce : host
-  const accent = style.mode === 'custom' ? style.color : widget.accent
+  const [compare, setCompare] = useState(false)
   const dirty = draft !== placement || (Boolean(draft) && (style.dark !== look.dark || style.mode !== look.mode || style.color !== look.color))
-  const alert = <div className="space-y-2 border p-3" style={{ backgroundColor: widget.backgroundColor, color: widget.color, fontFamily: widget.fontFamily, borderRadius: widget.radius }}>
-    <strong className="text-lg">Local drop alerts</strong>
-    <p>Choose pickup cities for the Westbound tee.</p>
-    <a href="#sample-pickup" className="flex items-center justify-center text-center min-h-11 p-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
-      style={{ ...buttonStyle(accent, widget.radius), transition: 'none', outlineColor: widget.color, border: '1px solid ' + widget.color }}
-      onClick={e => { e.preventDefault(); document.getElementById('sample-pickup')?.focus() }}>Choose pickup cities</a>
-  </div>
   const people = picks.length ? [...fans, { picks, eligible: consent }] : fans
   const eligible = people.filter(fan => fan.eligible)
   const base = eligible.filter(fan => fan.picks.includes(first)).length
@@ -95,6 +156,7 @@ export default function NextStop({ look, saveLook, placement, onPlace, plan, onC
               onChange={e => setStyle({ ...style, color: e.target.value })}/></label>
             <button type="button" className="underline min-h-11" onClick={() => setStyle({ ...style, mode: 'match', color: '#b73931' })}>Reset to site</button>
           </div>}
+          <label className="flex gap-2 items-center text-sm min-h-11"><input type="checkbox" checked={compare} onChange={e => setCompare(e.target.checked)}/>Compare another section</label>
         </fieldset>}
         <div className="flex gap-3 flex-wrap">
           <button type="button" disabled={!dirty}
@@ -108,13 +170,9 @@ export default function NextStop({ look, saveLook, placement, onPlace, plan, onC
         <p role="status" className="text-sm">{dirty ? 'Unsaved preview. ' : feedback + ' '}
           {placement ? 'Saved position: ' + placement : 'No placement saved.'}</p>
       </div>
-      <div className="p-5 space-y-4 text-base min-w-0" style={{ backgroundColor: host.backgroundColor, color: host.color, fontFamily: host.fontFamily }} aria-label="Sample product page" role="group">
-        <p className="uppercase tracking-wider font-bold text-xs">Product page preview</p>
-        <h4 className="font-bold text-3xl">Westbound tour tee</h4>
-        <p>$32</p>
-        {draft === 'Below price' && alert}
-        <div style={buttonStyle(host.accent, host.radius)} className="p-3 text-center font-bold">Add to cart (preview)</div>
-        {draft === 'Below add to cart' && alert}
+      <div className="min-w-0 space-y-2">
+        <StorePreview host={host} style={style} draft={draft} label="Sample product page"/>
+        {draft && compare && <StorePreview host={style.dark ? paper : night} style={{ ...style, mode: 'match' }} draft={draft} label="Second placement · site defaults"/>}
       </div>
     </section>
     <div className="grid xl:grid-cols-5 gap-5 items-start">
