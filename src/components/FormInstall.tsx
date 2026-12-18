@@ -1,0 +1,88 @@
+import { useState } from 'react'
+import { matchedEmbed } from '../lib/matched-embed.mjs'
+
+type Placement = { enabled?: boolean; id?: string; origin?: string }
+type Props = { base:string; widgetId:string; standard:string; placement?:Placement; close:()=>void }
+
+function site(value: string) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && !url.username && !url.password ? url.origin : ''
+  } catch { return '' }
+}
+
+function CopySelection({ value, link }: { value:string; link:boolean }) {
+  const [status,setStatus] = useState('')
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value)
+      setStatus(link ? 'Form link copied.' : 'Embed code copied.')
+    } catch {
+      setStatus('Clipboard unavailable. Select the text above and copy it manually.')
+    }
+  }
+  return <div className="space-y-2 min-w-0">
+    <textarea readOnly aria-label={link ? 'Hosted form link' : 'Selected embed code'} rows={link ? 2 : 5}
+      className="block w-full bg-brutal-fg text-brutal-yellow p-3 text-sm font-mono" value={value}
+      onFocus={event => event.target.select()} />
+    <div className="flex flex-wrap gap-3 items-center">
+      <button type="button" onClick={copy} className="bg-brutal-yellow border-2 border-brutal-fg font-bold px-4 min-h-11">
+        {link ? 'Copy form link' : 'Copy embed code'}
+      </button>
+      <span role="status" className="text-sm">{status}</span>
+    </div>
+  </div>
+}
+
+export default function FormInstall({base,widgetId,standard,placement,close}:Props) {
+  const [platform,setPlatform] = useState('Other website')
+  const [method,setMethod] = useState('standard')
+  const [address,setAddress] = useState('')
+  const url = base + '/' + encodeURIComponent(widgetId)
+  const approved = placement?.enabled === true && typeof placement.id === 'string' &&
+    /^[a-zA-Z0-9_-]{1,64}$/.test(placement.id) && /^[a-zA-Z0-9_-]{1,100}$/.test(widgetId) &&
+    placement.origin && site(placement.origin) === placement.origin ? placement.origin : ''
+  const link = method === 'link'
+  const match = method === 'match'
+  const allowed = !match || Boolean(approved && site(address) === approved)
+  const value = link ? url : match ? (allowed ? matchedEmbed(base,widgetId,placement?.id) : '') : standard
+  const controls = 'block mt-1 w-full min-h-11 border border-brutal-fg bg-white text-base px-2'
+  return <section aria-label="Install capture form" className="space-y-3 text-sm min-w-0">
+    <div className="flex items-center justify-between gap-2">
+      <h3 className="font-bold text-lg">Add this form to your site</h3>
+      <button type="button" className="underline min-h-11" onClick={close}>Close</button>
+    </div>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="min-w-0">Website platform
+        <select className={controls} value={platform} onChange={e=>setPlatform(e.target.value)}>
+          <option>Other website</option><option>WordPress</option><option>Squarespace</option>
+        </select>
+      </label>
+      <label className="min-w-0">Installation method
+        <select className={controls} value={method} onChange={e=>setMethod(e.target.value)}>
+          <option value="standard">Standard embed</option>
+          <option value="match" disabled={!approved}>Match my site</option>
+          <option value="link">Hosted form link</option>
+        </select>
+      </label>
+    </div>
+    {!approved && !link && <p>Match my site requires an approved website. You can use the standard embed or hosted link now.</p>}
+    {match && <div className="space-y-2">
+      <label>Published page URL
+        <input type="url" autoComplete="off" className={controls} value={address} placeholder="https://example.com/signup"
+          onChange={e=>setAddress(e.target.value)}/>
+      </label>
+      <p role="status" className="break-words">{allowed ? 'Page matches the approved site.' : 'Enter a page on '+approved+'. The www and non-www addresses are different.'}</p>
+    </div>}
+    {allowed && <>
+      <p>{link ? 'Paste this address into a button or text link.' :
+        platform === 'WordPress' ? 'Add a Custom HTML block and paste the code. Save and reopen the page to check that the editor kept the script.' :
+        platform === 'Squarespace' ? 'Paste the code into a Code Block in HTML mode. Check the published page while signed out.' :
+        'Paste the code into an HTML block where the form should appear.'}
+        {match && ' Place it in the same section as the button you want to match.'}</p>
+      <CopySelection key={value} value={value} link={link}/>
+      {!link && <button type="button" className="min-h-11 underline" onClick={()=>setMethod('link')}>Scripts or frames blocked? Use a hosted link</button>}
+      <p>Open the published page on your phone and check that the form and its consent options are visible before sharing.</p>
+    </>}
+  </section>
+}
