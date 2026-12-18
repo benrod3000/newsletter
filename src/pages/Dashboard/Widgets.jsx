@@ -1,3 +1,4 @@
+import CaptureRetention from '../../components/CaptureRetention'
 import { useEffect, useState, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { widgetsAPI, listsAPI } from '../../lib/api'
@@ -507,6 +508,8 @@ function WorkspaceWidgets({ workspaceId, role }) {
           </Btn>
         )}
       </div>
+
+      {step === 0 && role === 'owner' && <CaptureRetention workspaceId={workspaceId} />}
 
       {/* ======== WIZARD: Step 1 // Form setup ======== */}
       {step === 1 && (

@@ -4,11 +4,11 @@ import WidgetsPage from './Widgets'
 
 const m = vi.hoisted(() => ({
   session: { workspaceId: 'a', email: 'owner@example.invalid', role: 'owner' },
-  widgets: vi.fn(), analytics: vi.fn(), lists: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), toast: vi.fn(),
+  retention: vi.fn(), widgets: vi.fn(), analytics: vi.fn(), lists: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), toast: vi.fn(),
 }))
 vi.mock('../../stores/authStore', () => ({ useAuthStore: () => m.session }))
 vi.mock('../../lib/api', () => ({
-  widgetsAPI: { analytics: m.analytics, list: m.widgets, create: m.create, update: m.update, remove: m.remove },
+  widgetsAPI: { retention: m.retention, analytics: m.analytics, list: m.widgets, create: m.create, update: m.update, remove: m.remove },
   listsAPI: { list: m.lists },
 }))
 vi.mock('../../components/AssetPicker', () => ({ default: () => null }))
@@ -155,5 +155,35 @@ describe('per-form reporting', () => {
     expect(await screen.findByText('Performance is unavailable. Form editing remains available.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
     expect(screen.queryByText('50.0%')).not.toBeInTheDocument()
+  })
+})
+
+describe('Retained form data', () => {
+  it.each(['viewer', 'editor'])('keeps the preview hidden from %s', async role => {
+    m.session = { ...m.session, role }
+    render(<WidgetsPage />)
+    await screen.findByRole('heading', { name: 'Capture Forms' })
+    expect(screen.queryByText('Preview retained form data')).toBeNull()
+    expect(m.retention).not.toHaveBeenCalled()
+  })
+
+  it('loads counts only on request and removes the old results when a new window fails', async () => {
+    const data = { days: 90, cutoff: '2026-09-19T00:00:00Z', total: 27, detached: 12,
+      network: 27, browser: 27, location: 27, undated: 2 }
+    m.retention.mockResolvedValueOnce({ data }).mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ data: { ...data, days: 180, total: 0, detached: 0, network: 0, browser: 0, location: 0 } })
+    render(<WidgetsPage />)
+    fireEvent.click(await screen.findByText('Preview retained form data'))
+    expect(m.retention).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '90 days' }))
+    expect(await screen.findByText('Without a linked contact')).toBeInTheDocument()
+    expect(screen.getByText('12')).toBeInTheDocument()
+    expect(screen.getByText(/submission date is missing/)).toBeInTheDocument()
+    expect(m.retention).toHaveBeenCalledWith('a', 90, expect.anything())
+    fireEvent.click(screen.getByRole('button', { name: '180 days' }))
+    await screen.findByText(/Counts unavailable/)
+    expect(screen.queryByText('Without a linked contact')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Older submissions')).toBeInTheDocument()
   })
 })
