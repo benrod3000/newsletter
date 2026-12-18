@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 18, 2026",
       items: [
         {
+          title: "Which city would add more fans?",
+          body: "Try Next Stop in the demo. Choose where a fictional fan would travel for a merch drop, see which cities share fans and review a sample invitation without sending email."
+        },
+        {
           title: "Compare reach on your phone",
           body: "See post views and email eligibility side by side. Expand the contact rules when you need them, then follow one guide from signup to show night."
         },
