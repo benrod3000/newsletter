@@ -23,6 +23,8 @@ gsap.registerPlugin(ScrollTrigger)
 export default function LandingPage() {
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [sampleOptOut, setSampleOptOut] = useState(false)
+  const sampleEligible = sampleOptOut ? 8641 : 8642
   const [eligibleOnly, setEligibleOnly] = useState(false)
   const heroRef = useRef(null)
   const dashboardRef = useRef(null)
@@ -166,7 +168,7 @@ export default function LandingPage() {
                 <div className="grid grid-cols-3 gap-2 sm:gap-3">
                   {[
                     { label: 'In audience', short: 'Audience', value: 10310, tone: 'text-brutal-fg' },
-                    { label: 'Email-eligible', short: 'Eligible', value: 8642, tone: 'text-brutal-green' },
+                    { label: 'Email-eligible', short: 'Eligible', value: sampleEligible, tone: 'text-brutal-green' },
                     { label: 'Location coverage', short: 'Located', value: 8660, tone: 'text-brutal-yellow-text' },
                   ].map((kpi) => (
                     <div key={kpi.label} className="border-2 border-brutal-fg p-2 sm:p-3">
@@ -189,10 +191,10 @@ export default function LandingPage() {
                     <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted truncate">Consent source</span>
                   </div>
                   {[
-                    { name: 'ben@example.com', where: 'Austin, TX', state: 'Reachable', src: 'Capture form · 12 Mar', tone: 'text-brutal-green' },
+                    { name: 'ben@example.com', where: 'Los Angeles, CA', state: sampleOptOut ? 'Unsubscribed' : 'Reachable', src: sampleOptOut ? 'Unsubscribed · Today' : 'Capture form · 12 Mar', tone: sampleOptOut ? 'text-brutal-red' : 'text-brutal-green' },
                     { name: 'dana@example.com', where: 'Portland, OR', state: 'Reachable', src: 'CSV import · 04 Jan', tone: 'text-brutal-green' },
-                    { name: 'sam@example.com', where: 'Denver, CO', state: 'Unconfirmed', src: 'Capture form · 28 Aug', tone: 'text-brutal-yellow-text' },
-                    { name: 'rae@example.com', where: 'Austin, TX', state: 'Unsubscribed', src: 'Unsubscribed · 02 Sep', tone: 'text-brutal-red' },
+                    { name: 'sam@example.com', where: 'Denver, CO', state: 'Pending', src: 'Manual entry · 28 Aug', tone: 'text-brutal-yellow-text' },
+                    { name: 'rae@example.com', where: 'Los Angeles, CA', state: 'Unsubscribed', src: 'Unsubscribed · 02 Sep', tone: 'text-brutal-red' },
                   ].filter(row => !eligibleOnly || row.state === 'Reachable').map((row) => (
                     <div key={row.name} className="flex items-center justify-between gap-3 px-3 py-2.5 border-b border-brutal-fg/20 last:border-0">
                       <div className="min-w-0">
@@ -303,16 +305,15 @@ export default function LandingPage() {
           <div className="max-w-2xl space-y-5">
             <Badge variant="muted">Evidence</Badge>
             <h2 className="text-3xl sm:text-5xl font-heading uppercase tracking-tight leading-none">
-              Never wonder why you have{' '}
-              <span className="text-brutal-green">permission to contact someone.</span>
+              What happens when a fan{' '}
+              <span className="text-brutal-green">changes their mind?</span>
             </h2>
             <p className="text-base text-brutal-fg/70 leading-relaxed">
-              Most tools store a yes. Veloce stores what they said yes to, where it happened
-              and when, and recorded activity since then. Review the available evidence before contacting someone.
+              A fan joins your list before a Los Angeles show. Try unsubscribing them below to see what changes before your next announcement.
             </p>
           </div>
 
-          <p className="text-xs text-neutral-600">Illustrative contact record and consent timeline.</p>
+          <p className="text-xs text-neutral-600">Illustrative contact record and consent timeline. This simulation only changes the sample on this page.</p>
           {/* One large product visual rather than several small ones */}
           <div className="border border-neutral-200 bg-white shadow-sm">
             <div className="border-b-3 border-brutal-fg bg-brutal-surface px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
@@ -323,44 +324,46 @@ export default function LandingPage() {
                   <p className="text-[10px] text-brutal-muted uppercase tracking-wider truncate">ben@example.com</p>
                 </div>
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-brutal-green border-2 border-brutal-green px-2 py-1 shrink-0">Reachable</span>
+              <span className={`text-xs font-bold uppercase border-2 px-2 py-1 shrink-0 ${sampleOptOut ? 'text-brutal-red border-brutal-red' : 'text-brutal-green border-brutal-green'}`}>{sampleOptOut ? 'Unsubscribed' : 'Reachable'}</span>
             </div>
 
             <div className="grid lg:grid-cols-2">
               {/* Consent */}
               <div className="p-5 sm:p-7 space-y-4 border-b-3 lg:border-b-0 lg:border-r-3 border-brutal-fg">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Why you may contact them</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Original signup</p>
                 <div className="border-l-3 border-brutal-green pl-4 space-y-1">
                   <p className="text-sm leading-relaxed">
-                    &ldquo;Yes, email me about events and offers from South Congress Coffee.&rdquo;
+                    &ldquo;By submitting, you agree to receive emails from this sender.&rdquo;
                   </p>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Agreed 12 March 2026</p>
                 </div>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs pt-1">
                   {[
                     ['Source', 'Capture form, footer'],
-                    ['Confirmed', 'Yes, 12 March'],
-                    ['Consent version', 'v2'],
-                    ['Location', 'Austin, TX'],
+                    ['Signup method', 'Single opt-in'],
+                    ['Email permission', sampleOptOut ? 'Withdrawn' : 'Granted'],
+                    ['Location', 'Los Angeles, CA'],
                   ].map(([k, v]) => (
                     <div key={k} className="min-w-0">
                       <dt className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">{k}</dt>
-                      <dd className="font-bold truncate">{v}</dd>
+                      <dd className="font-bold break-words">{v}</dd>
                     </div>
                   ))}
                 </dl>
+                <p className="text-xs text-neutral-600">Single opt-in records the signup without verifying who controls the inbox.</p>
               </div>
 
               {/* Timeline */}
               <div className="p-5 sm:p-7 space-y-4">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Everything that has happened since</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Sample history</p>
                 <ol className="space-y-0">
                   {[
                     { when: '12 Mar', what: 'Signed up through the footer capture form' },
-                    { when: '12 Mar', what: 'Confirmed their email address' },
-                    { when: '02 Apr', what: 'Opened "Spring hours are changing"' },
-                    { when: '02 Apr', what: 'Clicked through to the opening times page' },
-                    { when: '19 Aug', what: 'Added to the Austin list' },
+                    { when: '12 Mar', what: 'Opted in to email tracking' },
+                    { when: '02 Apr', what: 'Show announcement open recorded' },
+                    { when: '02 Apr', what: 'Ticket link click recorded' },
+                    { when: '19 Aug', what: 'Added to the Los Angeles list' },
+                    ...(sampleOptOut ? [{ when: 'Today', what: 'Unsubscribed from marketing emails' }] : []),
                   ].map((ev, i, arr) => (
                     <li key={i} className="flex gap-3">
                       <div className="flex flex-col items-center shrink-0">
@@ -375,6 +378,16 @@ export default function LandingPage() {
                   ))}
                 </ol>
               </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-4 p-5 border-t-3 border-brutal-fg bg-brutal-surface">
+              <div role="status" aria-live="polite" aria-atomic="true">
+                <p className="text-sm font-bold">{sampleEligible.toLocaleString('en-US')} of 10,310 contacts eligible for email</p>
+                <p className="text-sm">{sampleOptOut ? 'Still on file. Excluded from the next broadcast.' : 'This fan is eligible for the next broadcast.'}</p>
+              </div>
+              <button type="button" className="min-h-11 px-4 py-2 text-sm font-bold border-2 border-brutal-fg bg-brutal-yellow text-brutal-fg focus-visible:outline-2 focus-visible:outline-offset-4"
+                onClick={() => setSampleOptOut(value => !value)}>
+                {sampleOptOut ? 'Reset example' : 'Simulate unsubscribe'}
+              </button>
             </div>
           </div>
         </div>

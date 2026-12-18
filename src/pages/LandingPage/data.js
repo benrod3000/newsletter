@@ -62,7 +62,7 @@ export const AUDIENCE_QUESTIONS = [
     key: 'When',
     icon: Clock,
     question: 'When does it make sense to reach out?',
-    body: 'Whether they confirmed, how recently they engaged, and whether anything since should stop you sending.',
+    body: 'Check current email permission, recent activity and any reason to exclude someone from a send.',
   },
 ]
 
@@ -77,13 +77,13 @@ export const REACHABILITY_STATES = [
     id: 'reachable',
     label: 'Reachable',
     tone: 'green',
-    detail: 'Confirmed, still consented, not suppressed, with an email address. Eligible for the confirmed email audience, not guaranteed delivery.',
+    detail: 'An email address, confirmed status, marketing permission and no suppression. Delivery can still vary.',
   },
   {
     id: 'pending',
-    label: 'Not yet confirmed',
+    label: 'Pending',
     tone: 'yellow',
-    detail: 'Signed up, never confirmed. In your audience, not in your send.',
+    detail: 'A pending record stays on file but is excluded from the confirmed audience.',
   },
   {
     id: 'blocked',

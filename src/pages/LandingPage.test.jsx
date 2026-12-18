@@ -59,9 +59,28 @@ describe('LandingPage', () => {
     // "Reachable" also labels rows in the hero mockup and the evidence card,
     // which is the point: the state shown in the product is the one explained here.
     expect(screen.getAllByText('Reachable').length).toBeGreaterThan(0)
-    expect(screen.getByText(/not yet confirmed/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/^pending$/i)[0]).toBeInTheDocument()
     expect(screen.getByText('Unreachable')).toBeInTheDocument()
-    expect(screen.getByText(/confirmed, still consented, not suppressed/i)).toBeInTheDocument()
+    expect(screen.getByText(/confirmed status, marketing permission and no suppression/i)).toBeInTheDocument()
+  })
+
+  it('distinguishes signup from inbox verification and keeps the sample in sync', () => {
+    renderPage()
+    expect(screen.getByText(/without verifying who controls the inbox/i)).toBeInTheDocument()
+    expect(screen.queryByText(/confirmed their email address/i)).toBeNull()
+    expect(screen.getByText('8,642')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: /email-eligible only/i }))
+    expect(screen.getAllByText('ben@example.com')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate unsubscribe' }))
+    expect(screen.getByText('8,641')).toBeInTheDocument()
+    expect(screen.getByText(/8,641 of 10,310/)).toBeInTheDocument()
+    expect(screen.getByText('Unsubscribed from marketing emails')).toBeInTheDocument()
+    expect(screen.getByText('Withdrawn')).toBeInTheDocument()
+    expect(screen.getAllByText('ben@example.com')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Reset example' }))
+    expect(screen.getByText('8,642')).toBeInTheDocument()
+    expect(screen.queryByText('Unsubscribed from marketing emails')).toBeNull()
+    expect(screen.getAllByText('ben@example.com')).toHaveLength(2)
   })
 
   it('lists only providers that exist', () => {
