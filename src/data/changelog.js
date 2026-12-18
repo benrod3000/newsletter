@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 17, 2026",
       items: [
         {
+          title: "Clearer scheduling and opt-out safeguards",
+          body: "Scheduled broadcasts show the earliest time they are eligible for processing, not a promise of exact delivery. Explicit email unsubscribe now withdraws marketing permission even when a contact was already suppressed. Owner-only bulk list cleanup is paused to preserve existing contacts and opt-out history.",
+        },
+        {
           title: "Background automations paused for safety",
           body: "Custom automation creation and execution, automatic confirmation reminders, seven-day pending-contact removal and automatic cleanup are paused. Existing contacts, opt-outs, saved definitions and past activity are retained. Settings distinguishes paused workflows from recorded on-demand activity. Normal reviewed broadcasts, initial signup confirmations and requested capture-form deliveries remain separate.",
         },

@@ -193,7 +193,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
         // person picking it is thinking in, and toISOString converts to the UTC
         // the API stores.
         await campaignsAPI.schedule(workspaceId, campaign.id, new Date(sendAt).toISOString(), reviewReceipt)
-        toast.addToast(`Scheduled for ${formatWhen(sendAt)}.`, 'success')
+        toast.addToast(`Scheduled. Eligible for processing from ${formatWhen(sendAt)}.`, 'success')
       } else {
         const { data } = await campaignsAPI.send(workspaceId, campaign.id, reviewReceipt)
         const body = data?.data ?? data
@@ -401,13 +401,13 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                     checked={when === 'now'}
                     onChange={() => { setWhen('now'); setAcknowledged(false) }}
                     label="Send now"
-                    hint="Goes out immediately"
+                    hint="Submit for processing now"
                   />
                   <WhenOption
                     checked={when === 'later'}
                     onChange={() => { setWhen('later'); setAcknowledged(false) }}
                     label="Schedule"
-                    hint="Pick a date and time"
+                    hint="Pick the earliest start time"
                   />
                 </div>
 
@@ -417,7 +417,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                       htmlFor="send-at"
                       className="block text-[10px] font-bold uppercase tracking-wider text-brutal-muted"
                     >
-                      Send at ({timeZoneLabel()})
+                      Start no earlier than ({timeZoneLabel()})
                     </label>
                     <input
                       id="send-at"
@@ -440,7 +440,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                 <p className="text-xs font-bold">
                   {when === 'later'
                     ? scheduleValid
-                      ? `This will go out on ${formatWhen(sendAt)} and cannot be undone once it starts. You can unschedule it before then.`
+                      ? `Eligible for processing from ${formatWhen(sendAt)}. The scheduler normally checks for due broadcasts every five minutes; processing and delivery can be delayed. You can unschedule before processing begins.`
                       : 'Pick a time in the future.'
                     : 'This cannot be undone. Once sending starts, the emails are on their way.'}
                 </p>
