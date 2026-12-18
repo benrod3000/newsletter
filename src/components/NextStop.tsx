@@ -26,11 +26,13 @@ export default function NextStop({ placement, onPlace, plan, onChange, onReview 
   const people = picks.length ? [...fans, { picks, eligible: consent }] : fans
   const eligible = people.filter(fan => fan.eligible)
   const base = eligible.filter(fan => fan.picks.includes(first)).length
-  const stops = cities.map((name, i) => {
+  const markets = cities.map((name, i) => {
     const local = eligible.filter(fan => fan.picks.includes(i))
     const shared = local.filter(fan => fan.picks.includes(first)).length
-    return { name, i, shared, total: local.length, added: local.length - shared }
-  }).filter(stop => stop.i !== first).sort((a,b) => b.added - a.added)
+    const interested = people.filter(fan => fan.picks.includes(i)).length
+    return { name, i, interested, shared, total: local.length, added: local.length - shared }
+  })
+  const stops = markets.filter(stop => stop.i !== first).sort((a,b) => b.added - a.added)
   const best = stops[0]
   const update = (next: Plan) => {
     setNotice('')
@@ -101,6 +103,29 @@ export default function NextStop({ placement, onPlace, plan, onChange, onReview 
         </div>
       </div>
       <div className="xl:col-span-3 space-y-4 min-w-0">
+        <section aria-label="Merchant dashboard" className="space-y-3 border-b-2 border-brutal-fg pb-5">
+          <h3 className="font-heading text-3xl">Westbound tee interest</h3>
+          <dl className="grid grid-cols-3 gap-2 text-xs" aria-live="polite" aria-atomic="true">
+            {[['Unique fans', people.length], ['Can email', eligible.length], ['Excluded', people.length - eligible.length]].map(([label, value]) =>
+              <div key={label} className="border-t-2 border-brutal-fg py-2">
+                <dt>{label}</dt><dd className="text-3xl font-bold tabular-nums">{value}</dd>
+              </div>)}
+          </dl>
+          <p className="text-sm">Each fan counts once above and in every city they chose. Only fans with email permission enter review.</p>
+          {markets.map(market => <div key={market.name} className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-300 pt-2">
+            <div>
+              <h4 className="font-bold">{market.name}</h4>
+              <p className="text-sm">{market.interested} interested · {market.interested - market.total} excluded</p>
+            </div>
+            <button type="button" disabled={!market.total}
+              aria-label={'Review ' + market.total + ' fans in ' + market.name + ' only'}
+              className="border-2 border-brutal-fg font-bold min-h-11 px-3 text-sm disabled:opacity-50"
+              onClick={() => onReview({ count: market.total, label: 'Next Stop · ' + market.name,
+                subject: 'Westbound tee drop in ' + market.name })}>
+              Review {market.total} fans
+            </button>
+          </div>)}
+        </section>
         <h3 className="font-bold text-sm">Compare second stops</h3>
         <label className="flex items-center flex-wrap gap-3 text-sm">First stop
           <select className="min-h-11 p-2 border border-neutral-400 bg-white text-base" value={first}
