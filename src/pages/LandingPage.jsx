@@ -1,3 +1,4 @@
+import AlgorithmSwitch from './LandingPage/AlgorithmSwitch'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useReveal, useScrollReveal, useTerminalReveal } from '../hooks/use-gsap.jsx'
@@ -95,11 +96,9 @@ export default function LandingPage() {
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
 
       {/* ═══ 1. HERO ═══════════════════════════════════════
-          The product visual lives in this section rather than below it, so the
-          app is on screen without scrolling past two argument sections first.
-          It used to hang off the next section on a negative margin. */}
-      <Section padding="pt-16 sm:pt-24 pb-12 sm:pb-20" className="bg-white">
-        <div ref={heroRef} className="max-w-4xl mx-auto space-y-7">
+          The switch below leads into the sample workspace. */}
+      <Section padding="pt-10 sm:pt-16 pb-8 sm:pb-12" className="bg-white">
+        <div ref={heroRef} className="max-w-4xl mx-auto space-y-5">
           <Badge variant="muted">Audience intelligence and email marketing</Badge>
 
           <h1 className="text-display leading-[0.85]">
@@ -112,7 +111,7 @@ export default function LandingPage() {
           </p>
 
           <p className="text-base sm:text-lg text-brutal-fg/70 leading-relaxed max-w-2xl">
-            Collect contacts, understand their consent, target by location and send meaningful newsletters through your own email provider.
+            Collect signups, find fans by location and send newsletters through your own email provider.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center pt-1">
@@ -124,16 +123,23 @@ export default function LandingPage() {
             </Btn>
           </div>
 
-          <p className="text-sm text-neutral-600">Explore a fictional audience, change a radius and see who you can reach. Compare tour markets and review a sample broadcast. No account required.</p>
-          <a href="/audience-discovery.html" className="inline-flex items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">Analyze your own audience privately <ArrowRight size={15} aria-hidden="true"/></a>
+          <a href="#algorithm-switch" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">What if you lost access to your social account? ↓</a>
 
           <p className="text-[10px] text-brutal-muted font-bold uppercase tracking-wider">
             Free to start · Bring your own provider · Provider sending costs apply
           </p>
         </div>
 
+      </Section>
+
+      <AlgorithmSwitch eligible={sampleEligible} />
+
+      <Section padding="py-10 sm:py-16" className="bg-white">
         {/* Product visual */}
-        <div ref={dashboardRef} className="mt-14 sm:mt-20 max-w-6xl mx-auto">
+        <div className="max-w-6xl mx-auto mb-5">
+          <a href="/audience-discovery.html" className="inline-flex items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">Analyze your own audience privately <ArrowRight size={15} aria-hidden="true"/></a>
+        </div>
+        <div ref={dashboardRef} className="max-w-6xl mx-auto">
           <div className="border border-neutral-200 bg-white shadow-sm overflow-hidden">
             {/* Window chrome */}
             <div className="border-b-3 border-brutal-fg bg-brutal-surface px-4 py-2 flex items-center gap-3">
@@ -214,25 +220,6 @@ export default function LandingPage() {
         </div>
       </Section>
 
-      {/* ═══ 2. THE PROBLEM ════════════════════════════════
-          Short by design. It exists to say why the product exists, then move on. */}
-      <Section padding="py-14 sm:py-20" className="border-t border-neutral-200">
-        <div className="max-w-2xl mx-auto space-y-5 text-center">
-          <Badge variant="muted">The problem</Badge>
-          <h2 className="text-3xl sm:text-5xl font-heading uppercase tracking-tight leading-none">
-            Your audience is{' '}
-            <span className="text-brutal-green">scattered.</span>
-          </h2>
-          <p className="text-base sm:text-lg text-brutal-fg/75 leading-relaxed">
-            Names in one platform. Email addresses in another. Phone numbers in a
-            spreadsheet. Consent somewhere else, if it was written down at all.
-          </p>
-          <p className="text-base sm:text-lg font-bold leading-relaxed">
-            Veloce keeps the evidence together, so who you can contact stops being a guess.
-          </p>
-        </div>
-      </Section>
-
       {/* ═══ 3. WHO / WHY / WHEN ═══════════════════════════
           The centre of the page. Deliberately unboxed: three ideas with room
           around them, rather than three more bordered cards. */}
@@ -270,8 +257,8 @@ export default function LandingPage() {
           <div className="max-w-2xl space-y-5">
             <Badge variant="default">Reachability</Badge>
             <h2 className="text-3xl sm:text-5xl font-heading uppercase tracking-tight leading-none">
-              A list of 10,000 is not{' '}
-              <span className="text-brutal-yellow">10,000 people you can email.</span>
+              10,310 contacts.{' '}
+              <span className="text-brutal-yellow">{sampleEligible.toLocaleString('en-US')} eligible for email.</span>
             </h2>
             <p className="text-sm sm:text-base opacity-70 leading-relaxed">
               Being in your database is not the same as being contactable. Veloce works out
@@ -485,11 +472,11 @@ export default function LandingPage() {
       <Section padding="py-20 sm:py-24" className="border-t border-neutral-200 bg-brutal-fg text-brutal-bg">
         <div className="text-center space-y-7 max-w-2xl mx-auto">
           <h2 className="text-3xl sm:text-5xl font-heading uppercase tracking-tight leading-none">
-            Own the list.{' '}
-            <span className="text-brutal-yellow">Know why you can use it.</span>
+            You should be able to{' '}
+            <span className="text-brutal-yellow">leave us, too.</span>
           </h2>
           <p className="text-sm sm:text-base opacity-70 leading-relaxed max-w-lg mx-auto">
-            Free to start. You connect your own provider and pay them directly for what you send.
+            Export your contacts as a CSV, including marketing permission, tracking choices and suppression status. Keep opt-outs in place wherever you go.
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-3 items-stretch sm:items-center">
             <Btn variant="primary" size="lg" icon={<ArrowRight size={16} />} onClick={() => navigate('/signup')}>
@@ -499,6 +486,10 @@ export default function LandingPage() {
               Explore the demo
             </Btn>
           </div>
+          <a className="inline-flex items-center min-h-11 text-sm font-bold underline underline-offset-4 text-brutal-yellow"
+            href={sampleExport(sampleOptOut)} download="veloce-sample-contacts.csv">
+            Download the four sample contacts (CSV)
+          </a>
           <Annotation className="justify-center !text-brutal-bg/50">Bring your own Resend, SES or SendGrid · Provider sending costs apply</Annotation>
         </div>
       </Section>
@@ -559,4 +550,16 @@ export default function LandingPage() {
       </footer>
     </>
   )
+}
+
+// Fictional constants only. No visitor input or workspace data enters this download.
+function sampleExport(optedOut) {
+  const rows = [
+    'email,first_name,last_name,phone_number,date_of_birth,country,region,city,timezone,locale,utm_source,utm_medium,utm_campaign,consent_email_marketing,consent_analytics_tracking,status,created_at',
+    `ben@example.com,Ben,,,,US,CA,Los Angeles,America/Los_Angeles,en,,,,${!optedOut},${!optedOut},${optedOut ? 'suppressed' : 'confirmed'},2026-03-12T18:00:00.000Z`,
+    'dana@example.com,Dana,,,,US,OR,Portland,America/Los_Angeles,en,,,,true,false,confirmed,2026-01-04T18:00:00.000Z',
+    'sam@example.com,Sam,,,,US,CO,Denver,America/Denver,en,,,,false,false,pending,2026-08-28T18:00:00.000Z',
+    'rae@example.com,Rae,,,,US,CA,Los Angeles,America/Los_Angeles,en,,,,false,false,suppressed,2026-03-20T18:00:00.000Z',
+  ]
+  return 'data:text/csv;charset=utf-8,' + encodeURIComponent(rows.join('\r\n') + '\r\n')
 }
