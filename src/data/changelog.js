@@ -28,7 +28,7 @@ export const CHANGELOG = [
       items: [
         {
           title: "Choose how to install a Capture Form",
-          body: "Choose WordPress, Squarespace or another website, then copy the displayed embed code or a hosted form link. Forms with an approved site can check the page address before copying matched code."
+          body: "Choose WordPress, Squarespace or another website, then copy the displayed embed code or a hosted form link. Forms with an approved site can check the page address before copying matched code. Open the installation test to check the button color and corners on the published page without submitting the form."
         },
         {
           title: "Compare reach on your phone",

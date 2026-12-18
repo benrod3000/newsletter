@@ -46,3 +46,17 @@ it('keeps manual copy available when the clipboard is unavailable',async()=>{
   await screen.findByText(/Clipboard unavailable/)
   expect(screen.getByLabelText('Selected embed code')).toHaveValue('standard snippet')
 })
+
+it('opens a placement-specific test only on the approved page without opener access',()=>{
+  render(<FormInstall {...props} placement={placement}/>)
+  choose('match')
+  const type=(value:string)=>fireEvent.change(screen.getByLabelText('Published page URL'),{target:{value}})
+  type('https://other.invalid')
+  expect(screen.queryByText('Test my installation')).toBeNull()
+  type('https://shop.invalid/show')
+  const testLink=screen.getByRole('link',{name:'Test my installation'})
+  expect(testLink.getAttribute('href')).toBe('https://shop.invalid/show#veloce-test=block1&form=tee')
+  expect(testLink.getAttribute('rel')).toBe('noopener noreferrer')
+  type('https://shop.invalid/#/events')
+  expect(screen.queryByText('Test my installation')).toBeNull()
+})

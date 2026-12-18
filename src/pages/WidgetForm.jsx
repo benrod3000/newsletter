@@ -49,6 +49,35 @@ function PublicCaptureForm({ id }) {
       return
     }
   }, [widget])
+  const [checkTicket, setCheckTicket] = useState(null)
+  useEffect(() => {
+    const config = widget?.verified_placement
+    if (config?.enabled !== true || window.parent === window) return
+    function check(event) {
+      const msg = event.data
+      if (event.source === window.parent && event.origin === config.origin && msg?.id === config.id &&
+          msg.type === 'veloce.check.v1' && typeof msg.ticket === 'string' && /^[a-f0-9-]{36}$/.test(msg.ticket)) {
+        setCheckTicket(msg.ticket)
+      }
+    }
+    window.addEventListener('message',check)
+    return () => window.removeEventListener('message',check)
+  }, [widget])
+  useEffect(() => {
+    if (!checkTicket || !placementStyle) return
+    const config = widget?.verified_placement
+    if (config?.enabled !== true) return
+    const timer = setTimeout(() => {
+      const button = document.querySelector('form button[type="submit"]')
+      const css = button && getComputedStyle(button)
+      const expected = placementStyle.fill.slice(1).match(/../g).map(pair => parseInt(pair,16)).join(', ')
+      const matched = Boolean(button && button.offsetWidth && button.offsetHeight && css.visibility === 'visible' &&
+        css.backgroundColor === 'rgb(' + expected + ')' && css.borderRadius === placementStyle.radius + 'px')
+      window.parent.postMessage({type:'veloce.result.v1',id:config.id,ticket:checkTicket,matched},config.origin)
+      setCheckTicket(null)
+    },350)
+    return () => clearTimeout(timer)
+  }, [checkTicket,placementStyle,widget])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)

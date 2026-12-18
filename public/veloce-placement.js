@@ -8,6 +8,17 @@
   if (new URL(frame.src).origin !== origin) return
   const section = frame.closest('section,article') || frame.parentElement
   const action = section.querySelector('button,[data-veloce-accent]')
+  const test = new URLSearchParams(location.hash.slice(1))
+  const testing = test.get('veloce-test') === id && new URL(frame.src).pathname === '/w/'+test.get('form')
+  const status = testing ? document.createElement('p') : null
+  let timer, ticket
+  if (status) {
+    status.setAttribute('role','status')
+    status.style.cssText='background:#fff;color:#111;padding:12px;border:2px solid currentColor;font:16px/1.5 sans-serif'
+    status.textContent='Veloce is checking this installation…'
+    frame.before(status)
+    timer=setTimeout(()=>{ status.textContent='Veloce could not confirm the form. Check the approved site address and republish the complete embed.' },8000)
+  }
   let ready = false
   function color(value, fallback) {
     const rgb = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(value)
@@ -24,9 +35,23 @@
       radius:Math.max(0,Math.min(32,Math.round(parseFloat(button?.borderRadius)||0))),
     }
     frame.contentWindow.postMessage({type:'veloce.style.v1',id,theme},origin)
+    if (status) {
+      ticket=crypto.randomUUID()
+      frame.contentWindow.postMessage({type:'veloce.check.v1',id,ticket},origin)
+    }
   }
   function receive(e) {
     if (e.source!==frame.contentWindow || e.origin!==origin) return
+    if (status && ticket && e.data?.type==='veloce.result.v1' && e.data.id===id && e.data.ticket===ticket) {
+      clearTimeout(timer)
+      ticket=null
+      const visible=frame.getBoundingClientRect()
+      status.textContent=visible.width<1 || visible.height<1 || getComputedStyle(frame).visibility==='hidden'
+        ? 'Veloce found a hidden frame. Check the page layout.'
+        : e.data.matched===true
+          ? 'Veloce found the form. Button color and corners match the applied settings. No signup was sent by this check.'
+          : 'Veloce reached the form but could not confirm the button styling. Check the preview and republish.'
+    }
     if (e.data?.type==='veloce.ready.v1' && e.data.id===id) {
       ready=true
       update()
@@ -43,6 +68,8 @@
     if (frame.isConnected) return
     observer.disconnect()
     removal.disconnect()
+    clearTimeout(timer)
+    status?.remove()
     window.removeEventListener('message',receive)
     window.removeEventListener('resize',update)
     section.removeEventListener('transitionend',update)

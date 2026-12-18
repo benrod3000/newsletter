@@ -83,11 +83,13 @@ export async function checkBridge(browser) {
 
 async function checkRealForm(browser) {
   const host='https://publisher.invalid', forms='https://forms.invalid'
+  let submissions=0
   const code=matchedEmbed(forms+'/w','fixture','primary')
   const page=await browser.newPage({ viewport:{width:375,height:812} })
   page.setDefaultTimeout(8000)
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url())
+    if (route.request().method()==='POST' && url.pathname.endsWith('/submit')) submissions++
     if ([host,'https://other.invalid'].includes(url.origin)) {
       return route.fulfill({contentType:'text/html',body:'<section style="font-family:Georgia,serif"><button style="background:#123456;border-radius:13px">Shop</button>'+code+'</section>'})
     }
@@ -117,7 +119,20 @@ async function checkRealForm(browser) {
       await waitColor('rgb(171, 205, 18)')
     }
     assert.equal(await page.locator('a').getAttribute('href'),forms+'/w/fixture')
+    assert.equal(await page.locator('section > [role=status]').count(),0)
+    await page.goto(origin+'/published#veloce-test=primary&form=fixture')
+    const report=page.locator('section > [role=status]')
+    if (origin===host) {
+      await report.filter({hasText:'Button color and corners match'}).waitFor()
+      const testFrame=page.frame({url:forms+'/w/fixture'})
+      await testFrame.locator('button[type=submit]').evaluate(el=>el.style.setProperty('border-radius','30px','important'))
+      await page.evaluate(()=>window.dispatchEvent(new Event('resize')))
+      await report.filter({hasText:'could not confirm the button styling'}).waitFor()
+    } else {
+      await report.filter({hasText:'could not confirm the form'}).waitFor({timeout:12000})
+    }
   }
   await page.close()
+  assert.equal(submissions,0)
   console.log('Generated snippet and built Capture Form passed')
 }

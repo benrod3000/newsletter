@@ -46,6 +46,9 @@ export default function FormInstall({base,widgetId,standard,placement,close}:Pro
   const match = method === 'match'
   const allowed = !match || Boolean(approved && site(address) === approved)
   const value = link ? url : match ? (allowed ? matchedEmbed(base,widgetId,placement?.id) : '') : standard
+  const target = match && allowed ? new URL(address) : null
+  const hashRoute = Boolean(target?.hash)
+  if (target && !hashRoute) target.hash = new URLSearchParams({ 'veloce-test': placement?.id ?? '', form: widgetId }).toString()
   const controls = 'block mt-1 w-full min-h-11 border border-brutal-fg bg-white text-base px-2'
   return <section aria-label="Install capture form" className="space-y-3 text-sm min-w-0">
     <div className="flex items-center justify-between gap-2">
@@ -81,6 +84,12 @@ export default function FormInstall({base,widgetId,standard,placement,close}:Pro
         'Paste the code into an HTML block where the form should appear.'}
         {match && ' Place it in the same section as the button you want to match.'}</p>
       <CopySelection key={value} value={value} link={link}/>
+      {target && <div className="space-y-2 border-l-4 border-brutal-green pl-3">
+        {hashRoute ? <p>Use the published page URL without a fragment for this check. For hash-based sites, inspect the form manually.</p> : <>
+          <a href={target.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 font-bold underline">Test my installation</a>
+          <p>After publishing, open the test page and look for a result above the form. This checks the signup button without submitting. No result? Confirm the page kept both the iframe and script, or try the hosted link.</p>
+        </>}
+      </div>}
       {!link && <button type="button" className="min-h-11 underline" onClick={()=>setMethod('link')}>Scripts or frames blocked? Use a hosted link</button>}
       <p>Open the published page on your phone and check that the form and its consent options are visible before sharing.</p>
     </>}
