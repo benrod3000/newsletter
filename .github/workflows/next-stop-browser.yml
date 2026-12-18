@@ -2,6 +2,9 @@ name: Next Stop browser
 on:
   pull_request:
     paths:
+      - 'scripts/domain-proof-lab.mjs'
+      - 'src/components/FormInstall.tsx'
+      - 'src/pages/Dashboard/Widgets.jsx'
       - 'public/veloce-placement.js'
       - 'src/lib/matched-embed.mjs'
       - 'src/pages/WidgetForm.jsx'
@@ -24,6 +27,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: node --test scripts/domain-proof-lab.mjs
       - run: npm ci
       - run: npm run build
       - run: npm install --ignore-scripts --no-save --package-lock=false playwright-core@1.56.1
