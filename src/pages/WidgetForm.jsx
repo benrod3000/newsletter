@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useEmbedHeight } from '../hooks/use-embed-height'
 import { useParams } from 'react-router-dom'
 import axios from 'axios'
+import { SMS_ENABLED } from '../lib/features'
 import CaptureFormView from '../components/CaptureFormView'
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'
@@ -64,6 +65,7 @@ function PublicCaptureForm({ id }) {
   const widgetType = widget?.type || 'lead_magnet'
   const collectLocation = widget?.collect_location !== false
 
+  const allowTexts = SMS_ENABLED && widget?.sms_enabled === true
   const loadWidget = useCallback(async () => {
     try {
       const { data } = await axios.get(`${API_URL}/api/public/forms/${id}`)
@@ -125,10 +127,13 @@ function PublicCaptureForm({ id }) {
       };
       if (firstName.trim()) payload.first_name = firstName.trim();
       if (lastName.trim()) payload.last_name = lastName.trim();
-      if (phone.trim()) { payload.phone = phone.trim(); payload.sms_consent = smsConsent; }
+      if (phone.trim()) payload.phone = phone.trim()
+      if (allowTexts && smsConsent && widget.fields?.phone?.required === true) {
+        payload.sms_consent = true
+        payload.sms_notice = 'sms-checkbox-v1'
+      }
       if (postal.trim()) payload.postal_code = postal.trim();
       if (message.trim()) payload.message = message.trim();
-      if (widgetType === 'sms_list') payload.sms_consent = true;
       if (collectLocation && geoCoords) {
         payload.browser_latitude = geoCoords.latitude;
         payload.browser_longitude = geoCoords.longitude;
@@ -212,6 +217,7 @@ function PublicCaptureForm({ id }) {
   return (
     <CaptureFormView
       widget={widget}
+      allowTexts={allowTexts}
       {...{ email, firstName, lastName, phone, smsConsent, analyticsConsent, setAnalyticsConsent, postal, message,
         geoCoords, geoLoading, geoRequested, submitting, submitted, downloadUrl, emailSent, error,
         setEmail, setFirstName, setLastName, setPhone, setSmsConsent, setPostal,

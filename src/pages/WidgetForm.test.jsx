@@ -124,3 +124,29 @@ describe('Capture Form retries', () => {
     expect(ids[2]).not.toBe(ids[0])
   })
 })
+
+describe('Phone collection with text signups disabled', () => {
+  it('collects the number without offering or inferring text consent', async () => {
+    axios.get.mockResolvedValueOnce({ data: { widget: {
+      size: 'small', type: 'newsletter', fields: { phone: { required: true } },
+      button_text: 'Join', success_message: 'Saved successfully', collect_location: false,
+    } } })
+    axios.post.mockReset().mockResolvedValueOnce({ data: { ok: true } })
+    renderWidget()
+    const email = await screen.findByLabelText('Email address')
+    fireEvent.change(email, { target: { value: 'first@example.test' } })
+    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '+12135550127' } })
+    expect(screen.queryByText(/Text me about events/i)).toBeNull()
+    fireEvent.submit(email.closest('form'))
+    await screen.findByText('Saved successfully')
+    const payload = axios.post.mock.calls[0][1]
+    expect(payload.phone).toBe('+12135550127')
+    expect(payload).not.toHaveProperty('sms_consent')
+  })
+  it('shows an unavailable notice on legacy SMS embeds', async () => {
+    axios.get.mockResolvedValueOnce({ data: { widget: { type: 'sms_list' } } })
+    renderWidget()
+    await screen.findByText(/Text signups are currently unavailable/)
+    expect(screen.queryByLabelText('Email address')).toBeNull()
+  })
+})

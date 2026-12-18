@@ -9,7 +9,7 @@ const noop = () => {}
 export default function CaptureFormView({
   widget, preview = false, email = '', firstName = '', lastName = '', phone = '',
   analyticsConsent = false, setAnalyticsConsent = noop,
-  smsConsent = false, postal = '', message = '', geoCoords = null,
+  allowTexts = false, smsConsent = false, postal = '', message = '', geoCoords = null,
   geoLoading = false, geoRequested = false, submitting = false, submitted = false,
   downloadUrl = null, emailSent = false, error = '',
   setEmail = noop, setFirstName = noop, setLastName = noop, setPhone = noop,
@@ -20,6 +20,9 @@ export default function CaptureFormView({
   const fields = widget.fields || { email: { required: true } }
   const styles = widget.styles || {}
   const widgetType = widget.type || 'lead_magnet'
+  if (widgetType === 'sms_list' && (!allowTexts || !fields.phone?.required)) {
+    return <p role="status" className="p-4 bg-brutal-bg text-sm font-bold text-brutal-fg">Text signups are currently unavailable.</p>
+  }
   const collectLocation = widget.collect_location !== false
 
   // 'slim' is a single strip: field and button on one row, no header,
@@ -220,7 +223,7 @@ export default function CaptureFormView({
                         name="tel"
                         autoComplete="tel"
                         value={phone}
-                        onChange={e => setPhone(e.target.value)}
+                        onChange={e => { setPhone(e.target.value); setSmsConsent(false) }}
                         placeholder="Phone number"
                         required
                         className={inputCls}
@@ -228,15 +231,16 @@ export default function CaptureFormView({
                       {phone.length > 0 && phone.length < 10 && (
                         <p className="text-[9px] text-brutal-muted font-bold">Enter 10-digit number e.g. 5125550199</p>
                       )}
-                      {widgetType !== 'sms_list' && (
+                      {allowTexts && (
                         <label className="flex items-center gap-2 cursor-pointer">
                           <input
                             type="checkbox"
+                            required={widgetType === 'sms_list'}
                             checked={smsConsent}
                             onChange={e => setSmsConsent(e.target.checked)}
                             className="w-4 h-4 border-3 border-brutal-fg accent-brutal-green"
                           />
-                          <span className="text-[10px] font-bold text-brutal-fg/70 uppercase tracking-wider">Text me about events &amp; offers</span>
+                          <span className="text-[10px] font-bold text-brutal-fg/70 uppercase tracking-wider">Text me about events &amp; offers at this number. Existing text preferences stay unchanged.</span>
                         </label>
                       )}
                     </div>
