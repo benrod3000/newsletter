@@ -11,7 +11,15 @@
   const test = new URLSearchParams(location.hash.slice(1))
   const testing = test.get('veloce-test') === id && new URL(frame.src).pathname === '/w/'+test.get('form')
   const status = testing ? document.createElement('p') : null
-  let timer, ticket
+  let timer, ticket, palette
+  const sample = testing ? document.createElement('input') : null
+  if (sample) {
+    sample.type='text'
+    sample.readOnly=true
+    sample.setAttribute('aria-label','Detected button and background colors')
+    sample.style.cssText='display:block;max-width:100%;font:16px monospace;background:white;color:black;padding:8px'
+    sample.addEventListener('click',()=>sample.select())
+  }
   if (status) {
     status.setAttribute('role','status')
     status.style.cssText='background:#fff;color:#111;padding:12px;border:2px solid currentColor;font:16px/1.5 sans-serif'
@@ -36,6 +44,12 @@
     }
     frame.contentWindow.postMessage({type:'veloce.style.v1',id,theme},origin)
     if (status) {
+      sample.remove()
+      const solid = style => style?.backgroundImage==='none' && style.opacity==='1'
+        ? color(style.backgroundColor,null) : null
+      const primary=solid(button)
+      const secondary=solid(css)
+      palette=primary && secondary ? primary+' '+secondary : null
       ticket=crypto.randomUUID()
       frame.contentWindow.postMessage({type:'veloce.check.v1',id,ticket},origin)
     }
@@ -51,6 +65,15 @@
         : e.data.matched===true
           ? 'Veloce found the form. Button color and corners match the applied settings. No signup was sent by this check.'
           : 'Veloce reached the form but could not confirm the button styling. Check the preview and republish.'
+      if (e.data.matched===true && visible.width>=1 && visible.height>=1 && getComputedStyle(frame).visibility!=='hidden') {
+        if (palette) {
+          status.textContent+=' Copy both colors into Settings under Import site colors.'
+          sample.value=palette
+          status.after(sample)
+        } else {
+          status.textContent+=' To import colors, use a solid button and section background.'
+        }
+      }
     }
     if (e.data?.type==='veloce.ready.v1' && e.data.id===id) {
       ready=true
@@ -70,6 +93,7 @@
     removal.disconnect()
     clearTimeout(timer)
     status?.remove()
+    sample?.remove()
     window.removeEventListener('message',receive)
     window.removeEventListener('resize',update)
     section.removeEventListener('transitionend',update)
