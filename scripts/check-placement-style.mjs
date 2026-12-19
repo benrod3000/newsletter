@@ -112,6 +112,11 @@ async function checkRealForm(browser) {
     const waitColor=rgb=>frame.waitForFunction(value=>getComputedStyle(document.querySelector('button[type=submit]')).backgroundColor===value,rgb)
     if (origin===host) {
       await waitColor('rgb(18, 52, 86)')
+      // Color and radius can finish transitioning on different frames.
+      await frame.waitForFunction(() => {
+        const button = document.querySelector('button[type=submit]')
+        return button && getComputedStyle(button).borderRadius === '13px'
+      })
       assert.equal(await submit.evaluate(el=>getComputedStyle(el).borderRadius),'13px')
       await page.locator('section button').evaluate(el=>{el.style.backgroundColor='#783411'})
       await waitColor('rgb(120, 52, 17)')
