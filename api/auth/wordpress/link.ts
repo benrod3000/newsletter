@@ -9,7 +9,10 @@ export default {
     const origin=process.env.WORDPRESS_LINK_ORIGIN
     const api=process.env.WORDPRESS_LINK_API_ORIGIN
     const url=new URL(request.url)
-    if(process.env.WORDPRESS_LINK_ENABLED!=='true' || !origin || !api ||
+    const dry=process.env.WORDPRESS_LINK_PREFLIGHT==='true'
+    if(dry && (request.method!=='GET' || url.searchParams.get('error')!=='access_denied' ||
+      url.searchParams.has('code') || url.searchParams.getAll('error').length!==1)) return reject('disabled')
+    if((!dry && process.env.WORDPRESS_LINK_ENABLED!=='true') || !origin || !api ||
        url.origin!==origin || url.protocol!=='https:' || url.pathname!==path ||
        !URL.canParse(api) || new URL(api).origin!==api || !api.startsWith('https://') ||
        api===origin) return reject('disabled')

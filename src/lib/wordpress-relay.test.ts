@@ -48,3 +48,45 @@ it('fails closed on disabled or cross-origin requests and unexpected HTML',async
   network.mockResolvedValueOnce(new Response('<html>'))
   expect(await (await post()).json()).toEqual({status:'rejected'})
 })
+
+it('proves cancellation routing without secrets or credential forwarding',async()=>{
+  const {preflight}=await import('../../scripts/wp-preflight.mjs')
+  vi.stubEnv('WORDPRESS_LINK_ENABLED','false')
+  vi.stubEnv('WORDPRESS_LINK_PREFLIGHT','true')
+  network.mockImplementation(async url=>{
+    const target=origin+'/dashboard/settings#wp-link=state='+url.searchParams.get('state')
+    return new Response(null,{status:303,headers:{location:target}})
+  })
+  expect(await preflight(origin,(url,init)=>relay.fetch(new Request(url,init)))).toBe(origin+path)
+  vi.stubEnv('WORDPRESS_LINK_ENABLED','true')
+  expect(await (await post()).json()).toEqual({status:'disabled'})
+  const callback=await relay.fetch(new Request(origin+path+'?error=access_denied&code=example'))
+  expect(callback.headers.has('location')).toBe(false)
+  expect(network).toHaveBeenCalledTimes(1)
+})
+it('refuses the production origin, a page fallback and wrong redirects',async()=>{
+  const {preflight}=await import('../../scripts/wp-preflight.mjs')
+  await expect(preflight('https://newsletter.brod3000.com',network)).rejects.toThrow()
+  expect(network).not.toHaveBeenCalled()
+  network.mockResolvedValueOnce(new Response('<html>'))
+  await expect(preflight(origin,network)).rejects.toThrow()
+  network.mockResolvedValueOnce(new Response(null,{status:303,headers:{location:'https://other.invalid'}}))
+  await expect(preflight(origin,network)).rejects.toThrow()
+})
+
+it('fails preflight if a code callback is still active',async()=>{
+  const {preflight}=await import('../../scripts/wp-preflight.mjs')
+  await expect(preflight('https://newsletter.brod3000.com.',network)).rejects.toThrow()
+  expect(network).not.toHaveBeenCalled()
+  network.mockImplementation(async input=>{
+    const query=new URL(input).searchParams
+    if(query.has('error')) return new Response(null,{status:303,headers:{
+      location:origin+'/dashboard/settings#wp-link=state='+query.get('state'),
+      'cache-control':'private, no-store','referrer-policy':'no-referrer'
+    }})
+    if(query.has('code')) return new Response(null,{status:303,headers:{location:origin}})
+    return Response.json({status:'disabled'})
+  })
+  await expect(preflight(origin,network)).rejects.toThrow(/code callbacks/)
+  expect(network).toHaveBeenCalledTimes(3)
+})
