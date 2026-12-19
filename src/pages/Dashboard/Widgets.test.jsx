@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import WidgetsPage from './Widgets'
+import { MemoryRouter } from 'react-router-dom'
+import { stagePreview } from '../../lib/preview-draft'
+import Widgets from './Widgets'
+function WidgetsPage({state}) {
+  return <MemoryRouter initialEntries={[{pathname:'/dashboard/widgets',state}]}><Widgets/></MemoryRouter>
+}
 
 const m = vi.hoisted(() => ({
   session: { workspaceId: 'a', email: 'owner@example.invalid', role: 'owner' },
@@ -186,4 +191,19 @@ describe('Retained form data', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Older submissions')).toBeInTheDocument()
   })
+})
+
+it.each(['small','medium'])('opens an unsaved %s signup without publishing',async kind=>{
+  const state=stagePreview({workspaceId:'a',kind,title:'LA updates',theme:{primary_color:'#123456'}})
+  render(<WidgetsPage state={state}/>)
+  expect(await screen.findByLabelText('Form name')).toHaveValue('LA updates')
+  expect(screen.getByRole('button',{name:/Build a following/i})).toHaveAttribute('aria-pressed','true')
+  expect(m.create).not.toHaveBeenCalled()
+  expect(m.update).not.toHaveBeenCalled()
+})
+it('ignores a draft reference for another workspace',async()=>{
+  const state=stagePreview({workspaceId:'b',kind:'medium',title:'Other brand'})
+  render(<WidgetsPage state={state}/>)
+  await screen.findByRole('button',{name:/new form/i})
+  expect(screen.queryByDisplayValue('Other brand')).toBeNull()
 })

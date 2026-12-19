@@ -28,7 +28,7 @@ export const CHANGELOG = [
       items: [
         {
           title: "Preview your brand before your first broadcast",
-          body: "Owners and editors with no broadcasts can compare a newsletter, signup form and hosted subscription page on the dashboard. Try your own headline without saving a draft or publishing anything."
+          body: "Owners and editors with no broadcasts can compare a newsletter, signup form and hosted subscription page on the dashboard. Try your own headline, then open an unsaved draft in the matching editor. Newsletter drafts can include the selected logo. Review your content and settings before saving."
         },
         {
           title: "Start a broadcast with your brand",

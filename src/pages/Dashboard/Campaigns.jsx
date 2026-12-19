@@ -1,3 +1,4 @@
+import { headlineHtml, usePreviewDraft } from '../../lib/preview-draft'
 import { useEffect, useState, useRef, useCallback, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, ChevronLeft, ChevronRight, FileText, Plus, Smartphone } from 'lucide-react'
@@ -18,11 +19,12 @@ import { SMS_ENABLED } from '../../lib/features'
 import { smsSegments, estimateSmsCost, withoutNonGsm, MAX_SMS_SEGMENTS } from '../../lib/sms-segments'
 
 export default function CampaignsPage() {
-  const { workspaceId, email } = useAuthStore()
-  return <WorkspaceBroadcasts key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} email={email} />
+  const { workspaceId, email, role } = useAuthStore()
+  return <WorkspaceBroadcasts key={JSON.stringify([workspaceId, email, role])} workspaceId={workspaceId} email={email} role={role} />
 }
 
-function WorkspaceBroadcasts({ workspaceId, email }) {
+function WorkspaceBroadcasts({ workspaceId, email, role }) {
+  const seed = usePreviewDraft(workspaceId, role, 'campaign')
   const toast = useToast()
   const [campaigns, setCampaigns] = useState([])
   const [lists, setLists] = useState([])
@@ -33,10 +35,10 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
   const [viewMode, setViewMode] = useState('cards')
   const [calendarMonth, setCalendarMonth] = useState(new Date().getMonth())
   const [calendarYear, setCalendarYear] = useState(new Date().getFullYear())
-  const [editingId, setEditingId] = useState(null)
-  const [editCampaign, setEditCampaign] = useState(null)
-  const [editContent, setEditContent] = useState('')
-  const [editSubject, setEditSubject] = useState('')
+  const [editingId, setEditingId] = useState(seed ? 'new' : null)
+  const [editCampaign, setEditCampaign] = useState(seed ? { name: '', title: '', subject: seed.title, audience: 'confirmed', status: 'draft' } : null)
+  const [editContent, setEditContent] = useState(() => seed ? headlineHtml(seed) : '')
+  const [editSubject, setEditSubject] = useState(seed?.title || '')
   const [editAudience, setEditAudience] = useState('confirmed')
   const [listsError, setListsError] = useState(null)
   const [autosaving, setAutosaving] = useState(false)

@@ -1,3 +1,4 @@
+import { usePreviewDraft } from '../../lib/preview-draft'
 import { BrandPreset } from '../../components/BrandProfile'
 import PlacementInstall from '../../components/PlacementInstall'
 import CaptureRetention from '../../components/CaptureRetention'
@@ -159,6 +160,7 @@ function BuilderProgress({ step }) {
 }
 
 function WorkspaceWidgets({ workspaceId, role }) {
+  const seed = usePreviewDraft(workspaceId, role, 'form')
   const canEdit = role === 'owner' || role === 'editor'
   const writeLock = useRef(false)
   const toast = useToast()
@@ -179,16 +181,21 @@ function WorkspaceWidgets({ workspaceId, role }) {
   const [listsLoading, setListsLoading] = useState(true)
   const [previewWidth, setPreviewWidth] = useState('desktop')
   const [previewSuccess, setPreviewSuccess] = useState(false)
-  const [step, setStep] = useState(0) // 0=list, 1=setup, 2=permission, 3=design, 4=review
+  const [step, setStep] = useState(seed ? 1 : 0) // 0=list, 1=setup, 2=permission, 3=design, 4=review
   const [editingId, setEditingId] = useState(null)
   const [removingId, setRemovingId] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [saving, setSaving] = useState(false)
   const [intelligenceId, setIntelligenceId] = useState(null)
   const [showEmbed, setShowEmbed] = useState(null) // widget id whose embed modal is open
-  const [form, setForm] = useState({ ...DEFAULT_FORM })
+  const [form, setForm] = useState(() => seed ? {
+    ...DEFAULT_FORM, name: seed.title, headline: seed.title, slug: generateSlug(seed.title) || 'form-'+crypto.randomUUID(),
+    type: 'newsletter', size: seed.kind, styles: seed.theme, collect_location: false,
+    description: 'Get the latest updates by email.', button_text: 'Subscribe',
+    success_message: 'Thank you for signing up.',
+  } : { ...DEFAULT_FORM })
   const [errors, setErrors] = useState({})
-  const [isDirty, setIsDirty] = useState(false)
+  const [isDirty, setIsDirty] = useState(Boolean(seed))
   const [confirmDiscard, setConfirmDiscard] = useState(null) // 'cancel' or 'back'
 
   useEffect(() => {
