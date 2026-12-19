@@ -83,11 +83,13 @@ export async function checkBridge(browser) {
 
 async function checkRealForm(browser) {
   const host='https://publisher.invalid', forms='https://forms.invalid'
+  let submissions=0
   const code=matchedEmbed(forms+'/w','fixture','primary')
   const page=await browser.newPage({ viewport:{width:375,height:812} })
   page.setDefaultTimeout(8000)
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url())
+    if (route.request().method()==='POST' && url.pathname.endsWith('/submit')) submissions++
     if ([host,'https://other.invalid'].includes(url.origin)) {
       return route.fulfill({contentType:'text/html',body:'<section style="font-family:Georgia,serif"><button style="background:#123456;border-radius:13px">Shop</button>'+code+'</section>'})
     }
@@ -110,14 +112,40 @@ async function checkRealForm(browser) {
     const waitColor=rgb=>frame.waitForFunction(value=>getComputedStyle(document.querySelector('button[type=submit]')).backgroundColor===value,rgb)
     if (origin===host) {
       await waitColor('rgb(18, 52, 86)')
-      assert.equal(await submit.evaluate(el=>el.style.borderRadius),'13px')
+      // Color and radius can finish transitioning on different frames.
+      await frame.waitForFunction(() => {
+        const button = document.querySelector('button[type=submit]')
+        return button && getComputedStyle(button).borderRadius === '13px'
+      })
+      assert.equal(await submit.evaluate(el=>getComputedStyle(el).borderRadius),'13px')
       await page.locator('section button').evaluate(el=>{el.style.backgroundColor='#783411'})
       await waitColor('rgb(120, 52, 17)')
     } else {
       await waitColor('rgb(171, 205, 18)')
     }
     assert.equal(await page.locator('a').getAttribute('href'),forms+'/w/fixture')
+    assert.equal(await page.locator('section > [role=status]').count(),0)
+    await page.goto(origin+'/published#veloce-test=primary&form=fixture')
+    page.on('pageerror',err=>console.log('DiagnosticError',err.message))
+    const report=page.locator('section > [role=status]')
+    if (origin===host) {
+      try { await report.filter({hasText:'Button color and corners match'}).waitFor() }
+      catch (error) {
+        console.log('DiagnosticError',await report.allTextContents(),page.url(),await page.frame({url:forms+'/w/fixture'})?.evaluate(()=>{
+          const button=document.querySelector('form button[type=submit]')
+          return button ? [getComputedStyle(button).backgroundColor,getComputedStyle(button).borderRadius,button.offsetWidth,button.offsetHeight] : 'missing'
+        }))
+        throw error
+      }
+      const testFrame=page.frame({url:forms+'/w/fixture'})
+      await testFrame.locator('button[type=submit]').evaluate(el=>el.style.setProperty('border-radius','30px','important'))
+      await page.evaluate(()=>window.dispatchEvent(new Event('resize')))
+      await report.filter({hasText:'could not confirm the button styling'}).waitFor()
+    } else {
+      await report.filter({hasText:'could not confirm the form'}).waitFor({timeout:12000})
+    }
   }
   await page.close()
+  assert.equal(submissions,0)
   console.log('Generated snippet and built Capture Form passed')
 }

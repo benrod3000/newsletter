@@ -100,7 +100,7 @@
   }
 
   /* Brutalist: no rounded corners */
-  input, select, textarea, button {
+  input, select, textarea, button:not([data-matched-button="true"]) {
     border-radius: 0 !important;
   }
 
