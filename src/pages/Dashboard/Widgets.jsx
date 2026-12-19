@@ -1,4 +1,4 @@
-import FormInstall from '../../components/FormInstall'
+import PlacementInstall from '../../components/PlacementInstall'
 import CaptureRetention from '../../components/CaptureRetention'
 import { useEffect, useState, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
@@ -1101,7 +1101,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                   {/* Embed code panel (inline expand) */}
                   {showEmbed === w.id && (
                     <div className="border-t-3 border-brutal-fg bg-brutal-surface p-6 space-y-3">
-                      <FormInstall base={EMBED_BASE} widgetId={w.id} placement={w.verified_placement}
+                      <PlacementInstall key={w.id} workspaceId={workspaceId} owner={role === 'owner'} base={EMBED_BASE} widgetId={w.id} placement={w.verified_placement}
                         standard={buildEmbedCode(w.id, w.size, Object.keys(w.fields || { email: {} }).length)}
                         close={() => setShowEmbed(null)} />
                       {w.collect_location !== false && <p className="text-[10px] font-bold text-brutal-green uppercase">
