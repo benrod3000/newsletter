@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { brandingAPI } from '../lib/api'
 import { brandTheme } from '../lib/brand-profile'
 
@@ -62,13 +62,26 @@ export function BrandPreset({workspaceId,apply}:{workspaceId:string;apply:(theme
 type Palette = {primary:string;secondary:string}
 
 export function ImportSiteColors({onApply}:{onApply:(colors:Palette)=>void}) {
-  const [pair,setPair]=useState('')
+  // An incoming link is an editable suggestion, never proof of site ownership.
+  const [suggestion]=useState(()=>{
+    const parts=/^#brand-colors=([a-f0-9]{6})-([a-f0-9]{6})$/i.exec(window.location.hash)
+    return parts ? '#'+parts[1]+' #'+parts[2] : ''
+  })
+  const [pair,setPair]=useState(suggestion)
+  const panel=useRef<HTMLDetailsElement>(null)
+  useEffect(()=>{
+    if (!suggestion || !panel.current) return
+    panel.current.open=true
+    panel.current.querySelector('summary')?.focus()
+    window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search)
+  },[suggestion])
   const [applied,setApplied]=useState(false)
   const match=/^(#[0-9a-f]{6})\s+(#[0-9a-f]{6})$/i.exec(pair.trim())
   const colors=match ? {primary:match[1],secondary:match[2]} : null
-  return <details className="space-y-3">
+  return <details ref={panel} className="space-y-3">
     <summary className="font-bold cursor-pointer">Import site colors</summary>
     <p className="text-sm">Run Test my installation on an approved site. Copy the two colors shown above the form, or enter a button and background color manually.</p>
+    {suggestion && pair===suggestion && <p className="text-sm">These colors came from a link. Check the preview and your current workspace before applying them.</p>}
     <label className="block text-sm">Button and background colors
       <input value={pair} maxLength={48} placeholder="#123456 #fffaf0" autoComplete="off"
         className="block w-full p-3 border border-neutral-400 font-mono"
@@ -79,6 +92,7 @@ export function ImportSiteColors({onApply}:{onApply:(colors:Palette)=>void}) {
       <BrandPreview colors={colors}/>
       <button type="button" className="min-h-11 px-3 font-bold bg-brutal-yellow"
         onClick={()=>{onApply(colors);setPair('');setApplied(true)}}>Use these colors</button>
+      <button type="button" className="min-h-11 px-3 underline" onClick={()=>setPair('')}>Clear preview</button>
     </>}
     {applied && <p role="status">Colors added to your draft. Review your changes before selecting Save Branding.</p>}
   </details>
