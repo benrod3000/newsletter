@@ -92,3 +92,21 @@ it.each(['WordPress','Squarespace','Shopify','Other website'])('keeps the %s pre
   choose('link')
   expect(screen.queryByText('Preview form before installing')).toBeNull()
 })
+
+it('keeps the original address until the owner chooses the approved page',()=>{
+  render(<FormInstall {...props} placement={placement}/>)
+  choose('match')
+  const input=screen.getByLabelText('Published page URL')
+  const type=(value:string)=>fireEvent.change(input,{target:{value}})
+  for(const value of ['http://a@shop.invalid','https://shop.invalid.other.invalid','https://shop.invalid:8443','http://shop.invalid/?key=x','http://shop.invalid/#/events']){
+    type(value)
+    expect(screen.queryByRole('button',{name:/^Use https/})).toBeNull()
+  }
+  type('http://www.shop.invalid//events/tickets')
+  expect(input).toHaveValue('http://www.shop.invalid//events/tickets')
+  expect(screen.queryByText('Copy embed code')).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'Use https://shop.invalid//events/tickets'}))
+  expect(input).toHaveValue('https://shop.invalid//events/tickets')
+  expect(screen.getByText('Copy embed code')).toBeInTheDocument()
+  expect(screen.getByText('Test my installation')).toHaveAttribute('href','https://shop.invalid//events/tickets#veloce-test=block1&form=tee')
+})
