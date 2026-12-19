@@ -1,3 +1,4 @@
+import BrandStarter, { BrandHeader } from './BrandStarter'
 import { useCallback, useState, useEffect } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -47,7 +48,7 @@ const ToolbarButton = ({ active, onClick, children, title }) => (
   </button>
 )
 
-export default function EmailEditor({ content, onChange, onSave, saving, readOnly = false }) {
+export default function EmailEditor({ starterWorkspace, content, onChange, onSave, saving, readOnly = false }) {
   const [showTags, setShowTags] = useState(false)
   const [linkPromptOpen, setLinkPromptOpen] = useState(false)
   const [imagePromptOpen, setImagePromptOpen] = useState(false)
@@ -72,6 +73,7 @@ export default function EmailEditor({ content, onChange, onSave, saving, readOnl
 
   const editor = useEditor({
     extensions: [
+      BrandHeader,
       StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
       Link.configure({ openOnClick: false, HTMLAttributes: { class: 'underline text-brutal-green' } }),
       Image.configure({ HTMLAttributes: { class: 'max-w-full border-2 border-brutal-fg' } }),
@@ -163,6 +165,8 @@ export default function EmailEditor({ content, onChange, onSave, saving, readOnl
 
   return (
     <div className="border border-neutral-200 bg-white" aria-busy={saving}>
+      {starterWorkspace && !htmlMode && !previewMode && !splitMode && editor.isEmpty && !readOnly &&
+        <BrandStarter key={starterWorkspace} workspaceId={starterWorkspace} editor={editor}/>}
       {/* Toolbar */}
       <fieldset disabled={readOnly} aria-label="Formatting and draft tools" className="border-b border-neutral-200 bg-brutal-bg px-2 py-2 flex flex-wrap items-center gap-1 min-w-0">
         <ToolbarButton active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold">B</ToolbarButton>

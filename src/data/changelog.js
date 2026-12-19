@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 18, 2026",
       items: [
         {
+          title: "Start a broadcast with your brand",
+          body: "In an empty new broadcast, preview an editable headline with your workspace colors and font. Add it to the draft when ready. Later brand changes leave that headline as you designed it."
+        },
+        {
           title: "Review a logo from your website",
           body: "A successful installation check can suggest up to three logo images hosted on your approved site. Owners can check the address, preview an image and add it to the branding draft before saving. For logos hosted elsewhere, enter the logo URL in Settings."
         },

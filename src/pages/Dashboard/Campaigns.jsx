@@ -630,6 +630,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
               <label className="block text-xs font-medium text-brutal-muted mb-1">Email Content</label>
               <Suspense fallback={<div className="border border-neutral-200 bg-white p-8 text-xs font-medium text-brutal-muted" role="status">Loading editor…</div>}>
                 <EmailEditor
+                  starterWorkspace={editingId === 'new' && (!editContent || editContent === '<p></p>') ? workspaceId : undefined}
                   content={editContent}
                   onChange={setEditContent}
                   onSave={() => saveDraft()}
