@@ -1,3 +1,5 @@
+import WordpressAccount from '../../components/WordpressAccount'
+import { hasWordpressReturn } from '../../lib/wordpress-return'
 import Integrations from '../../components/Integrations'
 import LogoSuggestion from '../../components/LogoSuggestion'
 import { BrandPreferences, BrandPreview, ImportSiteColors } from '../../components/BrandProfile'
@@ -96,7 +98,7 @@ function WorkspaceSettings({ workspaceId, role }) {
   const saveLock = useRef(false)
   const baseline = useRef(null)
   const toast = useToast()
-  const [activeTab, setActiveTab] = useState('branding')
+  const [activeTab, setActiveTab] = useState(() => import.meta.env.VITE_WORDPRESS_LINK === 'true' && hasWordpressReturn() ? 'security' : 'branding')
   const [team, setTeam] = useState([])
   const [teamLoading, setTeamLoading] = useState(false)
   const [inviteEmail, setInviteEmail] = useState('')
@@ -1062,6 +1064,7 @@ function WorkspaceSettings({ workspaceId, role }) {
       {/* Security Tab */}
       {activeTab === 'security' && <div className="dashboard-stack">
 
+        {import.meta.env.VITE_WORDPRESS_LINK === 'true' && <WordpressAccount totp={totpEnabled}/>}
         {/* Two-Factor Authentication */}
         <div className="border border-neutral-200 bg-white p-4 sm:p-6">
           <div className="flex items-center gap-3 mb-4">

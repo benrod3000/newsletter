@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 18, 2026",
       items: [
         {
+          title: "Manage your WordPress.com identity",
+          body: "Where enabled, link or unlink your WordPress.com account in Settings under Security. Linking requires matching email addresses, your Veloce password and any enabled authenticator code. This does not give Veloce access to your website."
+        },
+        {
           title: "Manage site approvals in Settings",
           body: "Owners can open Integrations to find a Capture Form, check its approved site and review pending verification. Where verification is enabled, cancel a replacement or revoke an approval. Brand imports still require review."
         },
