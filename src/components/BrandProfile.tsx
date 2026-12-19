@@ -22,7 +22,7 @@ export function BrandPreview({colors,appearance}:{colors:unknown;appearance?:App
   if (!theme) return <p role="status">Enter two valid hex colors to preview your brand.</p>
   return <section aria-label="Brand profile preview" className="space-y-3">
     <h3 className="font-bold">Brand profile preview</h3>
-    <div className="grid sm:grid-cols-2 gap-3"><Sample theme={theme} appearance={appearance} form={false}/><Sample theme={theme} form/></div>
+    <div className="grid sm:grid-cols-2 gap-3"><Sample theme={theme} appearance={appearance} form={false}/><Sample theme={theme} appearance={appearance} form/></div>
     <p className="text-sm">Primary sets the button color. Secondary sets the background. Text automatically switches between black and white for readability. These samples don’t change existing forms or emails.</p>
   </section>
 }
