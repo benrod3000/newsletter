@@ -1,3 +1,4 @@
+import './lib/wordpress-return'
 import './instrument'
 
 import { StrictMode } from 'react'
