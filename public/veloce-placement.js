@@ -7,7 +7,9 @@
   const origin = new URL(script.src).origin
   if (new URL(frame.src).origin !== origin) return
   const section = frame.closest('section,article') || frame.parentElement
-  const action = section.querySelector('button,[data-veloce-accent]')
+  const action = section.querySelector('[data-veloce-accent]') ||
+    section.querySelector('a.wp-block-button__link,a.sqs-block-button-element,a.sqs-button-element--primary') ||
+    section.querySelector('button')
   const test = new URLSearchParams(location.hash.slice(1))
   const testing = test.get('veloce-test') === id && new URL(frame.src).pathname === '/w/'+test.get('form')
   const status = testing ? document.createElement('p') : null
