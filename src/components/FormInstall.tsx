@@ -58,7 +58,7 @@ export default function FormInstall({base,widgetId,standard,placement,close}:Pro
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="min-w-0">Website platform
         <select className={controls} value={platform} onChange={e=>setPlatform(e.target.value)}>
-          <option>Other website</option><option>WordPress</option><option>Squarespace</option>
+          <option>Other website</option><option>Shopify</option><option>WordPress</option><option>Squarespace</option>
         </select>
       </label>
       <label className="min-w-0">Installation method
@@ -78,7 +78,13 @@ export default function FormInstall({base,widgetId,standard,placement,close}:Pro
       <p role="status" className="break-words">{allowed ? 'Page matches the approved site.' : 'Enter a page on '+approved+'. The www and non-www addresses are different.'}</p>
     </div>}
     {allowed && <>
-      <p>{link ? 'Paste this address into a button or text link.' :
+      <p>{link ? (
+        platform === 'Shopify' ? 'In the theme editor, choose a section with a button. Set its label and paste the form address into the button link. Preview the template before saving.' :
+        platform === 'WordPress' ? 'Add a Buttons block. Enter your button text, select the button and use the link tool to paste the form address. Apply the link and preview the page.' :
+        platform === 'Squarespace' ? 'Add a Button Block. Enter your button text and set its link to the form address. Save and preview the page.' :
+        'Paste this address into a button or text link.'
+      ) :
+        platform === 'Shopify' ? 'Open the target template in the theme editor. Add a Custom Liquid section if available, paste the code and preview before saving. Changes can affect every page using this template. If unavailable, use a hosted link.' :
         platform === 'WordPress' ? 'Add a Custom HTML block and paste the code. Save and reopen the page to check that the editor kept the script.' :
         platform === 'Squarespace' ? 'Paste the code into a Code Block in HTML mode. Check the published page while signed out.' :
         'Paste the code into an HTML block where the form should appear.'}
@@ -90,7 +96,13 @@ export default function FormInstall({base,widgetId,standard,placement,close}:Pro
           <p>After publishing, open the test page and look for a result above the form. This checks the signup button without submitting. No result? Confirm the page kept both the iframe and script, or try the hosted link.</p>
         </>}
       </div>}
-      {!link && <button type="button" className="min-h-11 underline" onClick={()=>setMethod('link')}>Scripts or frames blocked? Use a hosted link</button>}
+      {link ? <div className="space-y-2">
+        <p>Your button uses your website’s styling. The form opens on a separate page. No code or DNS changes required.</p>
+        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 font-bold underline">Preview hosted form</a>
+      </div> : <div>
+        <button type="button" className="min-h-11 underline" onClick={()=>setMethod('link')}>Scripts or frames blocked? Use a hosted link</button>
+        <p>You can also use this link with your site’s own button. No DNS changes required.</p>
+      </div>}
       <p>Open the published page on your phone and check that the form and its consent options are visible before sharing.</p>
     </>}
   </section>
