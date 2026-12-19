@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 19, 2026",
       items: [
         {
+          title: "Preview a form before installing it on Squarespace",
+          body: "Check fields and consent text before you paste the embed. Match my site now recognizes more WordPress and Squarespace buttons and font families, and refreshes when you switch between light and dark themes."
+        },
+        {
           title: "Return to Security after WordPress.com approval",
           body: "Where account linking is enabled, finish the connection in the same browser and Veloce session that started it. Settings shows whether your account is linked after you return."
         }
