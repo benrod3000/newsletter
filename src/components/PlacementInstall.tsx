@@ -3,9 +3,13 @@ import { widgetsAPI } from '../lib/api'
 import FormInstall from './FormInstall'
 
 type Props = ComponentProps<typeof FormInstall> & { workspaceId:string; owner:boolean }
+type SummaryProps = { workspaceId:string; owner:true; widgetId:string; summary:true }
 type Challenge = {name:string; value:string; expires:number}
 
-export default function PlacementInstall({workspaceId,owner,...props}:Props) {
+export default function PlacementInstall({workspaceId,owner,...props}:Props|SummaryProps) {
+  const summary='summary' in props
+  const [loadState,setLoadState]=useState('Checking approval…')
+  const [attempt,setAttempt]=useState(0)
   const [active,setActive] = useState<Props['placement']>()
   const [ready,setReady] = useState(false)
   const [origin,setOrigin] = useState('')
@@ -26,12 +30,12 @@ export default function PlacementInstall({workspaceId,owner,...props}:Props) {
             setProof(data.pending)
           }
           setReady(true)
-        }
-      } catch { /* Standard installation works independently. */ }
+        } else if (current) setLoadState(data.status==='disabled'?'Site verification is disabled.':'Approval status unavailable.')
+      } catch { if (current) setLoadState('Approval status unavailable.') }
     }
     void read()
     return ()=>{ current=false }
-  },[owner,workspaceId,widgetId])
+  },[owner,workspaceId,widgetId,attempt])
 
   async function change(action:'issue'|'verify'|'cancel'|'revoke') {
     if (busy || (action==='revoke' && !window.confirm('Remove site approval and cancel pending verification for this form?'))) return
@@ -69,10 +73,15 @@ export default function PlacementInstall({workspaceId,owner,...props}:Props) {
     } catch { setMessage('Connection interrupted. Reopen installation to check status.') }
     finally { setBusy(false) }
   }
-  const placement = ready ? active : props.placement
+  if (summary && !ready) return <div className="text-sm" role="status">{loadState}
+    {loadState==='Approval status unavailable.' && <button type="button" className="ml-3 underline min-h-11"
+      onClick={()=>{setLoadState('Checking approval…');setAttempt(n=>n+1)}}>Retry</button>}
+  </div>
+  const placement = ready ? active : 'placement' in props ? props.placement : undefined
   return <>
     {owner && ready && <details className="border-2 border-brutal-fg p-4 mb-4">
-      <summary className="font-bold cursor-pointer">Site verification {active?.origin && ' · '+active.origin}</summary>
+      <summary className="font-bold cursor-pointer">{summary ? (active?.origin?'Approved · '+active.origin:'No approved site') : 'Site verification'+(active?.origin?' · '+active.origin:'')}
+        {summary && proof && <span className="block text-sm font-normal break-all">Pending verification · {origin}</span>}</summary>
       <fieldset disabled={busy} className="space-y-3 mt-3 text-sm min-w-0">
         <p>Approve one site for theme matching for 30 days. Verifying another site replaces the current approval.</p>
         <label className="block">Website origin
@@ -91,6 +100,6 @@ export default function PlacementInstall({workspaceId,owner,...props}:Props) {
       </fieldset>
       <p role="status">{busy?'Checking…':message}</p>
     </details>}
-    <FormInstall {...props} key={placement?.origin || 'standard'} placement={placement}/>
+    {!('summary' in props) && <FormInstall {...props} key={placement?.origin || 'standard'} placement={placement}/>}
   </>
 }
