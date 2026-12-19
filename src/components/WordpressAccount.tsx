@@ -15,9 +15,10 @@ export function authorizationUrl(value?:string){
 export default function WordpressAccount({totp}:{totp:boolean|null}){
   const [status,setStatus]=useState('checking')
   const [message,setMessage]=useState('')
+  const [emailOnly,setEmailOnly]=useState(false)
   const [busy,setBusy]=useState(false)
   const [version,setVersion]=useState(0)
-  const task=useRef<Promise<{status:string;message:string}>|null>(null)
+  const task=useRef<Promise<{status:string;message:string;emailOnly?:boolean}>|null>(null)
   useEffect(()=>{
     let current=true
     async function check(){
@@ -31,15 +32,26 @@ export default function WordpressAccount({totp}:{totp:boolean|null}){
           note=result.data.status==='linked'?'Account linked.':code?'Link could not be confirmed. Check the email addresses and try again.':'Link cancelled.'
         }
         const {data}=await wordpressLink('status')
-        return {status:['linked','unlinked','disabled'].includes(data.status)?data.status:'error',message:note}
+        return {emailOnly:data.emailOnly===true,status:['linked','unlinked','disabled'].includes(data.status)?data.status:'error',message:note}
       } catch {return {status:'error',message:'Could not check the connection. Refresh to confirm its status.'}}
     }
     task.current ??=check()
-    void task.current.then(result=>{if(current){setStatus(result.status);setMessage(result.message)}})
+    void task.current.then(result=>{if(current){setEmailOnly(result.emailOnly===true);setStatus(result.status);setMessage(result.message)}})
     return ()=>{current=false}
   },[version])
   if(status==='disabled') return null
   const linked=status==='linked'
+  async function requestCode(){
+    if(busy) return
+    setBusy(true)
+    setMessage('')
+    const failed='Could not send a code. Wait a few minutes and try again.'
+    try {
+      const {data}=await wordpressLink('email',{intent:linked?'unlink':'link'})
+      setMessage(data.status==='sent'?'Check your Veloce account email. Enter the eight-digit code here within 10 minutes.':failed)
+    } catch { setMessage(failed) }
+    finally { setBusy(false) }
+  }
   return <section className="border border-neutral-200 bg-white p-4 space-y-3 text-sm" aria-label="WordPress.com account">
     <h3 className="text-lg font-bold">WordPress.com account</h3>
     <p>Link your identity using the same email address. Website access and WordPress.com sign-in are separate and remain unavailable here.</p>
@@ -50,23 +62,31 @@ export default function WordpressAccount({totp}:{totp:boolean|null}){
       if(busy || totp===null) return
       const form=event.currentTarget
       const fields=new FormData(form)
+      const emailCode=String(fields.get('emailCode') || '').trim()
       const password=String(fields.get('password') || '')
       const code=String(fields.get('code') || '')
       form.reset()
       setBusy(true)
       setMessage('')
       try {
-        const {data}=await wordpressLink(linked?'unlink':'begin',{password,code})
+        const {data}=await wordpressLink(linked?'unlink':'begin',emailOnly?{emailCode,code}:{password,code})
         if(linked && data.status==='unlinked'){setStatus('unlinked');setMessage('Account disconnected.');return}
         const url=authorizationUrl(data.url)
         if(!linked && data.status==='redirect' && url){window.location.assign(url);return}
-        setMessage('Check your Veloce credentials or try again later.')
+        setMessage(emailOnly?'Check your codes or request a fresh email code.':'Check your Veloce credentials or try again later.')
       } catch {setStatus('error');setMessage('Connection interrupted. Refresh to check status.')}
       finally {setBusy(false)}
     }}>
-      <label className="block">Veloce password
+      {emailOnly ? <>
+        <button type="button" className="underline min-h-11" disabled={busy} onClick={requestCode}>
+          {linked?'Email me an unlink code':'Email me a linking code'}
+        </button>
+        <label className="block">Email confirmation code
+          <input required name="emailCode" inputMode="numeric" pattern="[0-9]{8}" maxLength={8} autoComplete="off" className="block border p-2 w-full"/>
+        </label>
+      </> : <label className="block">Veloce password
         <input required type="password" name="password" autoComplete="current-password" className="block border p-2 w-full"/>
-      </label>
+      </label>}
       {totp && <label className="block">Current authenticator code
         <input required name="code" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" className="block border p-2 w-full"/>
       </label>}

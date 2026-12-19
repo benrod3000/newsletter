@@ -327,7 +327,7 @@ export const deliverabilityAPI = {
 
 export default api
 
-export function wordpressLink(action:'status'|'begin'|'unlink'|'finish',fields:{password?:string;code?:string;state?:string}={}) {
-  return api.post<{status:string;url?:string}>('/api/auth/wordpress/link',{action,...fields},
+export function wordpressLink(action:'status'|'begin'|'unlink'|'finish'|'email',fields:{intent?:'link'|'unlink';emailCode?:string;password?:string;code?:string;state?:string}={}) {
+  return api.post<{status:string;url?:string;emailOnly?:boolean}>('/api/auth/wordpress/link',{action,...fields},
     {baseURL:window.location.origin,timeout:20000})
 }
