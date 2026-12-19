@@ -27,8 +27,8 @@ export const CHANGELOG = [
       date: "December 19, 2026",
       items: [
         {
-          title: "Preview a form before installing it on Squarespace",
-          body: "Check fields and consent text before you paste the embed. Match my site now recognizes more WordPress and Squarespace buttons and font families, and refreshes when you switch between light and dark themes."
+          title: "Preview a form before installing it on your site",
+          body: "Check fields and consent text on the hosted form, even before entering your website address. Match my site now recognizes more WordPress and Squarespace buttons and font families, and refreshes when you switch between light and dark themes."
         },
         {
           title: "Return to Security after WordPress.com approval",
