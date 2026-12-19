@@ -28,7 +28,7 @@ export const CHANGELOG = [
       items: [
         {
           title: "Preview a form before installing it on your site",
-          body: "Check fields and consent text on the hosted form, even before entering your website address. Match my site now recognizes more WordPress and Squarespace buttons and font families, and refreshes when you switch between light and dark themes."
+          body: "Check fields and consent text before entering your website address. If only HTTPS or the www prefix differs, you can review a suggested correction that keeps the page path. Match my site now recognizes more WordPress and Squarespace buttons and font families, and refreshes when you switch between light and dark themes."
         },
         {
           title: "Return to Security after WordPress.com approval",
