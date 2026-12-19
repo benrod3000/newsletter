@@ -11,7 +11,7 @@
   const test = new URLSearchParams(location.hash.slice(1))
   const testing = test.get('veloce-test') === id && new URL(frame.src).pathname === '/w/'+test.get('form')
   const status = testing ? document.createElement('p') : null
-  let timer, ticket, palette
+  let timer, ticket, palette, appearance
   const sample = testing ? document.createElement('input') : null
   const review = testing ? document.createElement('a') : null
   if (review) {
@@ -39,6 +39,14 @@
     const rgb = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(value)
     return rgb ? '#' + rgb.slice(1).map(x=>Number(x).toString(16).padStart(2,'0')).join('') : fallback
   }
+  function fontGroup(stack) {
+    for (const family of stack.toLowerCase().split(',').map(name=>name.trim())) {
+      if (['monospace','ui-monospace','courier','"courier new"','consolas','menlo'].includes(family)) return 'monospace'
+      if (['serif','ui-serif','georgia','"times new roman"','times','garamond'].includes(family)) return 'serif'
+      if (['sans-serif','ui-sans-serif','system-ui','arial','helvetica','verdana'].includes(family)) return 'sans-serif'
+    }
+    return 'sans-serif'
+  }
   function update() {
     if (!ready || !frame.isConnected) return
     const css = getComputedStyle(section)
@@ -46,7 +54,7 @@
     const theme = {
       surface:color(css.backgroundColor,'#ffffff'), ink:color(css.color,'#111111'),
       accent:color(button?.backgroundColor,'#222222'),
-      font:/monospace/i.test(css.fontFamily) ? 'monospace' : /(?:^|,\s*)serif$/i.test(css.fontFamily) ? 'serif' : 'sans-serif',
+      font:fontGroup(css.fontFamily),
       radius:Math.max(0,Math.min(32,Math.round(parseFloat(button?.borderRadius)||0))),
     }
     frame.contentWindow.postMessage({type:'veloce.style.v1',id,theme},origin)
@@ -57,6 +65,7 @@
         ? color(style.backgroundColor,null) : null
       const primary=solid(button)
       const secondary=solid(css)
+      appearance=theme.font+'-'+theme.radius
       palette=primary && secondary ? primary+' '+secondary : null
       ticket=crypto.randomUUID()
       frame.contentWindow.postMessage({type:'veloce.check.v1',id,ticket},origin)
@@ -77,7 +86,7 @@
         if (palette) {
           status.textContent+=' Signed-in owners can preview these colors in Settings or copy both values manually.'
           sample.value=palette
-          review.href=origin+'/dashboard/settings#brand-colors='+palette.replaceAll('#','').replace(' ','-')
+          review.href=origin+'/dashboard/settings#brand-colors='+palette.replaceAll('#','').replace(' ','-')+'-'+appearance
           status.after(sample,review)
         } else {
           status.textContent+=' To import colors, use a solid button and section background.'

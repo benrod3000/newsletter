@@ -4,24 +4,25 @@ import { brandTheme } from '../lib/brand-profile'
 
 type Theme = NonNullable<ReturnType<typeof brandTheme>>
 
-function Sample({theme,form}:{theme:Theme;form:boolean}) {
-  return <div className="p-4 space-y-3 min-w-0" style={{backgroundColor:theme.bg_color,color:theme.text_color}}>
+type Appearance = {font:'serif'|'sans-serif'|'monospace';radius:number}
+function Sample({theme,form,appearance}:{theme:Theme;form:boolean;appearance?:Appearance}) {
+  return <div className="p-4 space-y-3 min-w-0" style={{fontFamily:appearance?.font,backgroundColor:theme.bg_color,color:theme.text_color}}>
     <div className="uppercase tracking-widest text-xs">{form?'Signup form':'Newsletter'}</div>
     <div className="text-xl font-bold">{form?'Get show alerts':'Next stop, Los Angeles'}</div>
     {form ? <div className="p-2 text-sm border" style={{borderColor:theme.border_color}}>Email address</div>
       : <p className="text-sm">We’re back in town this Friday. Doors open at 7.</p>}
-    <span className="inline-block px-4 py-2 text-sm font-bold" style={{backgroundColor:theme.primary_color,color:theme.button_text_color}}>
+    <span className="inline-block px-4 py-2 text-sm font-bold" style={{borderRadius:appearance?.radius,backgroundColor:theme.primary_color,color:theme.button_text_color}}>
       {form?'Sign up':'See dates'}
     </span>
   </div>
 }
 
-export function BrandPreview({colors}:{colors:unknown}) {
+export function BrandPreview({colors,appearance}:{colors:unknown;appearance?:Appearance}) {
   const theme=brandTheme(colors)
   if (!theme) return <p role="status">Enter two valid hex colors to preview your brand.</p>
   return <section aria-label="Brand profile preview" className="space-y-3">
     <h3 className="font-bold">Brand profile preview</h3>
-    <div className="grid sm:grid-cols-2 gap-3"><Sample theme={theme} form={false}/><Sample theme={theme} form/></div>
+    <div className="grid sm:grid-cols-2 gap-3"><Sample theme={theme} appearance={appearance} form={false}/><Sample theme={theme} form/></div>
     <p className="text-sm">Primary sets the button color. Secondary sets the background. Text automatically switches between black and white for readability. These samples don’t change existing forms or emails.</p>
   </section>
 }
@@ -63,9 +64,14 @@ type Palette = {primary:string;secondary:string}
 
 export function ImportSiteColors({onApply}:{onApply:(colors:Palette)=>void}) {
   // An incoming link is an editable suggestion, never proof of site ownership.
-  const [suggestion]=useState(()=>{
-    const parts=/^#brand-colors=([a-f0-9]{6})-([a-f0-9]{6})$/i.exec(window.location.hash)
-    return parts ? '#'+parts[1]+' #'+parts[2] : ''
+  const [{suggestion,appearance}]=useState<{suggestion:string;appearance?:Appearance}>(()=>{
+    const parts=/^#brand-colors=([a-f0-9]{6})-([a-f0-9]{6})(?:-(serif|sans-serif|monospace)-([0-9]|[12][0-9]|3[0-2]))?$/.exec(window.location.hash.toLowerCase())
+    if (!parts) return {suggestion:''}
+    const font=parts[3]
+    return {
+      suggestion:'#'+parts[1]+' #'+parts[2],
+      appearance:font==='serif'||font==='sans-serif'||font==='monospace' ? {font,radius:Number(parts[4])} : undefined,
+    }
   })
   const [pair,setPair]=useState(suggestion)
   const panel=useRef<HTMLDetailsElement>(null)
@@ -89,7 +95,8 @@ export function ImportSiteColors({onApply}:{onApply:(colors:Palette)=>void}) {
     </label>
     {pair && !colors && <p role="alert">Enter two six-digit hex colors separated by a space.</p>}
     {colors && <>
-      <BrandPreview colors={colors}/>
+      {appearance && <p className="text-sm">Previewing {appearance.font} type and a {appearance.radius}px button radius. The font is an approximation. Only colors will be saved.</p>}
+      <BrandPreview colors={colors} appearance={appearance}/>
       <button type="button" className="min-h-11 px-3 font-bold bg-brutal-yellow"
         onClick={()=>{onApply(colors);setPair('');setApplied(true)}}>Use these colors</button>
       <button type="button" className="min-h-11 px-3 underline" onClick={()=>setPair('')}>Clear preview</button>
