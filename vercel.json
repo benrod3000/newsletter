@@ -12,7 +12,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!api/auth/wordpress/link(?:/|$)).*)",
       "destination": "/index.html"
     }
   ],
