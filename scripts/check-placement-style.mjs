@@ -176,13 +176,21 @@ async function checkRealForm(browser) {
       assert.equal(await review.getAttribute('href'),forms+'/dashboard/settings#brand-colors=123456-fffaf0-serif-13')
       const matchedButton=page.frame({url:forms+'/w/fixture'}).locator('button[type=submit]')
       assert.equal(await matchedButton.evaluate(el=>getComputedStyle(el).fontFamily),'serif')
-      for (const [stack,group] of [['Consolas, monospace','monospace'],['Arial, sans-serif','sans-serif']]) {
+      for (const [stack,group] of [['"Playfair Display", Arial','serif'],['"IBM Plex Mono", Arial','monospace'],['Consolas, monospace','monospace'],['Arial, sans-serif','sans-serif']]) {
         await page.locator('section').evaluate((el,font)=>el.style.fontFamily=font,stack)
         await page.waitForFunction(suffix=>document.querySelector('a[href*="brand-colors="]')?.href.endsWith(suffix),'-'+group+'-13')
         assert.equal(await matchedButton.evaluate(el=>getComputedStyle(el).fontFamily),group)
       }
       assert.equal(await review.getAttribute('rel'),'noopener noreferrer')
       assert.equal(await review.getAttribute('target'),'_blank')
+      await page.addStyleTag({content:'html[data-theme="dark"] section {background:#121212 !important} @media(prefers-color-scheme:dark){html[data-theme="dark"] section {background:#252525 !important}}'})
+      await page.emulateMedia({colorScheme:'light'})
+      await page.evaluate(()=>document.documentElement.dataset.theme='dark')
+      await page.waitForFunction(()=>document.querySelector('input[aria-label="Detected button and background colors"]')?.value.endsWith('#121212'))
+      await page.emulateMedia({colorScheme:'dark'})
+      await page.waitForFunction(()=>document.querySelector('input[aria-label="Detected button and background colors"]')?.value.endsWith('#252525'))
+      await page.evaluate(()=>delete document.documentElement.dataset.theme)
+      await page.emulateMedia({colorScheme:null})
       await page.locator('section').evaluate(el=>el.style.backgroundColor='transparent')
       await report.filter({hasText:'use a solid button'}).waitFor()
       assert.equal(await sample.count()+await review.count(),0)
