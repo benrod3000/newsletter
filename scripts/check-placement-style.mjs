@@ -13,7 +13,8 @@ async function checkPlatformButtons(browser) {
         <script>onmessage=e=>{
           if(e.data.type==='veloce.probe.v1') parent.postMessage({type:'veloce.ready.v1',id:'test'},'https://site.invalid')
           if(e.data.theme) document.title=e.data.theme.accent+':'+e.data.theme.radius
-        }</script>`})
+        }
+        parent.postMessage({type:'veloce.ready.v1',id:'test'},'https://site.invalid')</script>`})
       return route.fulfill({contentType:'text/html',body:`<section>
         <button style="background:#112233;border-radius:4px">Menu</button>
         <a class="${url.pathname.slice(1)}" style="background:#334455;border-radius:13px">Shop</a>
