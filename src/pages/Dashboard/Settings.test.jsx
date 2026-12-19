@@ -112,3 +112,26 @@ describe('workspace settings', () => {
   })
 
 })
+
+it('saves only brand settings and restores typography on a fresh mount',async()=>{
+  const record=payload('Workspace A')
+  m.get.mockImplementation(async()=>structuredClone(record))
+  m.update.mockImplementation(async (_workspace,changes)=>{
+    Object.assign(record.data.data,changes)
+    return {}
+  })
+  const first=render(<SettingsPage/>)
+  fireEvent.click(await screen.findByLabelText('Include font and button corners in my brand'))
+  fireEvent.change(screen.getByLabelText('Font family'),{target:{value:'serif'}})
+  fireEvent.change(screen.getByRole('slider',{name:/Button corners/}),{target:{value:'15'}})
+  expect(m.update).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button',{name:'Save Branding'}))
+  await waitFor(()=>expect(m.update).toHaveBeenCalledWith('workspace-a',{brand_colors:{
+    primary:'#f59e0b',secondary:'#18181b',appearance:{font:'serif',radius:15}
+  }}))
+  await waitFor(()=>expect(m.get.mock.calls.length).toBeGreaterThan(1))
+  first.unmount()
+  render(<SettingsPage/>)
+  expect(await screen.findByLabelText('Font family')).toHaveValue('serif')
+  expect(screen.getByRole('slider',{name:/Button corners/})).toHaveValue('15')
+})

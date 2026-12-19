@@ -305,7 +305,7 @@ function WorkspaceSettings({ workspaceId, role }) {
     setBranding((prev) => ({
       ...prev,
       ...payload,
-      brand_colors: { ...prev.brand_colors, ...(payload.brand_colors ?? {}) },
+      brand_colors: { primary: '#f59e0b', secondary: '#18181b', ...(payload.brand_colors ?? {}) },
     }))
   }
 
