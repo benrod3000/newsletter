@@ -60,3 +60,22 @@ it('opens a placement-specific test only on the approved page without opener acc
   type('https://shop.invalid/#/events')
   expect(screen.queryByText('Test my installation')).toBeNull()
 })
+
+it('keeps Shopify embeds available without approval and offers a site button on each platform',()=>{
+  render(<FormInstall {...props}/>)
+  const platform=screen.getByLabelText('Website platform')
+  fireEvent.change(platform,{target:{value:'Shopify'}})
+  expect(screen.getByText(/Custom Liquid/)).toBeInTheDocument()
+  expect(screen.getByLabelText('Selected embed code')).toHaveValue(props.standard)
+  choose('link')
+  for (const [value,hint] of [['Shopify','button link'],['WordPress','Buttons block'],['Squarespace','Button Block']]) {
+    fireEvent.change(platform,{target:{value}})
+    expect(screen.getByText(new RegExp(hint))).toBeInTheDocument()
+    const preview=screen.getByRole('link',{name:'Preview hosted form'})
+    expect(preview).toHaveAttribute('href','https://forms.invalid/w/tee')
+    expect(preview).toHaveAttribute('rel','noopener noreferrer')
+    expect(screen.queryByLabelText('Selected embed code')).toBeNull()
+  }
+  choose('standard')
+  expect(screen.queryByText('Preview hosted form')).toBeNull()
+})
