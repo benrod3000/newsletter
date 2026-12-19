@@ -1,9 +1,10 @@
+import {stagePreview} from '../../lib/preview-draft'
 import {afterEach,beforeEach,describe,it,expect,vi} from 'vitest'
 import {render,screen,fireEvent,waitFor,within,cleanup} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
 import CampaignsPage from './Campaigns'
 const m=vi.hoisted(()=>({list:vi.fn(),update:vi.fn(),create:vi.fn(),unschedule:vi.fn(),toast:vi.fn()}))
-vi.mock('../../stores/authStore',()=>({useAuthStore:()=>({workspaceId:'workspace',email:'test@example.invalid'})}))
+vi.mock('../../stores/authStore',()=>({useAuthStore:()=>({workspaceId:'workspace',role:'owner',email:'test@example.invalid'})}))
 vi.mock('../../lib/api',()=>({campaignsAPI:{list:m.list,update:m.update,create:m.create,unschedule:m.unschedule},listsAPI:{list:async()=>({data:{lists:[]}})},getAuthToken:()=>''}))
 vi.mock('../../components/Toast',()=>({useToast:()=>({addToast:m.toast})}))
 vi.mock('../../components/useCommandAction',()=>({useCommandAction:()=>({action:null,consume:()=>{}})}))
@@ -41,4 +42,18 @@ describe('broadcast draft workflow',()=>{
     await waitFor(()=>expect(screen.getByRole('button',{name:'Save Draft'})).toBeEnabled())
     expect(screen.getByLabelText('Subject Line')).not.toHaveAttribute('readonly')
   })
+})
+
+it('keeps a preview unsaved until Save Draft and escapes headline text',async()=>{
+  const state=stagePreview({workspaceId:'workspace',kind:'newsletter',title:'LA <Friday>',brand:'West',
+    logo:'https://example.invalid/logo.png',theme:{primary_color:'#123456',bg_color:'#ffffff',text_color:'#000000'}})
+  render(<MemoryRouter initialEntries={[{pathname:'/dashboard/campaigns',state}]}><CampaignsPage/></MemoryRouter>)
+  expect(await screen.findByLabelText('Subject Line')).toHaveValue('LA <Friday>')
+  expect(m.create).not.toHaveBeenCalled()
+  fireEvent.click(await screen.findByRole('button',{name:'Save Draft'}))
+  await waitFor(()=>expect(m.update).toHaveBeenCalled())
+  const payload=JSON.stringify(m.update.mock.calls[0])
+  expect(payload).toContain('LA &lt;Friday&gt;')
+  expect(payload).toContain('logo.png')
+  expect(payload).not.toContain('Read more')
 })
