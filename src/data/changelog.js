@@ -24,6 +24,15 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 19, 2026",
+      items: [
+        {
+          title: "Return to Security after WordPress.com approval",
+          body: "Where account linking is enabled, finish the connection in the same browser and Veloce session that started it. Settings shows whether your account is linked after you return."
+        }
+      ]
+    },
+    {
       date: "December 18, 2026",
       items: [
         {
