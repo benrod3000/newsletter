@@ -32,7 +32,7 @@ export const CHANGELOG = [
         },
         {
           title: "Preview your workspace colors",
-          body: "On approved sites, a successful installation check can show solid button and section colors. Signed-in owners can open the color preview directly from the check or paste the pair into Import site colors. The direct preview also approximates the section’s font and button corners. Only colors are saved. Review and apply the colors before saving. Try your brand colors on a sample newsletter and signup form in Settings. In Capture Forms, preview the saved colors under Quick Themes and apply them to your draft. Published forms stay as they are until you save changes."
+          body: "On approved sites, a successful installation check can show solid button and section colors. Signed-in owners can open the color preview directly from the check or paste the pair into Import site colors. The direct preview also approximates the section’s font and button corners. Choose colors alone or include typography and button corners. Owners can also adjust these preferences in Settings before saving. Try your brand colors on a sample newsletter and signup form in Settings. In Capture Forms, preview the saved style under Quick Themes and apply them to your draft. Published forms stay as they are until you save changes."
         },
         {
           title: "Choose how to install a Capture Form",

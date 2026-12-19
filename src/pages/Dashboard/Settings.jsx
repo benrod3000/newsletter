@@ -1,5 +1,5 @@
 import LogoSuggestion from '../../components/LogoSuggestion'
-import { BrandPreview, ImportSiteColors } from '../../components/BrandProfile'
+import { BrandPreferences, BrandPreview, ImportSiteColors } from '../../components/BrandProfile'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { brandingAPI, automationsAPI, usersAPI, getAuthToken } from '../../lib/api'
@@ -305,7 +305,7 @@ function WorkspaceSettings({ workspaceId, role }) {
     setBranding((prev) => ({
       ...prev,
       ...payload,
-      brand_colors: { ...prev.brand_colors, ...(payload.brand_colors ?? {}) },
+      brand_colors: { primary: '#f59e0b', secondary: '#18181b', ...(payload.brand_colors ?? {}) },
     }))
   }
 
@@ -733,7 +733,10 @@ function WorkspaceSettings({ workspaceId, role }) {
               ))}
             </div>
 
-             {brandingLoaded && <BrandPreview colors={branding.brand_colors}/>}
+            {brandingLoaded && canManage && <BrandPreferences colors={branding.brand_colors} change={appearance => setBranding(prev => ({
+              ...prev, brand_colors: { ...prev.brand_colors, appearance },
+            }))}/>}
+            {brandingLoaded && <BrandPreview colors={branding.brand_colors}/>}
             {brandingLoaded && canManage && <ImportSiteColors key={workspaceId} onApply={colors => setBranding(prev => ({ ...prev, brand_colors: { ...prev.brand_colors, ...colors } }))}/>}
           </section>
           <section className="border border-neutral-200 bg-white p-4 space-y-3">
