@@ -1,3 +1,4 @@
+import LogoSuggestion from '../../components/LogoSuggestion'
 import { BrandPreview, ImportSiteColors } from '../../components/BrandProfile'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
@@ -471,6 +472,7 @@ function WorkspaceSettings({ workspaceId, role }) {
             <p className="text-sm text-neutral-600 mb-4">Choose how your broadcast appears to recipients. Verify the sending address with your provider.</p>
 
             {/* Logo URL */}
+            {canManage && <LogoSuggestion key={workspaceId} workspaceId={workspaceId} apply={logo_url=>setBranding(prev=>({...prev,logo_url}))}/>}
             <div className="mb-4">
               <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                 Logo URL
@@ -487,6 +489,7 @@ function WorkspaceSettings({ workspaceId, role }) {
               {branding.logo_url && (
                 <img
                   src={branding.logo_url}
+                  referrerPolicy="no-referrer"
                   alt="Logo preview"
                   className="mt-2 h-16 border border-brutal-fg"
                   onError={() => console.error('Logo failed to load')}

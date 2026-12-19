@@ -14,6 +14,27 @@
   let timer, ticket, palette, appearance
   const sample = testing ? document.createElement('input') : null
   const review = testing ? document.createElement('a') : null
+  const logos = testing ? document.createElement('div') : null
+  function showLogos() {
+    logos.replaceChildren()
+    const seen=new Set()
+    for (const img of document.querySelectorAll('img[data-veloce-logo],img.custom-logo,header img[alt*="logo" i],header img[class*="logo" i],header [class*="logo" i] img')) {
+      if (!img.currentSrc || !img.naturalWidth || !img.getClientRects().length) continue
+      const url=new URL(img.currentSrc)
+      if (url.protocol!=='https:' || url.origin!==location.origin || url.username || url.password ||
+          url.href.length>1024 || /[?#]/.test(url.href) || !/\.(png|jpe?g|webp|gif|svg)$/i.test(url.pathname) || seen.has(url.href)) continue
+      seen.add(url.href)
+      const link=document.createElement('a')
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+      link.style.cssText='display:block;padding:10px;background:white;color:#111;font:16px sans-serif;overflow-wrap:anywhere;text-decoration:underline'
+      link.textContent='Review logo in Veloce · '+url.pathname.split('/').pop()
+      link.href=origin+'/dashboard/settings#brand-logo='+encodeURIComponent(test.get('form'))+'&image='+encodeURIComponent(url.href)
+      logos.append(link)
+      if (seen.size===3) break
+    }
+    if (seen.size) status.after(logos)
+  }
   if (review) {
     review.target='_blank'
     review.rel='noopener noreferrer'
@@ -61,6 +82,7 @@
     if (status) {
       sample.remove()
       review.remove()
+      logos.remove()
       const solid = style => style?.backgroundImage==='none' && style.opacity==='1'
         ? color(style.backgroundColor,null) : null
       const primary=solid(button)
@@ -83,6 +105,7 @@
           ? 'Veloce found the form. Button color and corners match the applied settings. No signup was sent by this check.'
           : 'Veloce reached the form but could not confirm the button styling. Check the preview and republish.'
       if (e.data.matched===true && visible.width>=1 && visible.height>=1 && getComputedStyle(frame).visibility!=='hidden') {
+        showLogos()
         if (palette) {
           status.textContent+=' Signed-in owners can preview these colors in Settings or copy both values manually.'
           sample.value=palette
@@ -113,6 +136,7 @@
     status?.remove()
     sample?.remove()
     review?.remove()
+    logos?.remove()
     window.removeEventListener('message',receive)
     window.removeEventListener('resize',update)
     section.removeEventListener('transitionend',update)
