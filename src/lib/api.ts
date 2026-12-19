@@ -286,8 +286,8 @@ export const automationsAPI = {
 // ── Widgets / Capture Forms ──
 
 export const widgetsAPI = {
-  placement: (workspaceId: string, id: string, action: string, origin?: string) =>
-    api.post(`/api/clients/${workspaceId}/widgets/${id}/placement`, { action, origin }),
+  placement: (workspaceId: string, id: string, action: string, origin?: string, value?: string) =>
+    api.post(`/api/clients/${workspaceId}/widgets/${id}/placement`, { action, origin, value }),
   retention: (workspaceId: string, days: number, signal: AbortSignal) =>
     api.get<unknown>(`/api/clients/${workspaceId}/widgets/retention`, { params: { days }, signal }),
   intelligence: (workspaceId: string, id: string, days: number, signal?: AbortSignal) =>
