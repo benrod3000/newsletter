@@ -1,3 +1,4 @@
+import { BrandPreset } from '../../components/BrandProfile'
 import PlacementInstall from '../../components/PlacementInstall'
 import CaptureRetention from '../../components/CaptureRetention'
 import { useEffect, useState, useRef } from 'react'
@@ -958,6 +959,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                       </button>
                     ))}
                   </div>
+                  <BrandPreset key={workspaceId} workspaceId={workspaceId} apply={colors => updateField('styles', { ...form.styles, ...colors })} />
                 </div>
 
                 {Object.keys(errors).length > 0 && <div role="alert" className="text-sm text-brutal-red space-y-1">{Object.values(errors).filter(Boolean).map(message => <p key={message}>{message}</p>)}</div>}
