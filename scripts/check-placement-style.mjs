@@ -125,8 +125,9 @@ async function checkRealForm(browser) {
     }
     assert.equal(await page.locator('a').getAttribute('href'),forms+'/w/fixture')
     assert.equal(await page.locator('section > [role=status]').count(),0)
+    const review=page.getByRole('link',{name:'Preview colors in Veloce'})
     const sample=page.getByLabel('Detected button and background colors')
-    assert.equal(await sample.count(),0)
+    assert.equal(await sample.count()+await review.count(),0)
     await page.goto(origin+'/published#veloce-test=primary&form=fixture')
     page.on('pageerror',err=>console.log('DiagnosticError',err.message))
     const report=page.locator('section > [role=status]')
@@ -140,16 +141,19 @@ async function checkRealForm(browser) {
         throw error
       }
       assert.equal(await sample.inputValue(),'#123456 #fffaf0')
+      assert.equal(await review.getAttribute('href'),forms+'/dashboard/settings#brand-colors=123456-fffaf0')
+      assert.equal(await review.getAttribute('rel'),'noopener noreferrer')
+      assert.equal(await review.getAttribute('target'),'_blank')
       await page.locator('section').evaluate(el=>el.style.backgroundColor='transparent')
       await report.filter({hasText:'use a solid button'}).waitFor()
-      assert.equal(await sample.count(),0)
+      assert.equal(await sample.count()+await review.count(),0)
       const testFrame=page.frame({url:forms+'/w/fixture'})
       await testFrame.locator('button[type=submit]').evaluate(el=>el.style.setProperty('border-radius','30px','important'))
       await page.evaluate(()=>window.dispatchEvent(new Event('resize')))
       await report.filter({hasText:'could not confirm the button styling'}).waitFor()
     } else {
       await report.filter({hasText:'could not confirm the form'}).waitFor({timeout:12000})
-      assert.equal(await sample.count(),0)
+      assert.equal(await sample.count()+await review.count(),0)
     }
   }
   await page.close()

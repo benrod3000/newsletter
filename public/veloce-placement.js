@@ -13,6 +13,13 @@
   const status = testing ? document.createElement('p') : null
   let timer, ticket, palette
   const sample = testing ? document.createElement('input') : null
+  const review = testing ? document.createElement('a') : null
+  if (review) {
+    review.target='_blank'
+    review.rel='noopener noreferrer'
+    review.textContent='Preview colors in Veloce'
+    review.style.cssText='display:inline-block;padding:12px;background:white;color:#111;font:16px sans-serif;text-decoration:underline'
+  }
   if (sample) {
     sample.type='text'
     sample.readOnly=true
@@ -45,6 +52,7 @@
     frame.contentWindow.postMessage({type:'veloce.style.v1',id,theme},origin)
     if (status) {
       sample.remove()
+      review.remove()
       const solid = style => style?.backgroundImage==='none' && style.opacity==='1'
         ? color(style.backgroundColor,null) : null
       const primary=solid(button)
@@ -67,9 +75,10 @@
           : 'Veloce reached the form but could not confirm the button styling. Check the preview and republish.'
       if (e.data.matched===true && visible.width>=1 && visible.height>=1 && getComputedStyle(frame).visibility!=='hidden') {
         if (palette) {
-          status.textContent+=' Copy both colors into Settings under Import site colors.'
+          status.textContent+=' Signed-in owners can preview these colors in Settings or copy both values manually.'
           sample.value=palette
-          status.after(sample)
+          review.href=origin+'/dashboard/settings#brand-colors='+palette.replaceAll('#','').replace(' ','-')
+          status.after(sample,review)
         } else {
           status.textContent+=' To import colors, use a solid button and section background.'
         }
@@ -94,6 +103,7 @@
     clearTimeout(timer)
     status?.remove()
     sample?.remove()
+    review?.remove()
     window.removeEventListener('message',receive)
     window.removeEventListener('resize',update)
     section.removeEventListener('transitionend',update)
