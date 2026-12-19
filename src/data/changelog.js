@@ -28,7 +28,7 @@ export const CHANGELOG = [
       items: [
         {
           title: "Manage your WordPress.com identity",
-          body: "Where enabled, link or unlink your WordPress.com account in Settings under Security. Linking requires matching email addresses, your Veloce password and any enabled authenticator code. This does not give Veloce access to your website."
+          body: "Where enabled, link or unlink your WordPress.com account in Settings under Security. Use matching email addresses and confirm with your Veloce password or, for accounts without a password, a one-time email code. If you enabled two-factor authentication, enter your authenticator code too. This does not give Veloce access to your website."
         },
         {
           title: "Manage site approvals in Settings",
