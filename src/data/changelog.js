@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 19, 2026",
       items: [
         {
+          title: "Preview a form before installing it on your site",
+          body: "Check fields and consent text before entering your website address. If only HTTPS or the www prefix differs, you can review a suggested correction that keeps the page path. Match my site now recognizes more WordPress and Squarespace buttons and font families, and refreshes when you switch between light and dark themes."
+        },
+        {
           title: "Return to Security after WordPress.com approval",
           body: "Where account linking is enabled, finish the connection in the same browser and Veloce session that started it. Settings shows whether your account is linked after you return."
         }

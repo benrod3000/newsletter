@@ -2,7 +2,35 @@ import { matchedEmbed } from '../src/lib/matched-embed.mjs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
+async function checkPlatformButtons(browser) {
+  const page=await browser.newPage()
+  try {
+    const script=await readFile(new URL('../public/veloce-placement.js',import.meta.url),'utf8')
+    await page.route('**/*',route=>{
+      const url=new URL(route.request().url())
+      if(url.pathname==='/embed.js') return route.fulfill({contentType:'text/javascript',body:script})
+      if(url.hostname==='forms.invalid') return route.fulfill({contentType:'text/html',body:`
+        <script>onmessage=e=>{
+          if(e.data.type==='veloce.probe.v1') parent.postMessage({type:'veloce.ready.v1',id:'test'},'https://site.invalid')
+          if(e.data.theme) document.title=e.data.theme.accent+':'+e.data.theme.radius
+        }
+        parent.postMessage({type:'veloce.ready.v1',id:'test'},'https://site.invalid')</script>`})
+      return route.fulfill({contentType:'text/html',body:`<section>
+        <button style="background:#112233;border-radius:4px">Menu</button>
+        <a class="${url.pathname.slice(1)}" style="background:#334455;border-radius:13px">Shop</a>
+        ${url.search?' <button data-veloce-accent style="background:#556677;border-radius:7px">Join</button>':''}
+        <iframe src="https://forms.invalid/form"></iframe><script data-placement="test" src="https://forms.invalid/embed.js"></script></section>`})
+    })
+    for(const [path,expected] of [['wp-block-button__link','#334455:13'],['sqs-block-button-element','#334455:13'],
+      ['sqs-button-element--primary','#334455:13'],['wp-block-button__link?override','#556677:7'],['ordinary','#112233:4']]){
+      await page.goto('https://site.invalid/'+path)
+      await page.frame({url:'https://forms.invalid/form'}).waitForFunction(value=>document.title===value,expected,{timeout:3000})
+    }
+  } finally { await page.close() }
+}
+
 export async function checkBridge(browser) {
+  await checkPlatformButtons(browser)
   const code = await readFile(new URL('../src/lib/placement-style.mjs',import.meta.url),'utf8')
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
@@ -149,13 +177,21 @@ async function checkRealForm(browser) {
       assert.equal(await review.getAttribute('href'),forms+'/dashboard/settings#brand-colors=123456-fffaf0-serif-13')
       const matchedButton=page.frame({url:forms+'/w/fixture'}).locator('button[type=submit]')
       assert.equal(await matchedButton.evaluate(el=>getComputedStyle(el).fontFamily),'serif')
-      for (const [stack,group] of [['Consolas, monospace','monospace'],['Arial, sans-serif','sans-serif']]) {
+      for (const [stack,group] of [['"Playfair Display", Arial','serif'],['"IBM Plex Mono", Arial','monospace'],['Consolas, monospace','monospace'],['Arial, sans-serif','sans-serif']]) {
         await page.locator('section').evaluate((el,font)=>el.style.fontFamily=font,stack)
         await page.waitForFunction(suffix=>document.querySelector('a[href*="brand-colors="]')?.href.endsWith(suffix),'-'+group+'-13')
         assert.equal(await matchedButton.evaluate(el=>getComputedStyle(el).fontFamily),group)
       }
       assert.equal(await review.getAttribute('rel'),'noopener noreferrer')
       assert.equal(await review.getAttribute('target'),'_blank')
+      await page.addStyleTag({content:'html[data-theme="dark"] section {background:#121212 !important} @media(prefers-color-scheme:dark){html[data-theme="dark"] section {background:#252525 !important}}'})
+      await page.emulateMedia({colorScheme:'light'})
+      await page.evaluate(()=>document.documentElement.dataset.theme='dark')
+      await page.waitForFunction(()=>document.querySelector('input[aria-label="Detected button and background colors"]')?.value.endsWith('#121212'))
+      await page.emulateMedia({colorScheme:'dark'})
+      await page.waitForFunction(()=>document.querySelector('input[aria-label="Detected button and background colors"]')?.value.endsWith('#252525'))
+      await page.evaluate(()=>delete document.documentElement.dataset.theme)
+      await page.emulateMedia({colorScheme:null})
       await page.locator('section').evaluate(el=>el.style.backgroundColor='transparent')
       await report.filter({hasText:'use a solid button'}).waitFor()
       assert.equal(await sample.count()+await review.count(),0)

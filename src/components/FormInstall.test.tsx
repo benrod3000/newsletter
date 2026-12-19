@@ -27,6 +27,8 @@ it('requires an exact approved origin and copies the displayed matched snippet o
   for(const input of ['http://shop.invalid','https://shop.invalid.other.invalid','https://www.shop.invalid','https://shop.invalid:8443','https://a@shop.invalid']) {
     type(input)
     expect(screen.queryByText('Copy embed code')).toBeNull()
+    expect(screen.queryByText('Test my installation')).toBeNull()
+    expect(screen.getByRole('link',{name:'Preview form before installing'})).toHaveAttribute('href','https://forms.invalid/w/tee')
   }
   type('https://shop.invalid/events?private=123')
   const code=(screen.getByLabelText('Selected embed code') as HTMLTextAreaElement).value
@@ -78,4 +80,33 @@ it('keeps Shopify embeds available without approval and offers a site button on 
   }
   choose('standard')
   expect(screen.queryByText('Preview hosted form')).toBeNull()
+})
+
+it.each(['WordPress','Squarespace','Shopify','Other website'])('keeps the %s preview separate from the installation test',(platform)=>{
+  render(<FormInstall {...props}/>)
+  fireEvent.change(screen.getByLabelText('Website platform'),{target:{value:platform}})
+  const preview=screen.getByRole('link',{name:'Preview form before installing'})
+  expect(preview).toHaveAttribute('href','https://forms.invalid/w/tee')
+  expect(preview).toHaveAttribute('rel','noopener noreferrer')
+  expect(screen.queryByText('Test my installation')).toBeNull()
+  choose('link')
+  expect(screen.queryByText('Preview form before installing')).toBeNull()
+})
+
+it('keeps the original address until the owner chooses the approved page',()=>{
+  render(<FormInstall {...props} placement={placement}/>)
+  choose('match')
+  const input=screen.getByLabelText('Published page URL')
+  const type=(value:string)=>fireEvent.change(input,{target:{value}})
+  for(const value of ['http://a@shop.invalid','https://shop.invalid.other.invalid','https://shop.invalid:8443','http://shop.invalid/?key=x','http://shop.invalid/#/events']){
+    type(value)
+    expect(screen.queryByRole('button',{name:/^Use https/})).toBeNull()
+  }
+  type('http://www.shop.invalid//events/tickets')
+  expect(input).toHaveValue('http://www.shop.invalid//events/tickets')
+  expect(screen.queryByText('Copy embed code')).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'Use https://shop.invalid//events/tickets'}))
+  expect(input).toHaveValue('https://shop.invalid//events/tickets')
+  expect(screen.getByText('Copy embed code')).toBeInTheDocument()
+  expect(screen.getByText('Test my installation')).toHaveAttribute('href','https://shop.invalid//events/tickets#veloce-test=block1&form=tee')
 })

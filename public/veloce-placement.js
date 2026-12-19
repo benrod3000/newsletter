@@ -7,7 +7,9 @@
   const origin = new URL(script.src).origin
   if (new URL(frame.src).origin !== origin) return
   const section = frame.closest('section,article') || frame.parentElement
-  const action = section.querySelector('button,[data-veloce-accent]')
+  const action = section.querySelector('[data-veloce-accent]') ||
+    section.querySelector('a.wp-block-button__link,a.sqs-block-button-element,a.sqs-button-element--primary') ||
+    section.querySelector('button')
   const test = new URLSearchParams(location.hash.slice(1))
   const testing = test.get('veloce-test') === id && new URL(frame.src).pathname === '/w/'+test.get('form')
   const status = testing ? document.createElement('p') : null
@@ -61,10 +63,10 @@
     return rgb ? '#' + rgb.slice(1).map(x=>Number(x).toString(16).padStart(2,'0')).join('') : fallback
   }
   function fontGroup(stack) {
-    for (const family of stack.toLowerCase().split(',').map(name=>name.trim())) {
-      if (['monospace','ui-monospace','courier','"courier new"','consolas','menlo'].includes(family)) return 'monospace'
-      if (['serif','ui-serif','georgia','"times new roman"','times','garamond'].includes(family)) return 'serif'
-      if (['sans-serif','ui-sans-serif','system-ui','arial','helvetica','verdana'].includes(family)) return 'sans-serif'
+    for (const family of stack.toLowerCase().split(',').map(name=>name.trim().replace(/^(['"])(.*)\1$/, '$2'))) {
+      if (['monospace','ui-monospace','courier','courier new','roboto mono','ibm plex mono','source code pro','sfmono-regular','consolas','menlo'].includes(family)) return 'monospace'
+      if (['serif','ui-serif','georgia','times new roman','playfair display','merriweather','lora','source serif 4','libre baskerville','times','garamond'].includes(family)) return 'serif'
+      if (['sans-serif','ui-sans-serif','system-ui','arial','helvetica','verdana','inter','montserrat','open sans','roboto'].includes(family)) return 'sans-serif'
     }
     return 'sans-serif'
   }
@@ -124,12 +126,15 @@
       frame.style.height=Math.min(6000,Math.max(120,Math.ceil(e.data.height)))+'px'
     }
   }
+  const scheme = window.matchMedia?.('(prefers-color-scheme: dark)')
+  scheme?.addEventListener?.('change',update)
   const observer = new MutationObserver(update)
-  for (const element of [section,action]) {
-    if (element) observer.observe(element,{attributes:true,attributeFilter:['style','class']})
+  for (const element of [section,action,document.body,document.documentElement]) {
+    if (element) observer.observe(element,{attributes:true,attributeFilter:['style','class','data-theme','data-color-scheme']})
   }
   const removal = new MutationObserver(()=>{
     if (frame.isConnected) return
+    scheme?.removeEventListener?.('change',update)
     observer.disconnect()
     removal.disconnect()
     clearTimeout(timer)
