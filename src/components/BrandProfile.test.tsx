@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { BrandPreset, BrandPreview } from './BrandProfile'
+import { BrandPreferences, BrandPreset, BrandPreview } from './BrandProfile'
 import { brandTheme } from '../lib/brand-profile'
 
 const get=vi.hoisted(()=>vi.fn())
@@ -34,4 +34,29 @@ it('requires explicit application after preview and recovers from load errors',a
   expect(get).toHaveBeenCalledWith('west')
   expect(apply).toHaveBeenCalledWith(brandTheme(colors))
   expect(apply).toHaveBeenCalledTimes(1)
+})
+
+it('ignores absent or malformed preferences and allows owners to reset',()=>{
+  const change=vi.fn()
+  for (const appearance of [null,{font:'url(test)',radius:1},{font:'serif',radius:33}]) {
+    expect(brandTheme({...colors,appearance})).toEqual(brandTheme(colors))
+  }
+  const {rerender}=render(<BrandPreferences colors={colors} change={change}/>)
+  expect(change).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('checkbox'))
+  expect(change).toHaveBeenCalledWith({font:'sans-serif',radius:0})
+  rerender(<BrandPreferences colors={{...colors,appearance:{font:'serif',radius:8}}} change={change}/>)
+  fireEvent.change(screen.getByRole('slider'),{target:{value:'16'}})
+  expect(change).toHaveBeenCalledWith({font:'serif',radius:16})
+  fireEvent.click(screen.getByRole('checkbox'))
+  expect(change).toHaveBeenLastCalledWith(null)
+})
+it('restores the saved appearance from workspace branding for explicit application',async()=>{
+  const appearance={font:'monospace',radius:12}
+  get.mockResolvedValueOnce({data:{data:{brand_colors:{...colors,appearance}}}})
+  const apply=vi.fn()
+  render(<BrandPreset workspaceId="west" apply={apply}/>)
+  fireEvent.click(screen.getByText('Preview workspace colors'))
+  fireEvent.click(await screen.findByText('Apply brand style'))
+  expect(apply).toHaveBeenCalledWith(expect.objectContaining({appearance}))
 })

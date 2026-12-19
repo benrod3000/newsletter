@@ -64,3 +64,12 @@ it.each(['serif-33','external-12','monospace--2'])('ignores invalid appearance %
   cleanup()
   window.history.replaceState(null,'','/')
 })
+
+it('imports the entire suggestion only when requested',()=>{
+  const onApply=vi.fn()
+  window.history.replaceState(null,'','/#brand-colors=123456-fffaf0-serif-8')
+  render(<ImportSiteColors onApply={onApply}/>)
+  fireEvent.click(screen.getByText('Use colors, font and corners'))
+  expect(onApply).toHaveBeenCalledWith({primary:'#123456',secondary:'#fffaf0',appearance:{font:'serif',radius:8}})
+  cleanup()
+})

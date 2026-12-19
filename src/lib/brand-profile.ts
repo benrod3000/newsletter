@@ -1,3 +1,14 @@
+export type Appearance = {font:'serif'|'sans-serif'|'monospace';radius:number}
+
+export function brandAppearance(record:unknown):Appearance|undefined {
+  if (!record || typeof record!=='object' || !('appearance' in record)) return
+  const value=record.appearance
+  if (!value || typeof value!=='object' || !('font' in value) || !('radius' in value)) return
+  const {font,radius}=value
+  if ((font==='serif'||font==='sans-serif'||font==='monospace') &&
+      typeof radius==='number' && Number.isInteger(radius) && radius>=0 && radius<=32) return {font,radius}
+}
+
 function color(value: unknown) {
   if (typeof value !== 'string' || !/^#([a-f0-9]{3}|[a-f0-9]{6})$/i.test(value)) return null
   return value.length === 4 ? '#' + [...value.slice(1)].map(x=>x+x).join('') : value
@@ -17,7 +28,9 @@ export function brandTheme(colors: unknown) {
   const primary = color('primary' in colors && colors.primary)
   const secondary = color('secondary' in colors && colors.secondary)
   if (!primary || !secondary) return null
+  const appearance=brandAppearance(colors)
   return {
+    ...(appearance ? {appearance} : {}),
     primary_color: primary, button_text_color: ink(primary),
     bg_color: secondary, text_color: ink(secondary), border_color: ink(secondary),
   }

@@ -77,3 +77,14 @@ describe('Capture Form tracking choice', () => {
     expect(screen.getByRole('checkbox')).toBeDisabled()
   })
 })
+
+it('applies saved styles while respecting site-specific placement',()=>{
+  const branded={...widget,styles:{appearance:{font:'serif',radius:12}}}
+  const {rerender}=render(<CaptureFormView widget={branded}/>)
+  const action=()=>screen.getByRole('button',{name:'Send feedback'})
+  expect(action().style.fontFamily).toBe('serif')
+  expect(action().style.borderRadius).toBe('12px')
+  rerender(<CaptureFormView widget={branded} placementStyle={{font:'monospace',radius:4}}/>)
+  expect(action().style.fontFamily).toBe('monospace')
+  expect(action().style.borderRadius).toBe('4px')
+})
