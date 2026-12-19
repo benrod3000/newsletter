@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 18, 2026",
       items: [
         {
+          title: "Preview your workspace colors",
+          body: "Try your brand colors on a sample newsletter and signup form in Settings. In Capture Forms, preview the saved colors under Quick Themes and apply them to your draft. Published forms stay as they are until you save changes."
+        },
+        {
           title: "Choose how to install a Capture Form",
           body: "Choose Shopify, WordPress, Squarespace or another website, then copy the displayed embed code or a hosted form link. Preview the hosted form and link it to your site’s own button without changing DNS. Where verification is enabled, owners can approve one site per form using a DNS record and revoke it later. Reopen installation to finish verification within 15 minutes or cancel a pending change while keeping the approved site. Forms with an approved site can check the page address before copying matched code. Open the installation test to check the button color and corners on the published page without submitting the form."
         },
