@@ -1,3 +1,4 @@
+import Integrations from '../../components/Integrations'
 import LogoSuggestion from '../../components/LogoSuggestion'
 import { BrandPreferences, BrandPreview, ImportSiteColors } from '../../components/BrandProfile'
 import { useState, useEffect, useMemo, useRef } from 'react'
@@ -435,11 +436,11 @@ function WorkspaceSettings({ workspaceId, role }) {
 
       {/* Tabs */}
       <nav aria-label="Settings sections" className="flex flex-wrap gap-1 border-b border-neutral-200 mb-4">
-        {['branding', ...(SMS_ENABLED ? ['sms'] : []), 'automations', 'security', ...(canManage ? ['team'] : [])].map(function(tab) {
+        {['branding', ...(SMS_ENABLED ? ['sms'] : []), 'automations', 'security', ...(canManage ? ['integrations','team'] : [])].map(function(tab) {
           return <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
             disabled={loading || testSending} onClick={function() { setActiveTab(tab) }}
             className={'shrink-0 px-3 sm:px-5 py-3 font-semibold text-sm border-b-2 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brutal-green ' + (activeTab === tab ? 'border-brutal-green text-brutal-fg' : 'border-transparent text-brutal-muted hover:text-brutal-fg')}>
-            {tab === 'branding' ? 'Identity & sending' : tab === 'sms' ? 'SMS' : tab === 'automations' ? 'Automations' : tab === 'security' ? 'Security' : 'Team'}
+            {tab === 'branding' ? 'Identity & sending' : tab === 'sms' ? 'SMS' : tab === 'automations' ? 'Automations' : tab === 'security' ? 'Security' : tab === 'integrations' ? 'Integrations' : 'Team'}
           </button>
         })}
       </nav>
@@ -1220,6 +1221,7 @@ function WorkspaceSettings({ workspaceId, role }) {
       </div>}
 
       {/* Team Tab */}
+      {activeTab === 'integrations' && canManage && <Integrations key={workspaceId} workspaceId={workspaceId} editBrand={()=>setActiveTab('branding')}/>}
       {activeTab === 'team' && canManage && (
         <div className="dashboard-stack">
           <div className="border border-neutral-200 bg-white p-4 sm:p-5">
