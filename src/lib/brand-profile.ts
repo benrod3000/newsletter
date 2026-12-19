@@ -35,3 +35,12 @@ export function brandTheme(colors: unknown) {
     bg_color: secondary, text_color: ink(secondary), border_color: ink(secondary),
   }
 }
+
+export function headerStyle(theme:NonNullable<ReturnType<typeof brandTheme>>) {
+  return {
+    backgroundColor:theme.bg_color, color:theme.text_color,
+    borderTop:'6px solid '+theme.primary_color,
+    padding:'24px', fontFamily:theme.appearance?.font ?? 'sans-serif',
+    fontSize:'28px', lineHeight:'1.2', fontWeight:'700', margin:'0',
+  }
+}

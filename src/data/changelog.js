@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 18, 2026",
       items: [
         {
+          title: "Preview your brand before your first broadcast",
+          body: "Owners and editors with no broadcasts can compare a newsletter, signup form and hosted subscription page on the dashboard. Try your own headline without saving a draft or publishing anything."
+        },
+        {
           title: "Start a broadcast with your brand",
           body: "In an empty new broadcast, preview an editable headline with your workspace colors and font. Optionally preview your workspace logo and a public featured image, with alt text for each. Choose Announcement, Event or Product to include your copy and a branded button, or insert just the headline. Later brand changes leave that headline as you designed it."
         },
