@@ -11,6 +11,19 @@ function site(value: string) {
   } catch { return '' }
 }
 
+function suggestedPage(address:string, approved:string) {
+  if (!approved || !/^https?:\/\//i.test(address.trim())) return ''
+  try {
+    const page = new URL(address)
+    const destination = new URL(approved)
+    const bare = (name:string) => name.replace(/^www\./,'')
+    if (page.username || page.password || page.port || destination.port ||
+        page.search || page.hash || bare(page.hostname) !== bare(destination.hostname)) return ''
+    destination.pathname = page.pathname
+    return destination.href
+  } catch { return '' }
+}
+
 function CopySelection({ value, link }: { value:string; link:boolean }) {
   const [status,setStatus] = useState('')
   async function copy() {
@@ -45,6 +58,7 @@ export default function FormInstall({base,widgetId,standard,placement,close}:Pro
   const link = method === 'link'
   const match = method === 'match'
   const allowed = !match || Boolean(approved && site(address) === approved)
+  const suggestion = !allowed ? suggestedPage(address,approved) : ''
   const value = link ? url : match ? (allowed ? matchedEmbed(base,widgetId,placement?.id) : '') : standard
   const target = match && allowed ? new URL(address) : null
   const hashRoute = Boolean(target?.hash)
@@ -72,10 +86,16 @@ export default function FormInstall({base,widgetId,standard,placement,close}:Pro
     {!approved && !link && <p>Match my site requires an approved website. You can use the standard embed or hosted link now.</p>}
     {match && <div className="space-y-2">
       <label>Published page URL
-        <input type="url" autoComplete="off" className={controls} value={address} placeholder="https://example.com/signup"
+        <input type="url" aria-invalid={Boolean(address && !allowed)} autoComplete="off" className={controls} value={address} placeholder="https://example.com/signup"
           onChange={e=>setAddress(e.target.value)}/>
       </label>
-      <p role="status" className="break-words">{allowed ? 'Page matches the approved site.' : 'Enter a page on '+approved+'. The www and non-www addresses are different.'}</p>
+      <p role="status" className="break-words">{allowed ? 'Page matches the approved site.' :
+        !address.trim() ? 'Paste the full published page address on '+approved+'.' :
+        suggestion ? 'This address differs from your approved site. Check the suggested address before using it.' :
+        'Enter a page on '+approved+'. Include https:// and check the www prefix and port.'}</p>
+      {suggestion && <button type="button" className="min-h-11 underline text-left break-all" onClick={()=>setAddress(suggestion)}>
+        Use {suggestion}
+      </button>}
     </div>}
     {!link && <div className="space-y-1">
       <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 font-bold underline">Preview form before installing</a>
