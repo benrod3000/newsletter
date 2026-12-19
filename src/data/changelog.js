@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 18, 2026",
       items: [
         {
+          title: "Review a logo from your website",
+          body: "A successful installation check can suggest up to three logo images hosted on your approved site. Owners can check the address, preview an image and add it to the branding draft before saving. For logos hosted elsewhere, enter the logo URL in Settings."
+        },
+        {
           title: "Preview your workspace colors",
           body: "On approved sites, a successful installation check can show solid button and section colors. Signed-in owners can open the color preview directly from the check or paste the pair into Import site colors. The direct preview also approximates the section’s font and button corners. Only colors are saved. Review and apply the colors before saving. Try your brand colors on a sample newsletter and signup form in Settings. In Capture Forms, preview the saved colors under Quick Themes and apply them to your draft. Published forms stay as they are until you save changes."
         },

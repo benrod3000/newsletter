@@ -91,7 +91,8 @@ async function checkRealForm(browser) {
     const url=new URL(route.request().url())
     if (route.request().method()==='POST' && url.pathname.endsWith('/submit')) submissions++
     if ([host,'https://other.invalid'].includes(url.origin)) {
-      return route.fulfill({contentType:'text/html',body:'<section style="font-family:Georgia,serif;background:#fffaf0"><button style="background:#123456;border-radius:13px">Shop</button>'+code+'</section>'})
+      if (url.pathname==='/logo.svg') return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="60" height="20"><rect width="60" height="20"/></svg>'})
+      return route.fulfill({contentType:'text/html',body:'<header><img alt="Logo" src="/logo.svg"><img alt="Logo" src="/logo.svg?private=1"><img alt="Logo" src="/logo.svg"></header><section style="font-family:Georgia,serif;background:#fffaf0"><button style="background:#123456;border-radius:13px">Shop</button>'+code+'</section>'})
     }
     if (url.pathname==='/api/public/forms/fixture' && route.request().method()==='GET') {
       return route.fulfill({headers:{'Access-Control-Allow-Origin':forms},json:{widget:{
@@ -125,6 +126,8 @@ async function checkRealForm(browser) {
     }
     assert.equal(await page.locator('a').getAttribute('href'),forms+'/w/fixture')
     assert.equal(await page.locator('section > [role=status]').count(),0)
+    const logo=page.getByRole('link',{name:/Review logo in Veloce/})
+    assert.equal(await logo.count(),0)
     const review=page.getByRole('link',{name:'Preview colors in Veloce'})
     const sample=page.getByLabel('Detected button and background colors')
     assert.equal(await sample.count()+await review.count(),0)
@@ -140,6 +143,8 @@ async function checkRealForm(browser) {
         }))
         throw error
       }
+      assert.equal(await logo.count(),1)
+      assert.equal(await logo.getAttribute('href'),forms+'/dashboard/settings#brand-logo=fixture&image='+encodeURIComponent(host+'/logo.svg'))
       assert.equal(await sample.inputValue(),'#123456 #fffaf0')
       assert.equal(await review.getAttribute('href'),forms+'/dashboard/settings#brand-colors=123456-fffaf0-serif-13')
       const matchedButton=page.frame({url:forms+'/w/fixture'}).locator('button[type=submit]')
@@ -158,8 +163,10 @@ async function checkRealForm(browser) {
       await testFrame.locator('button[type=submit]').evaluate(el=>el.style.setProperty('border-radius','30px','important'))
       await page.evaluate(()=>window.dispatchEvent(new Event('resize')))
       await report.filter({hasText:'could not confirm the button styling'}).waitFor()
+      assert.equal(await logo.count(),0)
     } else {
       await report.filter({hasText:'could not confirm the form'}).waitFor({timeout:12000})
+      assert.equal(await logo.count(),0)
       assert.equal(await sample.count()+await review.count(),0)
     }
   }
