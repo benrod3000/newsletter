@@ -28,7 +28,7 @@ export const CHANGELOG = [
       items: [
         {
           title: "Start a broadcast with your brand",
-          body: "In an empty new broadcast, preview an editable headline with your workspace colors and font. Choose Announcement, Event or Product to include your copy and a branded button, or insert just the headline. Later brand changes leave that headline as you designed it."
+          body: "In an empty new broadcast, preview an editable headline with your workspace colors and font. Optionally preview your workspace logo and a public featured image, with alt text for each. Choose Announcement, Event or Product to include your copy and a branded button, or insert just the headline. Later brand changes leave that headline as you designed it."
         },
         {
           title: "Review a logo from your website",

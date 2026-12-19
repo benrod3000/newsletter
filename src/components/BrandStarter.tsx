@@ -53,7 +53,13 @@ function valid(copy:Copy) {
   return copy.lines.length===templates[copy.kind].fields.length && copy.lines.every(line=>line.trim()) &&
     !!copy.label.trim() && !!destination(copy.url)
 }
-export function startBroadcast(editor:Editor,theme:Theme,title:string,copy?:Copy) {
+type Picture={src:string;alt:string}
+type Pictures={logo?:Picture;feature?:Picture}
+function imageNode(picture:Picture|undefined,placement:keyof Pictures) {
+  return picture ? [{type:'image',attrs:{placement,src:destination(picture.src),alt:picture.alt.trim()}}] : []
+}
+export function startBroadcast(editor:Editor,theme:Theme,title:string,copy?:Copy,pictures:Pictures={}) {
+  if (Object.values(pictures).some(p=>p && (!destination(p.src)||!p.alt.trim()))) return false
   if (copy && !valid(copy)) return false
   const font=theme.appearance?.font ?? 'sans-serif'
   const radius=theme.appearance?.radius ?? 0
@@ -70,8 +76,10 @@ export function startBroadcast(editor:Editor,theme:Theme,title:string,copy?:Copy
   ] : []
   if (editor.isDestroyed || !editor.isEditable || !editor.isEmpty || !title.trim()) return false
   return editor.commands.setContent({type:'doc',content:[
+    ...imageNode(pictures.logo,'logo'),
     {type:'brandHeader',attrs:{primary:theme.primary_color,secondary:theme.bg_color,
       font:theme.appearance?.font ?? 'sans-serif'},content:[{type:'text',text:title.trim()}]},
+    ...imageNode(pictures.feature,'feature'),
     ...body,
     {type:'paragraph'},
   ]},{emitUpdate:true})
@@ -88,6 +96,24 @@ export default function BrandStarter({workspaceId,editor}:{workspaceId:string;ed
   function update(next:Copy) {
     setDrafts(prev=>({...prev,[next.kind]:next}))
   }
+  const [logo,setLogo]=useState('')
+  const [useLogo,setUseLogo]=useState(false)
+  const [logoAlt,setLogoAlt]=useState('')
+  const [feature,setFeature]=useState('')
+  const [featureAlt,setFeatureAlt]=useState('')
+  const [preview,setPreview]=useState('')
+  const [loaded,setLoaded]=useState({logo:false,feature:false})
+  const [errors,setErrors]=useState({logo:false,feature:false})
+  const ready=(!useLogo || (loaded.logo && logoAlt.trim())) &&
+    (!feature.trim() || (preview && loaded.feature && featureAlt.trim()))
+  function picture(role:keyof Pictures,src:string,alt:string) {
+    return <div>{!loaded[role] && !errors[role] && <p role="status">Loading {role} image…</p>}
+      {errors[role] && <p role="alert">Could not load the {role} image. Remove it or try another address.</p>}
+      <img key={src} referrerPolicy="no-referrer" src={src} alt={alt} width={role==='logo'?160:600}
+        className="max-w-full h-auto" onLoad={()=>setLoaded(prev=>({...prev,[role]:true}))}
+        onError={()=>{setLoaded(prev=>({...prev,[role]:false}));setErrors(prev=>({...prev,[role]:true}))}}/>
+    </div>
+  }
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState('')
   async function load() {
@@ -98,6 +124,7 @@ export default function BrandStarter({workspaceId,editor}:{workspaceId:string;ed
       const profile:unknown=data?.data
       const next=brandTheme(profile && typeof profile==='object' && 'brand_colors' in profile && profile.brand_colors)
       if (!next) setMessage('Save your brand colors in Settings to use a branded header.')
+      setLogo(profile && typeof profile==='object' && 'logo_url' in profile && typeof profile.logo_url==='string' ? destination(profile.logo_url) : '')
       setTheme(next)
     } catch { setMessage('Could not load branding. Try again or start writing below.') }
     finally { setBusy(false) }
@@ -124,17 +151,48 @@ export default function BrandStarter({workspaceId,editor}:{workspaceId:string;ed
         <label>Button text<input className="block border p-2 w-full" value={copy.label} maxLength={80} onChange={e=>update({...copy,label:e.target.value})}/></label>
         <label>Button destination<input type="url" className="block border p-2 w-full" placeholder="https://" value={copy.url} onChange={e=>update({...copy,url:e.target.value})}/></label>
         {copy.url && !destination(copy.url) && <p role="alert">Use a full HTTPS address without login details.</p>}
-        <strong>Preview</strong>
+
       </div>}
+      <fieldset className="space-y-2 border p-3">
+        <legend className="font-bold">Images (optional)</legend>
+        {logo && <label className="block"><input type="checkbox" checked={useLogo} onChange={e=>{
+          setUseLogo(e.target.checked)
+          setLoaded(prev=>({...prev,logo:false}))
+          setErrors(prev=>({...prev,logo:false}))
+        }}/> Include workspace logo</label>}
+        {useLogo && <label className="block">Logo alt text
+          <input className="block border p-2 w-full" maxLength={160} placeholder="Business name" value={logoAlt} onChange={e=>setLogoAlt(e.target.value)}/>
+        </label>}
+        <label className="block">Featured image URL
+          <input type="url" placeholder="https://" className="block border p-2 w-full" value={feature} onChange={e=>{
+            setFeature(e.target.value)
+            setPreview('')
+            setLoaded(prev=>({...prev,feature:false}))
+            setErrors(prev=>({...prev,feature:false}))
+          }}/>
+        </label>
+        {feature.trim() && <>
+          <p>Use a public HTTPS image that recipients can open without signing in.</p>
+          <label className="block">Featured image alt text
+            <input className="block border p-2 w-full" maxLength={240} value={featureAlt} onChange={e=>setFeatureAlt(e.target.value)}/>
+          </label>
+          <button type="button" className="underline min-h-11" disabled={!destination(feature)||!!preview}
+            onClick={()=>setPreview(destination(feature))}>Preview image</button>
+          <button type="button" className="underline min-h-11 px-3" onClick={()=>{setFeature('');setPreview('');setFeatureAlt('')}}>Remove image</button>
+        </>}
+      </fieldset>
+      <strong>Preview</strong>
+      {useLogo && picture('logo',logo,logoAlt)}
       <div style={headerStyle(theme)} className="break-words">{title.trim() || 'Your headline'}</div>
+      {preview && picture('feature',preview,featureAlt)}
       {copy && <div className="space-y-3 p-4 break-words bg-white text-black">
         {copy.lines.map((line,i)=><p key={i} className={i===1 && copy.kind!=='Announcement'?'font-bold whitespace-pre-line':'whitespace-pre-line'}>{line}</p>)}
         <span className="inline-block font-bold px-5 py-3" style={{backgroundColor:theme.primary_color,color:theme.button_text_color,
           fontFamily:theme.appearance?.font ?? 'sans-serif',borderRadius:theme.appearance?.radius ?? 0}}>{copy.label}</span>
       </div>}
-      <button type="button" className="min-h-11 bg-brutal-yellow px-3 font-bold" disabled={!title.trim() || (!!copy && !valid(copy))}
-        onClick={()=>{if (!startBroadcast(editor,theme,title,copy)) setMessage('Start with an empty editable draft.')}}>{copy?'Add template to draft':'Add headline to draft'}</button>
-      <button type="button" className="min-h-11 px-3 underline" onClick={()=>setTheme(null)}>Dismiss preview</button>
+      <button type="button" className="min-h-11 bg-brutal-yellow px-3 font-bold" disabled={!ready || !title.trim() || (!!copy && !valid(copy))}
+        onClick={()=>{if (!startBroadcast(editor,theme,title,copy,{logo:useLogo?{src:logo,alt:logoAlt}:undefined,feature:preview?{src:preview,alt:featureAlt}:undefined})) setMessage('Start with an empty editable draft.')}}>{copy?'Add template to draft':'Add headline to draft'}</button>
+      <button type="button" className="min-h-11 px-3 underline" onClick={()=>{setTheme(null);setUseLogo(false);setPreview('');setLoaded({logo:false,feature:false});setErrors({logo:false,feature:false})}}>Dismiss preview</button>
     </>}
     {message && <p role="status">{message}</p>}
   </div>
