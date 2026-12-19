@@ -73,3 +73,20 @@ it('refuses the production origin, a page fallback and wrong redirects',async()=
   network.mockResolvedValueOnce(new Response(null,{status:303,headers:{location:'https://other.invalid'}}))
   await expect(preflight(origin,network)).rejects.toThrow()
 })
+
+it('fails preflight if a code callback is still active',async()=>{
+  const {preflight}=await import('../../scripts/wp-preflight.mjs')
+  await expect(preflight('https://newsletter.brod3000.com.',network)).rejects.toThrow()
+  expect(network).not.toHaveBeenCalled()
+  network.mockImplementation(async input=>{
+    const query=new URL(input).searchParams
+    if(query.has('error')) return new Response(null,{status:303,headers:{
+      location:origin+'/dashboard/settings#wp-link=state='+query.get('state'),
+      'cache-control':'private, no-store','referrer-policy':'no-referrer'
+    }})
+    if(query.has('code')) return new Response(null,{status:303,headers:{location:origin}})
+    return Response.json({status:'disabled'})
+  })
+  await expect(preflight(origin,network)).rejects.toThrow(/code callbacks/)
+  expect(network).toHaveBeenCalledTimes(3)
+})
