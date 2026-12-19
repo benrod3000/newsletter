@@ -1,0 +1,78 @@
+import { useEffect, useState, type ComponentProps } from 'react'
+import { widgetsAPI } from '../lib/api'
+import FormInstall from './FormInstall'
+
+type Props = ComponentProps<typeof FormInstall> & { workspaceId:string; owner:boolean }
+type Challenge = {name:string; value:string; expires:number}
+
+export default function PlacementInstall({workspaceId,owner,...props}:Props) {
+  const [active,setActive] = useState<Props['placement']>()
+  const [ready,setReady] = useState(false)
+  const [origin,setOrigin] = useState('')
+  const [proof,setProof] = useState<Challenge>()
+  const [busy,setBusy] = useState(false)
+  const [message,setMessage] = useState('')
+  const {widgetId} = props
+  useEffect(()=>{
+    if (!owner) return
+    let current = true
+    async function read() {
+      try {
+        const {data} = await widgetsAPI.placement(workspaceId,widgetId,'status')
+        if (current && data.status === 'ready') {
+          setActive(data.data)
+          setReady(true)
+        }
+      } catch { /* Standard installation works independently. */ }
+    }
+    void read()
+    return ()=>{ current=false }
+  },[owner,workspaceId,widgetId])
+
+  async function change(action:'issue'|'verify'|'revoke') {
+    if (busy || (action==='revoke' && !window.confirm('Remove site approval and cancel pending verification for this form?'))) return
+    setBusy(true)
+    setMessage('')
+    try {
+      const {data} = await widgetsAPI.placement(workspaceId,widgetId,action,origin.trim())
+      switch(data.status) {
+        case 'issued': setProof(data.data); break
+        case 'approved':
+        case 'revoked':
+          setActive(data.data)
+          setProof(undefined)
+          setOrigin('')
+          setMessage(data.status==='approved'?'Site approved for 30 days. You can remove the TXT record.':'Site approval removed.')
+          break
+        case 'pending': setMessage('Record not visible yet. Check the name and value, then try again.'); break
+        case 'limited': setMessage('Too many checks. Wait a minute and try again.'); break
+        case 'invalid': setMessage(proof?'Request a fresh record and replace the old value.':'Enter an HTTPS site without a page path.'); break
+        default: setMessage('Could not confirm the change. Reopen installation to check status.')
+      }
+    } catch { setMessage('Connection interrupted. Reopen installation to check status.') }
+    finally { setBusy(false) }
+  }
+  const placement = ready ? active : props.placement
+  return <>
+    {owner && ready && <details className="border-2 border-brutal-fg p-4 mb-4">
+      <summary className="font-bold cursor-pointer">Site verification {active?.origin && ' · '+active.origin}</summary>
+      <fieldset disabled={busy} className="space-y-3 mt-3 text-sm min-w-0">
+        <p>Approve one site for theme matching for 30 days. Verifying another site replaces the current approval.</p>
+        <label className="block">Website origin
+          <input className="block w-full p-2 border-2 border-brutal-fg" type="url" placeholder="https://www.example.com" value={origin}
+            onChange={e=>{setOrigin(e.target.value);setProof(undefined);setMessage('')}} />
+        </label>
+        {proof && <div className="space-y-2 break-all">
+          <p>Add this TXT record in your DNS settings. Verify by {new Date(proof.expires).toLocaleTimeString()}.</p>
+          <div>Name <code>{proof.name}</code></div>
+          <div>Value <code>{proof.value}</code></div>
+          <button type="button" className="font-bold underline min-h-11" onClick={()=>change('verify')}>Verify record</button>
+        </div>}
+        <button type="button" disabled={!origin.trim()} className="font-bold underline min-h-11 mr-4" onClick={()=>change('issue')}>{proof?'Replace record':'Get TXT record'}</button>
+        {(active || proof) && <button type="button" className="underline min-h-11" onClick={()=>change('revoke')}>Revoke and cancel verification</button>}
+      </fieldset>
+      <p role="status">{busy?'Checking…':message}</p>
+    </details>}
+    <FormInstall {...props} key={placement?.origin || 'standard'} placement={placement}/>
+  </>
+}
