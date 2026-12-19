@@ -2,7 +2,7 @@ import BrandStarter, { BrandHeader } from './BrandStarter'
 import { useCallback, useState, useEffect } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import Link from '@tiptap/extension-link'
+import { TemplateLink as Link } from './TemplateLink'
 import Image from '@tiptap/extension-image'
 import Placeholder from '@tiptap/extension-placeholder'
 import DOMPurify from 'dompurify'
@@ -74,7 +74,7 @@ export default function EmailEditor({ starterWorkspace, content, onChange, onSav
   const editor = useEditor({
     extensions: [
       BrandHeader,
-      StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
+      StarterKit.configure({ link: false, heading: { levels: [1, 2, 3] } }),
       Link.configure({ openOnClick: false, HTMLAttributes: { class: 'underline text-brutal-green' } }),
       Image.configure({ HTMLAttributes: { class: 'max-w-full border-2 border-brutal-fg' } }),
       Placeholder.configure({ placeholder: 'Start writing your newsletter...' }),
