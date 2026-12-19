@@ -1,4 +1,4 @@
-import { BrandPreview } from '../../components/BrandProfile'
+import { BrandPreview, ImportSiteColors } from '../../components/BrandProfile'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { brandingAPI, automationsAPI, usersAPI, getAuthToken } from '../../lib/api'
@@ -730,7 +730,8 @@ function WorkspaceSettings({ workspaceId, role }) {
               ))}
             </div>
 
-            {brandingLoaded && <BrandPreview colors={branding.brand_colors}/>}
+             {brandingLoaded && <BrandPreview colors={branding.brand_colors}/>}
+            {brandingLoaded && canManage && <ImportSiteColors key={workspaceId} onApply={colors => setBranding(prev => ({ ...prev, brand_colors: { ...prev.brand_colors, ...colors } }))}/>}
           </section>
           <section className="border border-neutral-200 bg-white p-4 space-y-3">
             <p className="text-sm font-medium" role="status">{pendingChanges ? "Unsaved settings changes" : "Saved configuration"} </p>

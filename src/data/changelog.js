@@ -28,7 +28,7 @@ export const CHANGELOG = [
       items: [
         {
           title: "Preview your workspace colors",
-          body: "Try your brand colors on a sample newsletter and signup form in Settings. In Capture Forms, preview the saved colors under Quick Themes and apply them to your draft. Published forms stay as they are until you save changes."
+          body: "On approved sites, a successful installation check can show solid button and section colors. Owners can paste the pair into Import site colors and preview before saving. Try your brand colors on a sample newsletter and signup form in Settings. In Capture Forms, preview the saved colors under Quick Themes and apply them to your draft. Published forms stay as they are until you save changes."
         },
         {
           title: "Choose how to install a Capture Form",

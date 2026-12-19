@@ -58,3 +58,28 @@ export function BrandPreset({workspaceId,apply}:{workspaceId:string;apply:(theme
     {message && <p role="status" className="text-sm">{message}</p>}
   </div>
 }
+
+type Palette = {primary:string;secondary:string}
+
+export function ImportSiteColors({onApply}:{onApply:(colors:Palette)=>void}) {
+  const [pair,setPair]=useState('')
+  const [applied,setApplied]=useState(false)
+  const match=/^(#[0-9a-f]{6})\s+(#[0-9a-f]{6})$/i.exec(pair.trim())
+  const colors=match ? {primary:match[1],secondary:match[2]} : null
+  return <details className="space-y-3">
+    <summary className="font-bold cursor-pointer">Import site colors</summary>
+    <p className="text-sm">Run Test my installation on an approved site. Copy the two colors shown above the form, or enter a button and background color manually.</p>
+    <label className="block text-sm">Button and background colors
+      <input value={pair} maxLength={48} placeholder="#123456 #fffaf0" autoComplete="off"
+        className="block w-full p-3 border border-neutral-400 font-mono"
+        onChange={event=>{setPair(event.target.value);setApplied(false)}}/>
+    </label>
+    {pair && !colors && <p role="alert">Enter two six-digit hex colors separated by a space.</p>}
+    {colors && <>
+      <BrandPreview colors={colors}/>
+      <button type="button" className="min-h-11 px-3 font-bold bg-brutal-yellow"
+        onClick={()=>{onApply(colors);setPair('');setApplied(true)}}>Use these colors</button>
+    </>}
+    {applied && <p role="status">Colors added to your draft. Review your changes before selecting Save Branding.</p>}
+  </details>
+}
