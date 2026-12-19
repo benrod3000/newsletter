@@ -89,6 +89,10 @@ export default function FormInstall({base,widgetId,standard,placement,close}:Pro
         platform === 'Squarespace' ? 'Paste the code into a Code Block in HTML mode. Check the published page while signed out.' :
         'Paste the code into an HTML block where the form should appear.'}
         {match && ' Place it in the same section as the button you want to match.'}</p>
+      {platform === 'Squarespace' && !link && <div className="space-y-1">
+        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 font-bold underline">Preview form before installing</a>
+        <p>Check the fields and consent text here. {match ? 'Site colors and fonts appear on the published page. Use Test my installation there to check the match.' : 'After publishing, check the form on your phone. If the block shows code or stays blank, switch to a hosted link below.'}</p>
+      </div>}
       <CopySelection key={value} value={value} link={link}/>
       {target && <div className="space-y-2 border-l-4 border-brutal-green pl-3">
         {hashRoute ? <p>Use the published page URL without a fragment for this check. For hash-based sites, inspect the form manually.</p> : <>
