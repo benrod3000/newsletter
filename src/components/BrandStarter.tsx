@@ -1,18 +1,11 @@
 import { useState } from 'react'
 import { Node, type Editor } from '@tiptap/react'
 import { brandingAPI } from '../lib/api'
-import { brandTheme } from '../lib/brand-profile'
+import { brandTheme, headerStyle } from '../lib/brand-profile'
 
 type Theme = NonNullable<ReturnType<typeof brandTheme>>
 
-function headerStyle(theme:Theme) {
-  return {
-    backgroundColor:theme.bg_color, color:theme.text_color,
-    borderTop:'6px solid '+theme.primary_color,
-    padding:'24px', fontFamily:theme.appearance?.font ?? 'sans-serif',
-    fontSize:'28px', lineHeight:'1.2', fontWeight:'700', margin:'0',
-  }
-}
+
 
 // Rebuild the inline style from bounded values on every HTML round trip.
 export const BrandHeader=Node.create({

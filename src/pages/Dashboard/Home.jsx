@@ -1,3 +1,4 @@
+import BrandOnboarding from '../../components/BrandOnboarding'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuthStore } from '../../stores/authStore'
@@ -176,8 +177,8 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
     async function loadCampaignStates() {
       try {
         const { data } = await campaignsAPI.list(workspaceId)
-        const rows = data?.campaigns || data?.data?.campaigns || []
-        if (!cancelled) setCampaignRows(rows)
+        const rows = data?.campaigns ?? data?.data?.campaigns
+        if (!cancelled) setCampaignRows(Array.isArray(rows) ? rows : null)
       } catch (err) {
         // Left null rather than []: an empty array would read as "no campaigns
         // need attention", which is a different claim from "we could not check".
@@ -402,6 +403,10 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
 
       {!loading && !error && <WorkspaceStart stats={stats} provider={provider} role={role} />}
       {!loading && <AudienceCommandCenter stats={error ? null : stats} provider={provider} role={role} />}
+
+      {campaignRows?.length === 0 && (role === 'owner' || role === 'editor') && (
+        <BrandOnboarding workspaceId={workspaceId} name={workspaceName} owner={role === 'owner'}/>
+      )}
 
       {/* KPI Grid */}
       {loading ? (
