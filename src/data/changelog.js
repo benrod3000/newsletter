@@ -36,7 +36,7 @@ export const CHANGELOG = [
         },
         {
           title: "Which city would add more fans?",
-          body: "Try Next Stop in the demo. Choose where a fictional fan would travel for a merch drop, see which cities share fans and review a sample invitation without sending email."
+          body: "In Next Stop, preview and save a local alert placement on a fictional product page. Switch between two sample storefronts, compare two sections and see the widget follow local styles or keep a custom button color. No Shopify store is connected. See interest and email eligibility by city, then review one city or a combined audience with overlapping fans counted once. No email is sent."
         },
         {
           title: "What if the venue changes?",

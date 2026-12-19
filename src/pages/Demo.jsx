@@ -86,6 +86,8 @@ export default function DemoPage() {
   const [audienceMode, setAudienceMode] = useState('all')
   const [lensSnapshot, setLensSnapshot] = useState(null)
   const [blueprintSnapshot, setBlueprintSnapshot] = useState(null)
+  const [look, setLook] = useState({ dark: false, mode: 'match', color: '#b73931' })
+  const [placement, setPlacement] = useState('')
   const [plan, setPlan] = useState({ first: 0, picks: [0], consent: false })
   const [drop, setDrop] = useState(null)
   const [tourSnapshot, setTourSnapshot] = useState(null)
@@ -120,7 +122,7 @@ export default function DemoPage() {
         <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-5">
           {tab === 'blueprint' && <AudienceBlueprint contacts={contacts} onReview={snapshot => { setBlueprintSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('blueprint'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }} onHealth={cohort => { setHealthCohort(cohort); setTab('health') }} onLens={()=>setTab('lens')}/>}
           {tab === 'lens' && <AudienceLens contacts={contacts} onReview={snapshot => { setLensSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('lens'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }}/>}
-          {tab === 'next-stop' && <NextStop plan={plan} onChange={next => {
+          {tab === 'next-stop' && <NextStop look={look} saveLook={setLook} placement={placement} onPlace={setPlacement} plan={plan} onChange={next => {
             setPlan(next)
             setDrop(null)
             if (audienceMode === 'drop') {
