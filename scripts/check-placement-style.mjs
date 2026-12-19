@@ -2,7 +2,34 @@ import { matchedEmbed } from '../src/lib/matched-embed.mjs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
+async function checkPlatformButtons(browser) {
+  const page=await browser.newPage()
+  try {
+    const script=await readFile(new URL('../public/veloce-placement.js',import.meta.url),'utf8')
+    await page.route('**/*',route=>{
+      const url=new URL(route.request().url())
+      if(url.pathname==='/embed.js') return route.fulfill({contentType:'text/javascript',body:script})
+      if(url.hostname==='forms.invalid') return route.fulfill({contentType:'text/html',body:`
+        <script>onmessage=e=>{
+          if(e.data.type==='veloce.probe.v1') parent.postMessage({type:'veloce.ready.v1',id:'test'},'https://site.invalid')
+          if(e.data.theme) document.title=e.data.theme.accent+':'+e.data.theme.radius
+        }</script>`})
+      return route.fulfill({contentType:'text/html',body:`<section>
+        <button style="background:#112233;border-radius:4px">Menu</button>
+        <a class="${url.pathname.slice(1)}" style="background:#334455;border-radius:13px">Shop</a>
+        ${url.search?' <button data-veloce-accent style="background:#556677;border-radius:7px">Join</button>':''}
+        <iframe src="https://forms.invalid/form"></iframe><script data-placement="test" src="https://forms.invalid/embed.js"></script></section>`})
+    })
+    for(const [path,expected] of [['wp-block-button__link','#334455:13'],['sqs-block-button-element','#334455:13'],
+      ['sqs-button-element--primary','#334455:13'],['wp-block-button__link?override','#556677:7'],['ordinary','#112233:4']]){
+      await page.goto('https://site.invalid/'+path)
+      await page.frame({url:'https://forms.invalid/form'}).waitForFunction(value=>document.title===value,expected,{timeout:3000})
+    }
+  } finally { await page.close() }
+}
+
 export async function checkBridge(browser) {
+  await checkPlatformButtons(browser)
   const code = await readFile(new URL('../src/lib/placement-style.mjs',import.meta.url),'utf8')
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
