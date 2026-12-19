@@ -43,3 +43,24 @@ it('ignores unexpected link fields',()=>{
   cleanup()
   window.history.replaceState(null,'','/')
 })
+
+it('previews a bounded font and radius while only applying colors',()=>{
+  const onApply=vi.fn()
+  window.history.replaceState(null,'','/#brand-colors=123456-fffaf0-sans-serif-13')
+  render(<ImportSiteColors onApply={onApply}/>)
+  for(const name of ['Sign up','See dates']) {
+    const button=screen.getByText(name)
+    expect(button.style.borderRadius).toBe('13px')
+    expect(button.closest('[style*="font-family"]')).toHaveStyle({fontFamily:'sans-serif'})
+  }
+  fireEvent.click(screen.getByText('Use these colors'))
+  expect(onApply).toHaveBeenCalledWith({primary:'#123456',secondary:'#fffaf0'})
+  cleanup()
+})
+it.each(['serif-33','external-12','monospace--2'])('ignores invalid appearance %s',suffix=>{
+  window.history.replaceState(null,'','/#brand-colors=123456-fffaf0-'+suffix)
+  render(<ImportSiteColors onApply={vi.fn()}/>)
+  expect(screen.queryByText('Use these colors')).toBeNull()
+  cleanup()
+  window.history.replaceState(null,'','/')
+})

@@ -141,7 +141,14 @@ async function checkRealForm(browser) {
         throw error
       }
       assert.equal(await sample.inputValue(),'#123456 #fffaf0')
-      assert.equal(await review.getAttribute('href'),forms+'/dashboard/settings#brand-colors=123456-fffaf0')
+      assert.equal(await review.getAttribute('href'),forms+'/dashboard/settings#brand-colors=123456-fffaf0-serif-13')
+      const matchedButton=page.frame({url:forms+'/w/fixture'}).locator('button[type=submit]')
+      assert.equal(await matchedButton.evaluate(el=>getComputedStyle(el).fontFamily),'serif')
+      for (const [stack,group] of [['Consolas, monospace','monospace'],['Arial, sans-serif','sans-serif']]) {
+        await page.locator('section').evaluate((el,font)=>el.style.fontFamily=font,stack)
+        await page.waitForFunction(suffix=>document.querySelector('a[href*="brand-colors="]')?.href.endsWith(suffix),'-'+group+'-13')
+        assert.equal(await matchedButton.evaluate(el=>getComputedStyle(el).fontFamily),group)
+      }
       assert.equal(await review.getAttribute('rel'),'noopener noreferrer')
       assert.equal(await review.getAttribute('target'),'_blank')
       await page.locator('section').evaluate(el=>el.style.backgroundColor='transparent')
