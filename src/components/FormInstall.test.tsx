@@ -79,3 +79,14 @@ it('keeps Shopify embeds available without approval and offers a site button on 
   choose('standard')
   expect(screen.queryByText('Preview hosted form')).toBeNull()
 })
+
+it('keeps the Squarespace preview separate from the installation test',()=>{
+  render(<FormInstall {...props}/>)
+  fireEvent.change(screen.getByLabelText('Website platform'),{target:{value:'Squarespace'}})
+  const preview=screen.getByRole('link',{name:'Preview form before installing'})
+  expect(preview).toHaveAttribute('href','https://forms.invalid/w/tee')
+  expect(preview).toHaveAttribute('rel','noopener noreferrer')
+  expect(screen.queryByText('Test my installation')).toBeNull()
+  choose('link')
+  expect(screen.queryByText('Preview form before installing')).toBeNull()
+})
