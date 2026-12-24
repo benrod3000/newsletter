@@ -24,6 +24,13 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 24, 2026",
+      items: [{
+        title: "See when readers open and click",
+        body: "Switch between recorded opens and clicks in Analytics. Select an hour to see activity by weekday in your local time. Counts include repeat events.",
+      }],
+    },
+    {
       date: "December 18, 2026",
       items: [
         {
