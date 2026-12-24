@@ -26,6 +26,9 @@ export const CHANGELOG = [
     {
       date: "December 24, 2026",
       items: [{
+        title: "Copy your public form link",
+        body: "Share a form in your Instagram bio directly from Capture Forms. If the browser blocks copying, you can select the link yourself.",
+      }, {
         title: "Keep signing up if device location fails",
         body: "Visitors can retry location sharing or finish the form without it if the browser blocks the request or returns invalid coordinates.",
       }, {

@@ -187,3 +187,27 @@ describe('Retained form data', () => {
     expect(await screen.findByText('Older submissions')).toBeInTheDocument()
   })
 })
+
+describe('sharing a public capture form', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const widget = { id: 'form-a', name: 'Tour', slug: 'tour', type: 'newsletter' }
+  const url = 'https://newsletter.brod3000.com/w/form-a'
+  async function share(writeText) {
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    m.widgets.mockResolvedValue({ data: { widgets: [widget] } })
+    render(<WidgetsPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy link' }))
+  }
+  it('copies the public ID link without a workspace or visitor identifier', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    await share(writeText)
+    await screen.findByText('Public form link copied.')
+    expect(writeText).toHaveBeenCalledWith(url)
+    expect(screen.getByText(/forwarded links/)).toBeInTheDocument()
+  })
+  it('offers manual copy when clipboard permission is denied', async () => {
+    await share(vi.fn().mockRejectedValue(new Error('denied')))
+    expect(await screen.findByLabelText('Public form link')).toHaveValue(url)
+    expect(screen.queryByText('Public form link copied.')).not.toBeInTheDocument()
+  })
+})

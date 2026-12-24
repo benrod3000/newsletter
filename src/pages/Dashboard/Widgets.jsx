@@ -1101,6 +1101,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                         <a href={`/w/${w.id}`} target="_blank" rel="noopener noreferrer"
                           className="min-h-11 inline-flex items-center px-3 border border-neutral-300 bg-white text-sm font-medium hover:border-brutal-green">View live</a>
                         {canEdit && <>
+                          {w.is_active !== false && <PublicFormLink id={w.id} />}
                           <button type="button" onClick={() => setShowEmbed(w.id)} className="min-h-11 px-3 border border-neutral-300 bg-white text-sm font-medium hover:border-brutal-green">Embed</button>
                           <button type="button" onClick={() => openEdit(w)} className="min-h-11 px-3 border border-brutal-fg bg-brutal-yellow text-sm font-semibold">Edit</button>
                         </>}
@@ -1193,5 +1194,36 @@ function FormPerformance({ row }) {
         </div>
       ))}
     </dl>
+  )
+}
+
+function PublicFormLink({ id }) {
+  const [result, setResult] = useState('')
+  const url = `${EMBED_BASE}/${encodeURIComponent(id)}`
+  async function copy() {
+    setResult('pending')
+    try {
+      await navigator.clipboard.writeText(url)
+      setResult('copied')
+    } catch {
+      setResult('manual')
+    }
+  }
+  return (
+    <div className="min-w-0">
+      <button type="button" onClick={copy} disabled={result === 'pending'}
+        className="min-h-11 px-3 border border-neutral-300 bg-white text-sm font-medium hover:border-brutal-green">
+        {result === 'pending' ? 'Copying…' : 'Copy link'}
+      </button>
+      {(result === 'manual' || result === 'copied') && (
+        <div className="max-w-64 mt-2 text-xs text-neutral-600 space-y-2">
+          <p role="status">{result === 'copied' ? 'Public form link copied.' : 'Select and copy the public link below.'}</p>
+          {result === 'manual' && <input aria-label="Public form link" readOnly value={url}
+            onFocus={event => event.target.select()} className="w-full p-2 border border-neutral-300 text-base" />}
+          <p>Want a separate Instagram count? Share a dedicated form in your bio. Its submissions include forwarded links.</p>
+          <button type="button" className="underline min-h-9" onClick={() => setResult('')}>Dismiss</button>
+        </div>
+      )}
+    </div>
   )
 }
