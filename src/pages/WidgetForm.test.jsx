@@ -150,3 +150,44 @@ describe('Phone collection with text signups disabled', () => {
     expect(screen.queryByLabelText('Email address')).toBeNull()
   })
 })
+
+describe('File exchange', () => {
+  async function submit(result, type = 'lead_magnet') {
+    axios.get.mockResolvedValueOnce({ data: { widget: {
+      size: 'slim', type, button_text: 'Get file', collect_location: false,
+      success_message: 'Check your inbox!',
+    } } })
+    axios.post.mockReset().mockResolvedValueOnce({ data: { ok: true, ...result } })
+    renderWidget()
+    const email = await screen.findByLabelText('Email address')
+    expect(email).toHaveAttribute('autocomplete', 'email')
+    expect(email).toHaveAttribute('inputmode', 'email')
+    expect(email).toHaveAttribute('autocapitalize', 'none')
+    fireEvent.change(email, { target: { value: 'fan@example.test' } })
+    fireEvent.submit(email.closest('form'))
+    await screen.findByRole('status')
+  }
+  const url = 'https://artist.example.test/live.pdf?token=abc'
+  it('keeps the inbox exchange after provider acceptance', async () => {
+    await submit({ email_sent: true, download_url: url })
+    expect(screen.getByText('Check your inbox!')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+  it('offers the returned file immediately when email was not sent', async () => {
+    await submit({ email_sent: false, download_url: url })
+    expect(screen.getByRole('link', { name: 'Open your download' })).toHaveAttribute('href', url)
+    expect(screen.queryByText('Check your inbox!')).not.toBeInTheDocument()
+  })
+  it.each([null, 'broken', 'javascript:void(0)', 'https://user:pass@example.test/file'])(
+    'avoids inbox promises or unusable fallback %s', async download_url => {
+      await submit({ email_sent: false, download_url })
+      expect(screen.getByText(/Contact the sender/)).toBeInTheDocument()
+      expect(screen.queryByText('Check your inbox!')).not.toBeInTheDocument()
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    })
+  it('keeps coupons as text', async () => {
+    await submit({ download_url: 'TOUR25' }, 'coupon')
+    expect(screen.getByText('TOUR25')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+})
