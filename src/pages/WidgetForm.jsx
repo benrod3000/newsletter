@@ -83,18 +83,27 @@ function PublicCaptureForm({ id }) {
   const requestGeolocation = useCallback(() => {
     if (!collectLocation || geoCoords || geoLoading || submitLock.current) return
     const request = ++geoRequest.current
-    if (!navigator.geolocation) { setGeoRequested(true); return }
     setGeoRequested(true)
     setGeoLoading(true)
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        if (request !== geoRequest.current) return
-        setGeoCoords({ latitude: pos.coords.latitude, longitude: pos.coords.longitude })
-        setGeoLoading(false)
-      },
-      () => { if (request === geoRequest.current) setGeoLoading(false) },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 300000 }
-    )
+    const finish = (pos) => {
+      if (request !== geoRequest.current) return
+      geoRequest.current++
+      const { latitude, longitude } = pos?.coords ?? {}
+      if (Number.isFinite(latitude) && Math.abs(latitude) <= 90 &&
+          Number.isFinite(longitude) && Math.abs(longitude) <= 180) {
+        setGeoCoords({ latitude, longitude })
+      }
+      setGeoLoading(false)
+    }
+    try {
+      const location = navigator.geolocation
+      if (!location) return finish()
+      location.getCurrentPosition(finish, () => finish(), {
+        enableHighAccuracy: true, timeout: 8000, maximumAge: 300000,
+      })
+    } catch {
+      finish()
+    }
   }, [collectLocation, geoCoords, geoLoading])
 
   function clearGeolocation() {

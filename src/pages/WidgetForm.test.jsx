@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, cleanup, screen, fireEvent } from '@testing-library/react'
+import { act, render, cleanup, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import WidgetForm from './WidgetForm'
 import axios from 'axios'
@@ -89,6 +89,45 @@ describe('Visitor location preference', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use my precise location' }))
     expect(getCurrentPosition).toHaveBeenCalledTimes(1)
   })
+  it.each([
+    ['browser exception', () => { throw new Error('blocked') }],
+    ['invalid latitude', success => success({ coords: { latitude: 91, longitude: 0 } })],
+    ['invalid longitude', success => success({ coords: { latitude: 0, longitude: NaN } })],
+    ['permission denied', (_, fail) => fail()],
+  ])('allows submission without coordinates after %s', async (_, getCurrentPosition) => {
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
+    axios.get.mockResolvedValueOnce({ data: { widget } })
+    axios.post.mockReset().mockResolvedValueOnce({ data: { ok: true } })
+    renderWidget()
+    const email = await screen.findByLabelText('Email address')
+    fireEvent.change(email, { target: { value: 'fan@example.test' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Use my precise location' }))
+    expect(screen.getByText(/Device location unavailable/)).toBeInTheDocument()
+    await act(async () => { fireEvent.submit(email.closest('form')) })
+    const payload = axios.post.mock.calls[0][1]
+    expect(payload).not.toHaveProperty('browser_latitude')
+    expect(payload).not.toHaveProperty('browser_longitude')
+  })
+
+  it('ignores late fixes after cancellation and accepts a fresh zero coordinate', async () => {
+    const getCurrentPosition = vi.fn()
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
+    axios.get.mockResolvedValueOnce({ data: { widget } })
+    axios.post.mockReset().mockResolvedValueOnce({ data: { ok: true } })
+    renderWidget()
+    const email = await screen.findByLabelText('Email address')
+    fireEvent.change(email, { target: { value: 'fan@example.test' } })
+    const locate = () => fireEvent.click(screen.getByRole('button', { name: 'Use my precise location' }))
+    locate()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel location request' }))
+    locate()
+    act(() => getCurrentPosition.mock.calls[0][0]({ coords: { latitude: 10, longitude: 20 } }))
+    expect(screen.queryByText('Device location ready to share')).not.toBeInTheDocument()
+    act(() => getCurrentPosition.mock.calls[1][0]({ coords: { latitude: 0, longitude: -1 } }))
+    await act(async () => { fireEvent.submit(email.closest('form')) })
+    expect(axios.post.mock.calls[0][1]).toMatchObject({ browser_latitude: 0, browser_longitude: -1 })
+  })
+
   it('omits location sharing on disabled forms', async () => {
     axios.get.mockResolvedValueOnce({ data: { widget: { ...widget, collect_location: false } } })
     renderWidget()

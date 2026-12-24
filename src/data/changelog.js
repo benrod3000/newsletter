@@ -24,6 +24,13 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 24, 2026",
+      items: [{
+        title: "Keep signing up if device location fails",
+        body: "Visitors can retry location sharing or finish the form without it if the browser blocks the request or returns invalid coordinates.",
+      }],
+    },
+    {
       date: "December 18, 2026",
       items: [
         {
