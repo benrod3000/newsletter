@@ -26,3 +26,27 @@ export async function collectMatchingContactIds(expectedTotal, loadPage) {
   if (ids.size !== expectedTotal) throw new Error('Incomplete selection')
   return [...ids]
 }
+
+/** A newly created list starts empty. Count only acknowledged writes. */
+export async function populateNewList(ids, sendBatch) {
+  const size = 500
+  let added = 0
+  for (let i = 0; i < ids.length; i += size) {
+    const batch = ids.slice(i, i + size)
+    try {
+      const response = await sendBatch(batch)
+      const result = await response.json()
+      if (!Number.isSafeInteger(result?.added) || result.added < 0 || result.added > batch.length) {
+        return { complete: false, added }
+      }
+      added += result.added
+      if (!response.ok || result.ok !== true || result.partial || result.added !== batch.length) {
+        return { complete: false, added }
+      }
+    } catch {
+      // A lost response does not tell us whether the server committed the batch.
+      return { complete: false, added }
+    }
+  }
+  return { complete: added > 0 && added === ids.length, added }
+}
