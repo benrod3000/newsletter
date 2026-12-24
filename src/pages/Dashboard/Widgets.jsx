@@ -1,3 +1,4 @@
+import { downloadLink } from '../../lib/download-link'
 import CaptureRetention from '../../components/CaptureRetention'
 import { useEffect, useState, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
@@ -332,6 +333,8 @@ function WorkspaceWidgets({ workspaceId, role }) {
       // uploaded file impossible to use.
       if (TYPES_WITH_DOWNLOAD.includes(form.type) && !form.download_url.trim() && !form.asset_id) {
         errs.download_url = form.type === 'lead_magnet' ? 'Upload a file or paste a link' : 'Required'
+      } else if (form.type === 'lead_magnet' && !form.asset_id && !downloadLink(form.download_url)) {
+        errs.download_url = 'Paste a full link starting with https:// or http://, without a username or password.'
       }
     }
     if (stepNum === 3) {

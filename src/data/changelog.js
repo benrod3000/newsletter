@@ -24,6 +24,13 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 24, 2026",
+      items: [{
+        title: "Clearer download instructions on mobile",
+        body: "Fans can open a file directly when the email wasn’t sent and a download link is available. If neither is available, the form explains how to get help. The editor also checks pasted download links.",
+      }],
+    },
+    {
       date: "December 18, 2026",
       items: [
         {
