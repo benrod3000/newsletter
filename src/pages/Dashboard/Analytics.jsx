@@ -291,6 +291,7 @@ function EmailActivity({ workspaceId, days }) {
 }
 
 function ActivityChart({ workspaceId, days, metric }) {
+  const [heatmap, setHeatmap] = useState(null)
 
   const [error, setError] = useState(false)
   const label = metric === 'click' ? 'clicks' : 'opens'
@@ -317,9 +318,7 @@ function ActivityChart({ workspaceId, days, metric }) {
   }, [workspaceId, days, metric])
   const [selectedHour, setSelectedHour] = useState(null)
 
-  // Clicking an hour re-derives the day-of-week breakdown from the raw
-  // day x hour matrix, so "By Day" answers "who opens at 3pm specifically"
-  // instead of always showing the all-hours aggregate.
+  // Filter weekday counts using the selected hour in the activity matrix.
   const dayBreakdown = useMemo(() => {
     if (selectedHour == null || !heatmap?.matrix?.length) return heatmap?.days ?? []
     const counts = heatmap.matrix.map((row) => row.counts[selectedHour] ?? 0)
