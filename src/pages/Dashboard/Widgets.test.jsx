@@ -211,3 +211,22 @@ describe('sharing a public capture form', () => {
     expect(screen.queryByText('Public form link copied.')).not.toBeInTheDocument()
   })
 })
+
+it('copies a labeled link and displays submission counts independently of loads', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  try {
+    m.widgets.mockResolvedValue({data:{widgets:[{id:'tour',name:'Tour',type:'newsletter'}]}})
+    m.analytics.mockImplementation((_ws, days) => Promise.resolve({data:{period:{days},widgets:[
+      {id:'tour',submissions:7,impressions:10,linkSources:{'instagram-story':5,untagged:2}}
+    ]}}))
+    render(<WidgetsPage />)
+    fireEvent.change(await screen.findByLabelText('Link placement'), { target: { value: 'instagram-story' } })
+    fireEvent.click(screen.getByRole('button',{name:'Copy link'}))
+    await screen.findByText('Public form link copied.')
+    expect(writeText).toHaveBeenCalledWith('https://newsletter.brod3000.com/w/tour?source=instagram-story')
+    fireEvent.click(await screen.findByText('Submissions by link'))
+    expect(screen.getByText('Untagged').parentElement).toHaveTextContent('2')
+    expect(screen.getByText('Instagram Story',{selector:'dt'}).parentElement).toHaveTextContent('5')
+  } finally { vi.unstubAllGlobals() }
+})

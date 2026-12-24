@@ -1,6 +1,7 @@
+import { readFormSource } from '../lib/form-sources'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useEmbedHeight } from '../hooks/use-embed-height'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { SMS_ENABLED } from '../lib/features'
 import CaptureFormView from '../components/CaptureFormView'
@@ -13,6 +14,8 @@ export default function WidgetFormPage() {
 }
 
 function PublicCaptureForm({ id }) {
+  const [params] = useSearchParams()
+  const source = readFormSource(params)
   useEffect(() => { document.title = 'Subscribe | Veloce' }, [])
 
   // Keyed by widget id, not slug: slug is only unique within a workspace, so
@@ -129,6 +132,7 @@ function PublicCaptureForm({ id }) {
     setSubmitting(true)
     try {
       const payload = {
+        ...(source ? { link_source: source } : {}),
         email: email.trim(),
         permission_version: 'capture-analytics-v1',
         displayed_subscription: widget.subscribe_to_list === true,

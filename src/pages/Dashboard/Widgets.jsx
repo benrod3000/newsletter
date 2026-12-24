@@ -1,3 +1,4 @@
+import { formSources } from '../../lib/form-sources'
 import { downloadLink } from '../../lib/download-link'
 import CaptureRetention from '../../components/CaptureRetention'
 import { useEffect, useState, useRef } from 'react'
@@ -1186,6 +1187,7 @@ function FormPerformance({ row }) {
     ['Submissions / loads', typeof rate === 'number' && Number.isFinite(rate) && rate >= 0 ? `${rate.toFixed(1)}%` : 'Unavailable'],
   ]
   return (
+    <>
     <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-t border-neutral-200 px-4 py-3">
       {values.map(([label, value]) => (
         <div key={label}>
@@ -1194,12 +1196,29 @@ function FormPerformance({ row }) {
         </div>
       ))}
     </dl>
+    {row?.submissions > 0 && (
+      <details className="px-4 pb-4 text-sm">
+        <summary className="cursor-pointer font-medium">Submissions by link</summary>
+        {row.linkSources ? <>
+          <dl className="mt-2 space-y-1">
+            {Object.entries(row.linkSources).sort((a,b) => b[1]-a[1]).map(([key,count]) => (
+              <div key={key} className="flex justify-between">
+                <dt>{formSources[key] || 'Untagged'}</dt><dd className="tabular-nums">{count.toLocaleString()}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-xs mt-2 text-neutral-600">Counts follow the shared link, including forwards. Older submissions are untagged.</p>
+        </> : <p>Link breakdown unavailable.</p>}
+      </details>
+    )}
+    </>
   )
 }
 
 function PublicFormLink({ id }) {
   const [result, setResult] = useState('')
-  const url = `${EMBED_BASE}/${encodeURIComponent(id)}`
+  const [source, setSource] = useState('')
+  const url = `${EMBED_BASE}/${encodeURIComponent(id)}${source ? '?source=' + source : ''}`
   async function copy() {
     setResult('pending')
     try {
@@ -1211,6 +1230,12 @@ function PublicFormLink({ id }) {
   }
   return (
     <div className="min-w-0">
+      <select aria-label="Link placement" value={source} disabled={result === 'pending'}
+        className="min-h-11 px-2 border border-neutral-300 bg-white text-sm"
+        onChange={event => { setSource(event.target.value); setResult('') }}>
+        <option value="">Standard link</option>
+        {Object.entries(formSources).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
       <button type="button" onClick={copy} disabled={result === 'pending'}
         className="min-h-11 px-3 border border-neutral-300 bg-white text-sm font-medium hover:border-brutal-green">
         {result === 'pending' ? 'Copying…' : 'Copy link'}
@@ -1220,7 +1245,7 @@ function PublicFormLink({ id }) {
           <p role="status">{result === 'copied' ? 'Public form link copied.' : 'Select and copy the public link below.'}</p>
           {result === 'manual' && <input aria-label="Public form link" readOnly value={url}
             onFocus={event => event.target.select()} className="w-full p-2 border border-neutral-300 text-base" />}
-          <p>Want a separate Instagram count? Share a dedicated form in your bio. Its submissions include forwarded links.</p>
+          <p>Use a different label for each placement. Counts include forwarded links.</p>
           <button type="button" className="underline min-h-9" onClick={() => setResult('')}>Dismiss</button>
         </div>
       )}

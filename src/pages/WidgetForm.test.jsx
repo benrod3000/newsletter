@@ -27,9 +27,9 @@ vi.mock('axios', () => ({
   },
 }))
 
-function renderWidget() {
+function renderWidget(path = '/w/abc') {
   return render(
-    <MemoryRouter initialEntries={['/w/abc']}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/w/:id" element={<WidgetForm />} />
       </Routes>
@@ -234,4 +234,16 @@ describe('File exchange', () => {
     expect(screen.getByText('TOUR25')).toBeInTheDocument()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
+})
+
+it.each([['instagram-bio','instagram-bio'],['other',undefined],['qr&source=email',undefined]])('passes only an unambiguous placement %s', async (source,expected) => {
+  axios.get.mockResolvedValueOnce({data:{widget:{type:'newsletter',size:'slim',button_text:'Join',collect_location:false}}})
+  axios.post.mockReset().mockResolvedValueOnce({data:{ok:true}})
+  renderWidget('/w/abc?source='+source+'&extra=private-value')
+  const email = await screen.findByLabelText('Email address')
+  fireEvent.change(email,{target:{value:'fan@example.test'}})
+  await act(async () => { fireEvent.submit(email.closest('form')) })
+  const payload = axios.post.mock.calls[0][1]
+  expect(payload.link_source).toBe(expected)
+  expect(JSON.stringify(payload)).not.toContain('private-value')
 })
