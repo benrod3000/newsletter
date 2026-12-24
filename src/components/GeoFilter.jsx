@@ -31,6 +31,21 @@ const TILE_URL = `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png
 const PRESETS = [1, 5, 10, 25, 50, 100]
 const CIRCLE_COLORS = ['#2b7657', '#f5e642', '#e03131', '#4a9e7a', '#d4c82e']
 const MAX_LOCATIONS = 5
+// Stable local identity, never serialized to the Contacts page or API.
+const DRAFT_ID = Symbol('draft-area')
+const publicLocations = (locs) => locs.map(loc => Object.fromEntries(Object.entries(loc)))
+
+async function reversePlace(lat, lng) {
+  const res = await fetch(
+    `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10`,
+    { headers: { Accept: 'application/json' } }
+  )
+  if (!res.ok) return null
+  const data = await res.json()
+  const city = data.address?.city || data.address?.town || data.address?.village || ''
+  const state = data.address?.state || ''
+  return { city, state, zip: data.address?.postcode || '', label: [city, state].filter(Boolean).join(', ') }
+}
 
 /**
  * Animated integer - tweens from its previous value to the new one whenever
@@ -99,9 +114,17 @@ export default function GeoFilter({
   const chipsRef = useRef([])
   const gsapTweens = useRef([])
   const addLocationRef = useRef(() => {})
-  const locationsRef = useRef([])
+  const placementVersion = useRef(0)
+  const locationLabels = useRef(new Map())
+  const nextDraftId = useRef(initialLocations.length)
 
-  const [locations, setLocations] = useState(() => initialLocations)
+  const [locations, setLocations] = useState(() => initialLocations.map((loc, i) => ({ ...loc, [DRAFT_ID]: i })))
+  const locationsRef = useRef(locations)
+  // All event writers share the current draft, including before React commits.
+  const commitLocations = useCallback((next) => {
+    locationsRef.current = next
+    setLocations(next)
+  }, [])
   const [appliedLocations, setAppliedLocations] = useState(() => initialLocations)
   const applied = appliedLocations.length > 0
   const draftChanged = geoSelectionKey(locations) !== geoSelectionKey(appliedLocations)
@@ -109,8 +132,11 @@ export default function GeoFilter({
 
   // The map can be remounted when a saved filter or workspace changes.
   useEffect(() => {
+    const labels = locationLabels.current
     return () => {
       searchVersion.current += 1
+      placementVersion.current += 1
+      labels.clear()
       clearTimeout(searchTimer.current)
       gsapTweens.current.forEach(t => t.kill())
       mapRef.current?.remove()
@@ -145,9 +171,30 @@ export default function GeoFilter({
     return () => tween.kill()
   }, [open])
 
-  // Mirror locations into a ref so async callers (map click, geolocation) always
-  // read the current list without going stale.
-  useEffect(() => { locationsRef.current = locations }, [locations])
+  // Clearing/collapsing discards outstanding placement and label requests.
+  function cancelPlacement() {
+    placementVersion.current += 1
+    locationLabels.current.clear()
+    setGeoLocating(false)
+  }
+
+  const labelLocation = useCallback(async (id, lat, lng) => {
+    const ticket = Symbol()
+    locationLabels.current.set(id, ticket)
+    try {
+      const label = await reversePlace(lat, lng)
+      if (!label || locationLabels.current.get(id) !== ticket) return
+      const current = locationsRef.current
+      const index = current.findIndex(loc => loc[DRAFT_ID] === id && loc.lat === lat && loc.lng === lng)
+      if (index < 0) return
+      const next = [...current]
+      next[index] = { ...next[index], ...label }
+      commitLocations(next)
+    } catch { /* Coordinates remain the source of truth if reverse geocoding fails. */ }
+    finally {
+      if (locationLabels.current.get(id) === ticket) locationLabels.current.delete(id)
+    }
+  }, [commitLocations])
 
   /*
    * Report the draft selection upward on every edit.
@@ -159,7 +206,7 @@ export default function GeoFilter({
   const previewRef = useRef(onPreview)
   useEffect(() => { previewRef.current = onPreview }, [onPreview])
   useEffect(() => {
-    previewRef.current?.({ open, locations })
+    previewRef.current?.({ open, locations: publicLocations(locations) })
   }, [open, locations])
 
   // ─── Debounced search: ZIP → resolveZip, otherwise forward-geocode ───
@@ -209,10 +256,10 @@ export default function GeoFilter({
 
   // ─── Add a location (dedupes by ZIP or proximity; caps at MAX_LOCATIONS) ───
   const addLocation = useCallback((loc) => {
-    if (!loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) return
+    if (!loc || !isMappablePoint(loc.lat, loc.lng)) return null
     const prev = locationsRef.current
     resetSearch()
-    if (prev.length >= MAX_LOCATIONS) return
+    if (prev.length >= MAX_LOCATIONS) return null
 
     const dupIdx = prev.findIndex((l) =>
       (loc.zip && l.zip && l.zip === loc.zip) ||
@@ -222,14 +269,15 @@ export default function GeoFilter({
       const el = chipsRef.current[dupIdx]
       if (el) gsap.fromTo(el, { scale: 1 }, { scale: 1.12, duration: 0.12, yoyo: true, repeat: 1 })
       setSelectedLocIdx(dupIdx)
-      return
+      return null
     }
 
-    const next = [...prev, { ...loc, radius: loc.radius ?? 10 }]
-    locationsRef.current = next
-    setLocations(next)
+    const id = nextDraftId.current++
+    const next = [...prev, { ...loc, radius: loc.radius ?? 10, [DRAFT_ID]: id }]
+    commitLocations(next)
     setSelectedLocIdx(next.length - 1) // focus the one just added
-  }, [resetSearch])
+    return id
+  }, [resetSearch, commitLocations])
 
   // Keep a live ref so the once-bound map click handler always adds correctly
   useEffect(() => { addLocationRef.current = addLocation }, [addLocation])
@@ -245,32 +293,28 @@ export default function GeoFilter({
   // ─── "Use my location" via the browser geolocation API ───
   function useMyLocation() {
     if (!navigator.geolocation) return
+    const version = ++placementVersion.current
     setGeoLocating(true)
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
+      (pos) => {
+        if (version !== placementVersion.current) return
         const { latitude, longitude } = pos.coords
-        let city = '', state = '', zip = ''
-        try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10`,
-            { headers: { Accept: 'application/json' } }
-          )
-          const data = await res.json()
-          city = data.address?.city || data.address?.town || data.address?.village || ''
-          state = data.address?.state || ''
-          zip = data.address?.postcode || ''
-        } catch { /* reverse geocode is best-effort */ }
         setGeoLocating(false)
-        addLocation({ lat: latitude, lng: longitude, city, state, zip })
+        const id = addLocation({ lat: latitude, lng: longitude, city: '', state: '', zip: '' })
+        if (id !== null) void labelLocation(id, latitude, longitude)
       },
-      () => { setGeoLocating(false) },
+      () => { if (version === placementVersion.current) setGeoLocating(false) },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }
     )
   }
 
-  // Remove immediately, so rapid removals never act on an obsolete index.
-  function removeLocation(index) {
-    setLocations(prev => prev.filter((_, i) => i !== index))
+  // Removing an area invalidates its label lookup, regardless of its index.
+  function removeLocation(id) {
+    const current = locationsRef.current
+    const index = current.findIndex(loc => loc[DRAFT_ID] === id)
+    if (index < 0) return
+    locationLabels.current.delete(id)
+    commitLocations(current.filter(loc => loc[DRAFT_ID] !== id))
     setSelectedLocIdx(prev => prev > index ? prev - 1 : prev)
   }
 
@@ -457,7 +501,7 @@ export default function GeoFilter({
   }
 
   // ─── Helper: create a draggable marker at a location ───
-  function createMarker(map, loc, index, onDragEnd) {
+  function createMarker(map, loc, index) {
     const color = CIRCLE_COLORS[index % CIRCLE_COLORS.length]
     const marker = L.marker([loc.lat, loc.lng], {
       draggable: true,
@@ -467,20 +511,19 @@ export default function GeoFilter({
         iconSize: [16, 16], iconAnchor: [8, 8],
       }),
     }).addTo(map)
-    marker.on('dragend', async (e) => {
-      const pos = e.target.getLatLng()
-      try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.lat}&lon=${pos.lng}&zoom=10`, {
-          headers: { Accept: 'application/json' }
-        })
-        const data = await res.json()
-        const pc = data.address?.postcode || ''
-        const city = data.address?.city || data.address?.town || data.address?.village || ''
-        const state = data.address?.state || ''
-        onDragEnd(index, { lat: pos.lat, lng: pos.lng, city, state, zip: pc })
-      } catch {
-        onDragEnd(index, { lat: pos.lat, lng: pos.lng })
-      }
+    marker.on('dragend', (e) => {
+      if (mapRef.current !== map || !markersRef.current.includes(marker)) return
+      const { lat, lng } = e.target.getLatLng()
+      if (!isMappablePoint(lat, lng)) return
+      const id = loc[DRAFT_ID]
+      const current = locationsRef.current
+      const idx = current.findIndex(area => area[DRAFT_ID] === id)
+      if (idx < 0) return
+      // Move the actual audience area now; never wait for a descriptive label.
+      const next = [...current]
+      next[idx] = { ...current[idx], lat, lng, city: '', state: '', zip: '', label: '' }
+      commitLocations(next)
+      void labelLocation(id, lat, lng)
     })
     return marker
   }
@@ -491,13 +534,7 @@ export default function GeoFilter({
     markersRef.current = []
 
     locs.forEach((loc, i) => {
-      const m = createMarker(map, loc, i, (idx, updated) => {
-        setLocations(prev => {
-          const n = [...prev]
-          if (n[idx]) n[idx] = { ...n[idx], ...updated }
-          return n
-        })
-      })
+      const m = createMarker(map, loc, i)
       markersRef.current.push(m)
     })
   }
@@ -536,22 +573,13 @@ export default function GeoFilter({
         mapRef.current = map
         map.invalidateSize()
 
-        // Click-to-place: reverse geocode the click, then add via the live ref
-        map.on('click', async (e) => {
-          let loc = { lat: e.latlng.lat, lng: e.latlng.lng, city: '', state: '', zip: '' }
-          try {
-            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${e.latlng.lat}&lon=${e.latlng.lng}&zoom=10`, {
-              headers: { Accept: 'application/json' }
-            })
-            const data = await res.json()
-            loc = {
-              lat: e.latlng.lat, lng: e.latlng.lng,
-              city: data.address?.city || data.address?.town || data.address?.village || '',
-              state: data.address?.state || '',
-              zip: data.address?.postcode || '',
-            }
-          } catch { /* keep bare coords */ }
-          addLocationRef.current(loc)
+        // Click-to-place commits coordinates immediately. Reverse lookup is
+        // only a label, and can never add a point after a reset.
+        map.on('click', (e) => {
+          if (mapRef.current !== map) return
+          const { lat, lng } = e.latlng
+          const id = addLocationRef.current({ lat, lng, city: '', state: '', zip: '' })
+          if (id !== null) void labelLocation(id, lat, lng)
         })
 
         rebuildCircles(map)
@@ -584,11 +612,10 @@ export default function GeoFilter({
 
   // ─── Location radius change: update a single circle ───
   function updateLocationRadius(index, newRadius) {
-    setLocations(prev => {
-      const n = [...prev]
-      if (n[index]) n[index] = { ...n[index], radius: newRadius }
-      return n
-    })
+    const next = [...locationsRef.current]
+    if (!next[index]) return
+    next[index] = { ...next[index], radius: newRadius }
+    commitLocations(next)
     if (mapRef.current && circlesRef.current[index]) {
       const circle = circlesRef.current[index]
       const proxy = { r: 0 }
@@ -602,14 +629,16 @@ export default function GeoFilter({
 
   // ─── Actions ───
   function applyFilter() {
-    if (locations.length === 0) return
-    setAppliedLocations(locations.map(loc => ({ ...loc })))
-    onChange({ locations })
+    const selection = publicLocations(locationsRef.current)
+    if (selection.length === 0) return
+    setAppliedLocations(selection)
+    onChange({ locations: selection })
   }
 
   function clearFilter() {
     resetSearch()
-    setLocations([])
+    cancelPlacement()
+    commitLocations([])
     setAppliedLocations([]); setOpen(false)
     onClear?.()
   }
@@ -661,7 +690,10 @@ export default function GeoFilter({
         <button
           aria-expanded={open}
           onClick={() => {
-            if (open) resetSearch()
+            if (open) {
+              resetSearch()
+              cancelPlacement()
+            }
             setOpen(!open)
           }}
           className={`w-full flex items-center gap-2.5 px-4 py-3 text-xs font-bold uppercase tracking-wider transition ${
@@ -756,7 +788,7 @@ export default function GeoFilter({
                 const locRadius = loc.radius ?? 10
                 return (
                   <div
-                    key={`${loc.zip}-${i}`}
+                    key={loc[DRAFT_ID]}
                     ref={el => { chipsRef.current[i] = el }}
                     className={`flex items-center gap-1.5 px-2.5 py-1.5 border-2 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
                       isSelected
@@ -766,7 +798,7 @@ export default function GeoFilter({
                   >
                     <button type="button" aria-pressed={isSelected} onClick={() => setSelectedLocIdx(i)} className="inline-flex items-center gap-1.5 min-h-8 text-left"><span className="inline-block w-2 h-2 rounded-full border border-brutal-fg shrink-0" style={{ background: color }} /><span>{loc.city || 'Selected point'}{loc.state ? ', '+loc.state : ''}</span><span className="text-brutal-green">· {locRadius} mi</span></button>
                     <button
-                      onClick={(e) => { e.stopPropagation(); removeLocation(i) }}
+                      onClick={(e) => { e.stopPropagation(); removeLocation(loc[DRAFT_ID]) }}
                       className="ml-0.5 p-2 hover:bg-brutal-red/10 transition-colors"
                       aria-label={`Remove ${loc.city || 'location'}`}
                     >
@@ -776,7 +808,7 @@ export default function GeoFilter({
                 )
               })}
               {locations.length > 1 && (
-                <button onClick={() => { setLocations([]); resetSearch() }}
+                <button onClick={() => { cancelPlacement(); commitLocations([]); resetSearch() }}
                   className="px-2 py-1.5 border-2 border-brutal-fg text-[9px] font-bold uppercase tracking-wider text-brutal-red hover:bg-brutal-red/10 transition">
                   Clear draft areas
                 </button>
