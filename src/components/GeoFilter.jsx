@@ -91,6 +91,7 @@ export default function GeoFilter({
   const [selectedLocIdx, setSelectedLocIdx] = useState(0)
   const panelRef = useRef(null)
   const searchTimer = useRef(null)
+  const searchVersion = useRef(0)
   const mapRef = useRef(null)
   const markersRef = useRef([])
   const circlesRef = useRef([])
@@ -109,6 +110,7 @@ export default function GeoFilter({
   // The map can be remounted when a saved filter or workspace changes.
   useEffect(() => {
     return () => {
+      searchVersion.current += 1
       clearTimeout(searchTimer.current)
       gsapTweens.current.forEach(t => t.kill())
       mapRef.current?.remove()
@@ -161,32 +163,46 @@ export default function GeoFilter({
   }, [open, locations])
 
   // ─── Debounced search: ZIP → resolveZip, otherwise forward-geocode ───
+  const resetSearch = useCallback(() => {
+    searchVersion.current += 1
+    clearTimeout(searchTimer.current)
+    setQuery('')
+    setSuggestions([])
+    setSearching(false)
+    setSearchFailed(false)
+  }, [])
+
   const handleQueryChange = useCallback((value) => {
+    const version = ++searchVersion.current
+    clearTimeout(searchTimer.current)
     setQuery(value)
-    if (searchTimer.current) clearTimeout(searchTimer.current)
+    // Suggestions belong to the previous query until a new lookup succeeds.
+    // Hide them immediately, including during the debounce interval.
+    setSuggestions([])
+    setSearchFailed(false)
     const clean = value.trim()
-    if (clean.length < 3) { setSuggestions([]); setSearching(false); return }
+    setSearching(clean.length >= 3)
+    if (clean.length < 3) return
 
     searchTimer.current = setTimeout(async () => {
-      setSearching(true)
+      if (version !== searchVersion.current) return
       try {
         let results = []
-        setSearchFailed(false)
         if (/^\d{5}(-\d{4})?$/.test(clean)) {
           const r = await resolveZip(clean)
           if (r) results = [{ ...r, zip: clean, label: [r.city, r.state].filter(Boolean).join(', ') || `ZIP ${clean}` }]
         } else {
           results = await searchPlaces(clean)
         }
-        setSuggestions(results)
+        if (version === searchVersion.current) setSuggestions(results)
       } catch (err) {
-        // setSuggestions([]) alone renders "No matches", so a network failure
-        // told the user the place does not exist.
+        if (version !== searchVersion.current) return
+        // Do not let an obsolete failure overwrite the current query.
         console.error('[GeoFilter] search failed:', err)
         setSuggestions([])
         setSearchFailed(true)
       } finally {
-        setSearching(false)
+        if (version === searchVersion.current) setSearching(false)
       }
     }, 450)
   }, [])
@@ -195,8 +211,7 @@ export default function GeoFilter({
   const addLocation = useCallback((loc) => {
     if (!loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) return
     const prev = locationsRef.current
-    setQuery('')
-    setSuggestions([])
+    resetSearch()
     if (prev.length >= MAX_LOCATIONS) return
 
     const dupIdx = prev.findIndex((l) =>
@@ -214,14 +229,14 @@ export default function GeoFilter({
     locationsRef.current = next
     setLocations(next)
     setSelectedLocIdx(next.length - 1) // focus the one just added
-  }, [])
+  }, [resetSearch])
 
   // Keep a live ref so the once-bound map click handler always adds correctly
   useEffect(() => { addLocationRef.current = addLocation }, [addLocation])
 
   // Press Enter to add the top suggestion
   function handleKeyDown(e) {
-    if (e.key === 'Enter' && suggestions.length) {
+    if (e.key === 'Enter' && !searching && suggestions.length) {
       e.preventDefault()
       addLocation(suggestions[0])
     }
@@ -593,7 +608,8 @@ export default function GeoFilter({
   }
 
   function clearFilter() {
-    setQuery(''); setSuggestions([]); setLocations([])
+    resetSearch()
+    setLocations([])
     setAppliedLocations([]); setOpen(false)
     onClear?.()
   }
@@ -644,7 +660,10 @@ export default function GeoFilter({
       ) : (
         <button
           aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            if (open) resetSearch()
+            setOpen(!open)
+          }}
           className={`w-full flex items-center gap-2.5 px-4 py-3 text-xs font-bold uppercase tracking-wider transition ${
             active || applied
               ? 'bg-brutal-green text-white border-brutal-fg'
@@ -718,6 +737,7 @@ export default function GeoFilter({
                 ))}
               </ul>
             )}
+            {searching && <p role="status" className="mt-1.5 text-xs text-brutal-muted">Looking up places…</p>}
             {!searching && query.trim().length >= 3 && suggestions.length === 0 && (
               <p className="mt-1.5 text-[10px] font-bold text-brutal-red uppercase tracking-wider">
                 {searchFailed
@@ -756,7 +776,7 @@ export default function GeoFilter({
                 )
               })}
               {locations.length > 1 && (
-                <button onClick={() => { setLocations([]); setQuery('') }}
+                <button onClick={() => { setLocations([]); resetSearch() }}
                   className="px-2 py-1.5 border-2 border-brutal-fg text-[9px] font-bold uppercase tracking-wider text-brutal-red hover:bg-brutal-red/10 transition">
                   Clear draft areas
                 </button>
