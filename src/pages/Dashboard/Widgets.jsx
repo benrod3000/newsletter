@@ -1201,13 +1201,17 @@ function FormPerformance({ row }) {
         <summary className="cursor-pointer font-medium">Submissions by link</summary>
         {row.linkSources ? <>
           <dl className="mt-2 space-y-1">
-            {Object.entries(row.linkSources).sort((a,b) => b[1]-a[1]).map(([key,count]) => (
-              <div key={key} className="flex justify-between">
-                <dt>{formSources[key] || 'Untagged'}</dt><dd className="tabular-nums">{count.toLocaleString()}</dd>
+            {Object.entries(row.linkSources).sort(([left], [right]) => (row.contactBreakdown?.[right]?.new ?? 0) - (row.contactBreakdown?.[left]?.new ?? 0) || row.linkSources[right] - row.linkSources[left]).map(([key,count]) => (
+              <div key={key} className="border-t border-neutral-200 py-2">
+                <dt className="font-medium">{formSources[key] || 'Untagged'}</dt>
+                <dd className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums text-neutral-600">
+                  <span>{count.toLocaleString()} total</span>
+                  <ContactOutcome counts={row.contactBreakdown?.[key]} total={count} />
+                </dd>
               </div>
             ))}
           </dl>
-          <p className="text-xs mt-2 text-neutral-600">Counts follow the shared link, including forwards. Older submissions are untagged.</p>
+          <p className="text-xs mt-2 text-neutral-600">New means the submission created a contact. Existing includes repeat submissions. Unknown means the outcome wasn’t recorded. Counts include forwarded links and do not indicate marketing consent.</p>
         </> : <p>Link breakdown unavailable.</p>}
       </details>
     )}
@@ -1251,4 +1255,16 @@ function PublicFormLink({ id }) {
       )}
     </div>
   )
+}
+
+function ContactOutcome({ counts, total }) {
+  if (!counts || ![counts.new, counts.existing, counts.unknown].every(value => Number.isSafeInteger(value) && value >= 0)
+    || counts.new + counts.existing + counts.unknown !== total) {
+    return <span>Contact breakdown unavailable</span>
+  }
+  return <>
+    <span className="font-semibold text-brutal-green">{counts.new.toLocaleString()} new</span>
+    <span>{counts.existing.toLocaleString()} existing</span>
+    {counts.unknown > 0 && <span>{counts.unknown.toLocaleString()} unknown</span>}
+  </>
 }
