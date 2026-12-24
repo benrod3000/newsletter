@@ -30,6 +30,10 @@ export const CHANGELOG = [
           title: "More reliable location search",
           body: "Audience Atlas keeps suggestions matched to the city or ZIP you are typing. Old results disappear while a new lookup is running, and cleared searches stay cleared."
         },
+        {
+          title: "Responsive map pins",
+          body: "Placing or dragging a map pin updates the selected area immediately, even on a slow connection. Delayed place names cannot move another pin or restore a cleared area."
+        },
       ],
     },
     {
