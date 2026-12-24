@@ -24,6 +24,13 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 24, 2026",
+      items: [{
+        title: "Check how many contacts made it onto a new list",
+        body: "When you save a filtered audience or selected contacts, Veloce checks each batch. If an update falls short or the connection drops, you’ll see how many additions were confirmed and where to finish.",
+      }],
+    },
+    {
       date: "December 18, 2026",
       items: [
         {
