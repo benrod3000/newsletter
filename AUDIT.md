@@ -264,6 +264,14 @@ Reconciled current production rather than assuming December 18 draft status. Fro
 2. Review/approve #57 and its coordinated changelog separately; inventory detached records and settle retention/erasure policy before transactional deletion implementation.
 3. Validate Capture Form permissions, consent, recovery and mobile usability before storefront pilot; continue zero-budget/no-real-mail/no-production-change safeguards.
 
+## Pass 9: Audience Atlas placement integrity — December 24, 2026
+
+GEO-PLACEMENT-02 now has a release candidate in [frontend #105](https://github.com/benrod3000/newsletter/pull/105), on the same draft as GEO-LOOKUP-01. Stable local area identities (excluded from applied/preview payloads), synchronous coordinate commits, and per-area label tickets prevent a delayed lookup from relocating a different area or resurrecting a cleared draft. Closing and unmounting invalidate pending browser-location/label work. Removed markers cannot commit stale callbacks. Failed reverse lookups retain valid coordinates without an obsolete city or ZIP. Coordinate placements deduplicate by proximity before descriptive ZIPs are known; search-based ZIP deduplication remains unchanged. Label-only changes may still refresh the debounced preview count. Real Leaflet interactions and actual geocoder availability remain browser acceptance gates.
+
+Exact head `6cbddd94d2d0307bb366ffaa1df5952686a5f495` passed typecheck, lint (0 errors, 21 warnings, cap unchanged), all 343 tests in 56 suites (13 GeoFilter regressions: 6 search + 7 placement), build and both changelog runs. Earlier search-only CI is superseded. Tests mock geolocation, Leaflet and lookup responses; no real geocoding request or contact data. Both public notes are in the draft branch, not released. Rechecked Vercel production: frontend `ad817b45cc39217525acc4b7027250dbbed138bb`, backend `f093e7ba4d05fcc12a7a9b4b403472141db03445`, unchanged and READY. No production merge, deployment, email, database query or modification in this pass.
+
+Next: synthetic browser acceptance of radius/search/drag behavior at desktop and mobile widths; reviewed contact export/retention/erasure and Capture Form recovery/consent usability. Keep production unchanged until explicitly approved.
+
 ## Tagging decision
 
 First-party evidence only by default. Defer social matching and enrichment. Keep custom tags intact. Do not classify existing rows as automated solely by tag text. Define and test provenance, expiry, valid evidence window, role constraints, duplicate handling, partial failure, workspace isolation and consent independence before any migration. Any schema change needs a tracked additive migration, full-schema CI, generated types, security audit and rollout verification. No migration or tag writes are part of this audit setup.
