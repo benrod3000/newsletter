@@ -24,6 +24,15 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 24, 2026",
+      items: [
+        {
+          title: "More reliable location search",
+          body: "Audience Atlas keeps suggestions matched to the city or ZIP you are typing. Old results disappear while a new lookup is running, and cleared searches stay cleared."
+        },
+      ],
+    },
+    {
       date: "December 18, 2026",
       items: [
         {
