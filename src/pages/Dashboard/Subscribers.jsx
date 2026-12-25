@@ -312,7 +312,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       toast.addToast('Added to your audience.', 'success')
     } catch (err) {
       const apiErr = err?.response?.data?.error
-      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Failed to add', 'error')
+      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Could not add the contact. Try again.', 'error')
     } finally { setSaving(false) }
   }
 
@@ -326,7 +326,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       toast.addToast('Removed from your audience.', 'success')
     } catch (err) {
       const apiErr = err?.response?.data?.error
-      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Failed to remove', 'error')
+      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Could not remove the contact. Try again.', 'error')
     } finally {
       setRemovingId(null)
     }
@@ -461,13 +461,13 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       })
       const data = await res.json()
       if (res.ok && data.ok) {
-        toast.addToast(`Newly tagged ${data.tagged} subscribers with "${tag}"`, 'success')
+        toast.addToast(`Newly tagged ${data.tagged} contacts with "${tag}"`, 'success')
         setSelectedIds(new Set())
       } else {
-        toast.addToast(data.partial ? `Tagged ${data.tagged} subscribers before failing. Retry to apply the remaining tags.` : data.error || 'Failed to tag subscribers', 'error')
+        toast.addToast(data.partial ? `Tagged ${data.tagged} contacts before failing. Retry to apply the remaining tags.` : data.error || 'Could not tag contacts', 'error')
       }
     } catch {
-      toast.addToast('Failed to tag subscribers', 'error')
+      toast.addToast('Could not tag contacts', 'error')
     } finally {
       setBulkTagging(false)
     }
@@ -602,7 +602,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       if (err?.response?.data instanceof Blob) {
         try { apiErr = JSON.parse(await err.response.data.text())?.error } catch { apiErr = null }
       }
-      toast.addToast(apiErr || 'Failed to export', 'error')
+      toast.addToast(apiErr || 'Could not export contacts. Try again.', 'error')
     }
   }
 
@@ -1212,14 +1212,14 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
                         // endpoint requires the editor role.
                         const body = await res.json().catch(() => null)
                         if (!res.ok) {
-                          toast.addToast(body?.partial ? `Added ${body.added} subscribers before failing. Retry to add the rest.` : 'Failed to add subscribers', 'error')
+                          toast.addToast(body?.partial ? `Added ${body.added} contacts before failing. Retry to add the rest.` : 'Could not add contacts', 'error')
                           return
                         }
                         const added = body?.added ?? 0
-                        toast.addToast(`Added ${added} new subscribers to "${list.name}"`, 'success')
+                        toast.addToast(`Added ${added} new contacts to "${list.name}"`, 'success')
                         setSelectedIds(new Set())
                       } catch {
-                        toast.addToast('Failed to move subscribers', 'error')
+                        toast.addToast('Could not move contacts', 'error')
                       } finally { setBulkMoving(false) }
                     }}
                     className="w-full text-left px-3 py-2 text-xs font-bold hover:bg-brutal-yellow/20 border-b border-brutal-fg/10 last:border-0"
@@ -1319,7 +1319,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
         <LoadingState label="Loading subscribers" />
       ) : error ? (
         <EmptyState
-          title="Couldn't load subscribers"
+          title="Couldn't load contacts"
           description={error}
           action={{ label: 'Retry', onClick: () => loadSubscribers() }}
         />
@@ -1460,7 +1460,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
 
       <ConfirmModal
         open={!!confirmRemoveId}
-        title="Remove subscriber"
+        title="Remove contact"
         message="They will be removed from your audience. This cannot be undone."
         confirmLabel="Remove"
         danger
@@ -1489,7 +1489,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
 
       <ConfirmModal
         open={confirmBulkRemove}
-        title={`Delete ${selectedIds.size} subscriber${selectedIds.size === 1 ? '' : 's'}`}
+        title={`Delete ${selectedIds.size} contact${selectedIds.size === 1 ? '' : 's'}`}
         message="Eligible contacts will be permanently removed. Suppressed contacts are protected to preserve opt-out history. Deletion cannot be undone."
         confirmLabel={`Delete ${selectedIds.size}`}
         danger
