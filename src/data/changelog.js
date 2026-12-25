@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 24, 2026",
       items: [
         {
+          title: "A signup form, not a widget",
+          body: "I cleaned up the form builder language, made signup reporting easier to understand and removed a promise about how quickly you can install a form.",
+        },
+        {
           title: "Who needs this email?",
           body: "I moved the audience ahead of provider setup in the quickstart. Pick a radius around an LA venue, see who you can email and then set up sending. The dashboard also explains what you can try in the demo without sending anything.",
         },
