@@ -187,3 +187,50 @@ describe('Retained form data', () => {
     expect(await screen.findByText('Older submissions')).toBeInTheDocument()
   })
 })
+
+describe('sharing a public capture form', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const widget = { id: 'form-a', name: 'Tour', slug: 'tour', type: 'newsletter' }
+  const url = 'https://newsletter.brod3000.com/w/form-a'
+  async function share(writeText) {
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    m.widgets.mockResolvedValue({ data: { widgets: [widget] } })
+    render(<WidgetsPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy link' }))
+  }
+  it('copies the public ID link without a workspace or visitor identifier', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    await share(writeText)
+    await screen.findByText('Public form link copied.')
+    expect(writeText).toHaveBeenCalledWith(url)
+    expect(screen.getByText(/forwarded links/)).toBeInTheDocument()
+  })
+  it('offers manual copy when clipboard permission is denied', async () => {
+    await share(vi.fn().mockRejectedValue(new Error('denied')))
+    expect(await screen.findByLabelText('Public form link')).toHaveValue(url)
+    expect(screen.queryByText('Public form link copied.')).not.toBeInTheDocument()
+  })
+})
+
+it('copies a labeled link and displays submission counts independently of loads', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  try {
+    m.widgets.mockResolvedValue({data:{widgets:[{id:'tour',name:'Tour',type:'newsletter'}]}})
+    m.analytics.mockImplementation((_ws, days) => Promise.resolve({data:{period:{days},widgets:[
+      {id:'tour',submissions:9,impressions:10,linkSources:{'instagram-story':7,untagged:2},contactBreakdown:{'instagram-story':{new:5,existing:2,unknown:0,cities:[{name:'Los Angeles, CA, US',count:5}]},untagged:{new:0,existing:0,unknown:2}}}
+    ]}}))
+    render(<WidgetsPage />)
+    fireEvent.change(await screen.findByLabelText('Link placement'), { target: { value: 'instagram-story' } })
+    fireEvent.click(screen.getByRole('button',{name:'Copy link'}))
+    await screen.findByText('Public form link copied.')
+    expect(writeText).toHaveBeenCalledWith('https://newsletter.brod3000.com/w/tour?source=instagram-story')
+    fireEvent.click(await screen.findByText('Submissions by link'))
+    expect(screen.getByText('Untagged').parentElement).toHaveTextContent('2 unknown')
+    expect(screen.getByText(/Los Angeles, CA, US/)).toHaveTextContent('Los Angeles, CA, US (5)')
+    expect(screen.getByRole('link',{name:/all contacts in Audience Atlas/})).toHaveAttribute('href','/dashboard/subscribers?view=geography')
+    expect(screen.getByText('5 new')).toBeInTheDocument()
+    expect(screen.getByText('2 existing')).toBeInTheDocument()
+    expect(screen.getByText('Instagram Story',{selector:'dt'}).parentElement).toHaveTextContent('7')
+  } finally { vi.unstubAllGlobals() }
+})

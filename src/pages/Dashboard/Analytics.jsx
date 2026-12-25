@@ -271,12 +271,54 @@ function fmtHour(h) {
   return `${hour12}${period}`
 }
 
-function OpenTimeHeatmap({ heatmap, loading, error, days }) {
+function EmailActivity({ workspaceId, days }) {
+  const [metric, setMetric] = useState('open')
+  return (
+    <section className="border border-neutral-200 bg-white p-5 shadow-sm min-w-0">
+      <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+        <h3 className="text-lg font-semibold tracking-tight">Email activity</h3>
+        <div className="flex gap-1" role="group" aria-label="Email activity type">
+          {['open', 'click'].map(value => (
+            <button key={value} type="button" aria-pressed={metric === value}
+              className={`px-3 py-2 text-xs font-bold rounded-md ${metric === value ? 'bg-brutal-fg text-white' : 'bg-neutral-100 hover:bg-neutral-200'}`}
+              onClick={() => setMetric(value)}>{value === 'open' ? 'Opens' : 'Clicks'}</button>
+          ))}
+        </div>
+      </div>
+      <ActivityChart key={`${workspaceId}-${days}-${metric}`} workspaceId={workspaceId} days={days} metric={metric} />
+    </section>
+  )
+}
+
+function ActivityChart({ workspaceId, days, metric }) {
+  const [heatmap, setHeatmap] = useState(null)
+
+  const [error, setError] = useState(false)
+  const label = metric === 'click' ? 'clicks' : 'opens'
+  useEffect(() => {
+    if (!workspaceId) return
+    let cancelled = false
+    async function load() {
+      try {
+        const { data } = await analyticsAPI.heatmap(workspaceId, {
+          days, metric, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          tzOffset: new Date().getTimezoneOffset(),
+        })
+        const result = data?.data ?? data
+        if ((result?.metric ?? 'open') !== metric || !Number.isFinite(result?.totalEvents ?? result?.totalOpens)) {
+          throw new Error('Unavailable activity metric')
+        }
+        if (!cancelled) setHeatmap(result)
+      } catch {
+        if (!cancelled) setError(true)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [workspaceId, days, metric])
   const [selectedHour, setSelectedHour] = useState(null)
 
-  // Clicking an hour re-derives the day-of-week breakdown from the raw
-  // day x hour matrix, so "By Day" answers "who opens at 3pm specifically"
-  // instead of always showing the all-hours aggregate.
+  // Filter weekday counts using the selected hour in the activity matrix.
   const dayBreakdown = useMemo(() => {
     if (selectedHour == null || !heatmap?.matrix?.length) return heatmap?.days ?? []
     const counts = heatmap.matrix.map((row) => row.counts[selectedHour] ?? 0)
@@ -285,51 +327,28 @@ function OpenTimeHeatmap({ heatmap, loading, error, days }) {
   }, [selectedHour, heatmap])
   const selectedHourTotal = useMemo(() => dayBreakdown.reduce((s, d) => s + d.count, 0), [dayBreakdown])
 
-  if (loading) {
-    return <div className="border border-neutral-200 bg-white p-6"><p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">Loading open times…</p></div>
-  }
-  if (error) {
-    return <div className="border border-neutral-200 bg-white p-6"><p className="text-xs font-bold text-brutal-red uppercase tracking-wider">Couldn't load open times</p></div>
-  }
-  // Explain the section instead of vanishing when there's nothing to show yet.
-  if (!heatmap || !heatmap.totalOpens) {
-    return (
-      <div className="border border-neutral-200 bg-white p-6 shadow-sm">
-        <h3 className="text-lg font-semibold tracking-tight mb-2">When They Open</h3>
-        <p className="text-sm text-brutal-muted leading-relaxed">
-          Once your broadcasts collect opens in this window, this shows the hours and days
-          recorded opens cluster. This does not establish the best sending time.
-        </p>
-      </div>
-    )
-  }
+  if (error) return <p role="alert">Couldn’t load {label} for this period.</p>
+  if (!heatmap) return <p role="status">Loading {label}…</p>
+  const total = heatmap.totalEvents ?? heatmap.totalOpens
+  if (!total) return <p className="text-sm text-brutal-muted">No recorded {label} in the last {days} days.</p>
 
-  const tzName = (() => {
-    try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return null }
-  })()
-
+  function peak(rows, format) {
+    const maximum = Math.max(...rows.map(row => row.count))
+    const leaders = rows.filter(row => row.count === maximum)
+    return leaders.length > 1 ? `${leaders.length} tied` : format(leaders[0])
+  }
   return (
-    <div className="border border-neutral-200 bg-white p-6 shadow-sm">
-      <div className="flex items-baseline justify-between gap-2 mb-3">
-        <h3 className="text-lg font-semibold tracking-tight">When They Open</h3>
-        <span className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted shrink-0">
-          {heatmap.totalOpens.toLocaleString()} opens · {days}d
-        </span>
+    <div>
+      <p className="text-sm font-semibold">{total.toLocaleString()} recorded {label} · {days} days</p>
+      <p className="text-xs text-brutal-muted mb-4">Includes repeat events · {heatmap.timeZone || 'Local time'}</p>
+      <div className="grid grid-cols-2 gap-2 mb-5 bg-neutral-50 p-3 text-sm">
+        <div>Peak hour<strong className="block">{peak(heatmap.hours, row => fmtHour(row.hour))}</strong></div>
+        <div>Peak day<strong className="block">{peak(heatmap.days, row => DAY_NAMES[row.day])}</strong></div>
       </div>
-
-      {/* Recommendation, phrased as an action */}
-      <div className="border-2 border-brutal-green bg-brutal-green/5 px-3 py-2 mb-5">
-        <p className="text-xs font-bold">
-          <span className="text-brutal-green">Most observed opens:</span>{' '}
-          {DAY_NAMES[heatmap.bestDay]} around {fmtHour(heatmap.bestHour)}
-        </p>
-        {tzName && <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted mt-0.5">Times shown in {tzName}</p>}
-      </div>
-
       <div className="mb-5">
         <div className="flex items-center justify-between mb-2">
           <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">By Hour</p>
-          <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">Click an hour to filter days</p>
+          <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">Select an hour to filter days</p>
         </div>
         <div className="flex items-end gap-0.5 h-20">
           {heatmap.hours.map((h) => {
@@ -340,18 +359,19 @@ function OpenTimeHeatmap({ heatmap, loading, error, days }) {
                 type="button"
                 onClick={() => setSelectedHour(isSelected ? null : h.hour)}
                 aria-pressed={isSelected}
+                aria-label={`${fmtHour(h.hour)}, ${h.count} ${label}`}
                 className="flex-1 flex flex-col items-center justify-end gap-1 h-full cursor-pointer group"
               >
                 <div
                   className={`w-full border transition ${
                     isSelected
                       ? 'bg-brutal-fg border-brutal-fg'
-                      : h.hour === heatmap.bestHour
+                      : h.count > 0 && h.pct === 100 && h.count === heatmap.hours[heatmap.bestHour].count
                         ? 'bg-brutal-green border-brutal-fg'
                         : 'bg-brutal-green/40 border-brutal-fg group-hover:bg-brutal-green/70'
                   }`}
                   style={{ height: `${Math.max(h.pct, 2)}%` }}
-                  title={`${h.count.toLocaleString()} opens at ${fmtHour(h.hour)}`}
+                  title={`${h.count.toLocaleString()} ${label} at ${fmtHour(h.hour)}`}
                 />
                 {h.hour % 6 === 0 && <span className="text-[8px] font-bold text-brutal-muted">{fmtHour(h.hour)}</span>}
               </button>
@@ -375,18 +395,21 @@ function OpenTimeHeatmap({ heatmap, loading, error, days }) {
             </button>
           )}
         </div>
+        {selectedHour != null && selectedHourTotal > 0 && (
+          <p role="status" className="text-xs mb-2">{selectedHourTotal.toLocaleString()} {label} · {Math.round(100 * selectedHourTotal / total)}% of recorded {label}</p>
+        )}
         {selectedHour != null && selectedHourTotal === 0 ? (
           <p className="text-[10px] font-bold text-brutal-muted uppercase tracking-wider mb-2">
-            No opens recorded at {fmtHour(selectedHour)} in this window.
+            No {label} recorded at {fmtHour(selectedHour)} in this window.
           </p>
         ) : (
           <div className="flex items-end gap-1 h-14">
             {dayBreakdown.map((d) => (
               <div key={d.day} className="flex-1 flex flex-col items-center justify-end gap-1 h-full">
                 <div
-                  className={`w-full border border-brutal-fg transition ${d.day === heatmap.bestDay && selectedHour == null ? 'bg-brutal-yellow-dark' : 'bg-brutal-yellow/50 hover:bg-brutal-yellow'}`}
+                  className={`w-full border border-brutal-fg transition ${d.count > 0 && selectedHour == null && d.count === heatmap.days[heatmap.bestDay].count ? 'bg-brutal-yellow-dark' : 'bg-brutal-yellow/50 hover:bg-brutal-yellow'}`}
                   style={{ height: `${Math.max(d.pct, 4)}%` }}
-                  title={`${d.count.toLocaleString()} opens on ${DAY_NAMES[d.day]}${selectedHour != null ? ` at ${fmtHour(selectedHour)}` : ''}`}
+                  title={`${d.count.toLocaleString()} ${label} on ${DAY_NAMES[d.day]}${selectedHour != null ? ` at ${fmtHour(selectedHour)}` : ''}`}
                 />
                 <span className="text-[8px] font-bold text-brutal-muted">{DAY_SHORT[d.day]}</span>
               </div>
@@ -578,10 +601,10 @@ function WorkspaceAnalytics({ workspaceId, role }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [days, setDays] = useState(14)
-  const [heatmap, setHeatmap] = useState(null)
+
   const [smsStats, setSmsStats] = useState(null)
-  const [heatmapLoading, setHeatmapLoading] = useState(false)
-  const [heatmapError, setHeatmapError] = useState(null)
+
+
   const [showSms, setShowSms] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
@@ -622,22 +645,6 @@ function WorkspaceAnalytics({ workspaceId, role }) {
     if (!workspaceId) return
     let cancelled = false
 
-    async function loadHeatmap() {
-      setHeatmapLoading(true)
-      setHeatmapError(null)
-      try {
-        const { data: body } = await analyticsAPI.heatmap(workspaceId, {
-          days,
-          tzOffset: new Date().getTimezoneOffset(),
-        })
-        if (!cancelled) setHeatmap(body?.data ?? body)
-      } catch {
-        if (!cancelled) setHeatmapError(true)
-      } finally {
-        if (!cancelled) setHeatmapLoading(false)
-      }
-    }
-
     // SMS is an optional channel - the panel stays hidden unless it's set up
     // and has reach, so there's no separate loading/error surface to track.
     async function loadSms() {
@@ -647,7 +654,6 @@ function WorkspaceAnalytics({ workspaceId, role }) {
       } catch { /* SMS panel simply stays hidden */ }
     }
 
-    loadHeatmap()
     if (SMS_ENABLED) loadSms()
     return () => { cancelled = true }
   }, [workspaceId, days])
@@ -876,9 +882,9 @@ function WorkspaceAnalytics({ workspaceId, role }) {
 
           {/* CAMPAIGN PERFORMANCE + HEATMAP side by side on desktop */}
           <div className="grid lg:grid-cols-2 gap-3">
-            {/* Email Open Heatmap */}
+            {/* Email activity */}
             <ErrorBoundary>
-              <OpenTimeHeatmap key={days} heatmap={heatmap} loading={heatmapLoading} error={heatmapError} days={days} />
+              <EmailActivity workspaceId={workspaceId} days={days} />
             </ErrorBoundary>
 
             {/* Campaign Performance */}

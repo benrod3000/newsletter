@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { collectMatchingContactIds, validateContactPage } from './filtered-contact-ids'
+import { collectMatchingContactIds, validateContactPage, populateNewList } from './filtered-contact-ids'
 const rows = (start, count) => Array.from({length:count}, (_, i) => ({id: String(start+i)}))
 describe('exact contact selection', () => {
   it('enumerates all pages with a short final page', async () => {
@@ -23,5 +23,32 @@ describe('exact contact selection', () => {
   })
   it('accepts a genuine empty page beyond the end', () => {
     expect(()=>validateContactPage({total:2,subscribers:[]},25,25)).not.toThrow()
+  })
+})
+
+describe('saving a contact audience to a new list', () => {
+  const ids = rows(1, 1001).map(row => row.id)
+  const reply = (added, ok = true) => ({ ok, json: async () => ({ ok, added }) })
+
+  it('confirms every batch, including the last single contact', async () => {
+    const send = vi.fn(async batch => reply(batch.length))
+    expect(await populateNewList(ids, send)).toEqual({ complete: true, added: 1001 })
+    expect(send.mock.calls.flatMap(([batch]) => batch)).toEqual(ids)
+  })
+  it.each([
+    ['short success', reply(17), 517],
+    ['partial failure', reply(20, false), 520],
+    ['missing count', reply(undefined), 500],
+    ['inflated count', reply(501), 500],
+    ['invalid JSON', { ok: true, json: async () => { throw new Error('bad response') } }, 500],
+  ])('stops at a %s and retains confirmed progress', async (_, response, added) => {
+    const send = vi.fn().mockResolvedValueOnce(reply(500)).mockResolvedValueOnce(response)
+    expect(await populateNewList(ids, send)).toEqual({ complete: false, added })
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+  it('does not retry a request with an unknown outcome', async () => {
+    const send = vi.fn().mockResolvedValueOnce(reply(500)).mockRejectedValueOnce(new Error('offline'))
+    expect(await populateNewList(ids, send)).toEqual({ complete: false, added: 500 })
+    expect(send).toHaveBeenCalledTimes(2)
   })
 })

@@ -35,9 +35,19 @@ jobs:
       - name: Test
         run: npm test
 
-      # No test step: this repo has no test runner yet. ~13k lines of product UI
-      # with zero coverage is the largest single gap in the codebase — adding
-      # Vitest + Testing Library, starting with Campaigns and Analytics, is the
-      # next thing to land here.
-      - name: Build
+      - name: Build isolated preview
+        env:
+          VERCEL_ENV: preview
         run: npm run build
+      - name: Exercise mobile and desktop capture with mocked network
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/pip" install playwright==1.56.0
+          export CHROME_BIN="$(command -v google-chrome)"
+          cd dist
+          "$RUNNER_TEMP/browser/bin/python" ../scripts/check-capture.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capture-layouts
+          path: capture-*.png
+          retention-days: 5

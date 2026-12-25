@@ -1,6 +1,7 @@
+import { readFormSource } from '../lib/form-sources'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useEmbedHeight } from '../hooks/use-embed-height'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { SMS_ENABLED } from '../lib/features'
 import CaptureFormView from '../components/CaptureFormView'
@@ -13,6 +14,8 @@ export default function WidgetFormPage() {
 }
 
 function PublicCaptureForm({ id }) {
+  const [params] = useSearchParams()
+  const source = readFormSource(params)
   useEffect(() => { document.title = 'Subscribe | Veloce' }, [])
 
   // Keyed by widget id, not slug: slug is only unique within a workspace, so
@@ -83,18 +86,27 @@ function PublicCaptureForm({ id }) {
   const requestGeolocation = useCallback(() => {
     if (!collectLocation || geoCoords || geoLoading || submitLock.current) return
     const request = ++geoRequest.current
-    if (!navigator.geolocation) { setGeoRequested(true); return }
     setGeoRequested(true)
     setGeoLoading(true)
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        if (request !== geoRequest.current) return
-        setGeoCoords({ latitude: pos.coords.latitude, longitude: pos.coords.longitude })
-        setGeoLoading(false)
-      },
-      () => { if (request === geoRequest.current) setGeoLoading(false) },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 300000 }
-    )
+    const finish = (pos) => {
+      if (request !== geoRequest.current) return
+      geoRequest.current++
+      const { latitude, longitude } = pos?.coords ?? {}
+      if (Number.isFinite(latitude) && Math.abs(latitude) <= 90 &&
+          Number.isFinite(longitude) && Math.abs(longitude) <= 180) {
+        setGeoCoords({ latitude, longitude })
+      }
+      setGeoLoading(false)
+    }
+    try {
+      const location = navigator.geolocation
+      if (!location) return finish()
+      location.getCurrentPosition(finish, () => finish(), {
+        enableHighAccuracy: true, timeout: 8000, maximumAge: 300000,
+      })
+    } catch {
+      finish()
+    }
   }, [collectLocation, geoCoords, geoLoading])
 
   function clearGeolocation() {
@@ -120,6 +132,7 @@ function PublicCaptureForm({ id }) {
     setSubmitting(true)
     try {
       const payload = {
+        ...(source ? { link_source: source } : {}),
         email: email.trim(),
         permission_version: 'capture-analytics-v1',
         displayed_subscription: widget.subscribe_to_list === true,
@@ -135,6 +148,7 @@ function PublicCaptureForm({ id }) {
       if (postal.trim()) payload.postal_code = postal.trim();
       if (message.trim()) payload.message = message.trim();
       if (collectLocation && geoCoords) {
+        payload.device_location_consent = true;
         payload.browser_latitude = geoCoords.latitude;
         payload.browser_longitude = geoCoords.longitude;
       }

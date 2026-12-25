@@ -1,3 +1,4 @@
+import { downloadLink } from '../lib/download-link'
 import { useId } from 'react'
 import { MapPin, Check, X } from 'lucide-react'
 
@@ -23,6 +24,8 @@ export default function CaptureFormView({
   if (widgetType === 'sms_list' && (!allowTexts || !fields.phone?.required)) {
     return <p role="status" className="p-4 bg-brutal-bg text-sm font-bold text-brutal-fg">Text signups are currently unavailable.</p>
   }
+  const isDownload = widgetType === 'lead_magnet'
+  const fallback = isDownload && !emailSent ? downloadLink(downloadUrl) : null
   const collectLocation = widget.collect_location !== false
 
   // 'slim' is a single strip: field and button on one row, no header,
@@ -89,17 +92,11 @@ export default function CaptureFormView({
             {submitted ? (
               <div className="space-y-3" role="status" aria-live="polite">
                 <div className="h-1 w-12" style={{ backgroundColor: widgetType === 'coupon' ? '#f5e642' : '#2b7657' }} />
-                {/*
-                  The operator's own copy usually promises an inbox ("Check your
-                  inbox! The download link is on its way."). Showing it when the
-                  send failed would repeat the exact lie this screen had before,
-                  in the operator's voice, so it is replaced rather than
-                  supplemented in that case.
-                */}
+                {/* Custom inbox promises are only appropriate after a confirmed send. */}
                 <p className="text-sm font-bold uppercase tracking-wider" style={{ color: widgetType === 'coupon' ? '#b8860b' : '#2b7657' }}>
-                  {widgetType === 'lead_magnet' && !emailSent && downloadUrl
-                    ? "You're in. Your download is ready below."
-                    : widget.success_message}
+                  {isDownload && !emailSent
+                    ? (fallback ? 'Your download is ready.' : 'Your request was saved.')
+                    : widget.success_message || (isDownload ? 'Check your inbox for the link.' : 'Thank you!')}
                 </p>
                 {widgetType === 'coupon' && downloadUrl && (
                   <div className="border-3 border-brutal-fg bg-brutal-yellow p-4 text-center">
@@ -107,23 +104,10 @@ export default function CaptureFormView({
                     <p className="font-heading text-2xl uppercase tracking-wide text-brutal-fg">{downloadUrl}</p>
                   </div>
                 )}
-                {/*
-                  A lead magnet is withheld on purpose when the email went out.
-                  Requiring the visitor to open their inbox is the point of the
-                  exchange: it confirms the address is real and gives them a reason
-                  to open the first email you ever send them. Handing the file over
-                  here would make the address optional in practice.
-
-                  The link appears only when the send failed. That is the case an
-                  earlier version of this screen got wrong in the other direction -
-                  it removed the button while no email was being sent at all, so
-                  visitors were told to check an inbox that would never receive
-                  anything. Withholding is right; withholding with no fallback is
-                  how someone ends up with nothing.
-                */}
-                {widgetType === 'lead_magnet' && !emailSent && downloadUrl && (
+                {/* Keep the inbox-first exchange when the provider accepted the email. */}
+                {fallback && (
                   <a
-                    href={downloadUrl}
+                    href={fallback}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block border-3 border-brutal-fg bg-brutal-yellow px-4 py-3 text-center font-heading text-lg uppercase tracking-wide text-brutal-fg hover:shadow-brutal hover:-translate-y-0.5 transition"
@@ -136,9 +120,11 @@ export default function CaptureFormView({
                     ? 'Thanks for your feedback!'
                     : emailSent
                       ? "Didn't get it? Check your spam folder."
-                      : widgetType === 'lead_magnet' && downloadUrl
-                        ? 'We could not send the email, so use the link above.'
-                        : 'Your submission has been received.'}
+                      : fallback
+                        ? 'Open the file above. No need to submit again.'
+                        : isDownload
+                          ? 'We couldn’t confirm an email or provide a download link. Contact the sender for the file.'
+                          : 'Your submission has been received.'}
                 </p>
               </div>
             ) : (
@@ -205,10 +191,14 @@ export default function CaptureFormView({
                       name="email"
                       size={1}
                       autoComplete="email"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       value={email}
                       onChange={e => { setEmail(e.target.value); setAnalyticsConsent(false); setError('') }}
                       placeholder={widget.placeholder || 'you@example.com'}
-                      className={`w-full ${inputPad} bg-white border-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition ${error ? 'border-brutal-red' : 'border-brutal-fg'}`}
+                      className={`w-full ${inputPad} bg-white border-3 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition ${error ? 'border-brutal-red' : 'border-brutal-fg'}`}
                       required
                       aria-invalid={error ? 'true' : undefined}
                       aria-describedby={error ? `${prefix}-error` : undefined}

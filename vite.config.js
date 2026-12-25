@@ -55,6 +55,11 @@ export default defineConfig({
     sourcemap: sentryAuthToken ? 'hidden' : false,
   },
   define: {
+    // A preview without its own API must never inherit the public form's
+    // production fallback or the dashboard's localhost development default.
+    ...(process.env.VERCEL_ENV === 'preview' && !process.env.VITE_API_URL?.trim()
+      ? { 'import.meta.env.VITE_API_URL': JSON.stringify('https://preview-api-unconfigured.invalid') }
+      : {}),
     'import.meta.env.VITE_SENTRY_RELEASE': JSON.stringify(release),
   },
   /**

@@ -1,3 +1,5 @@
+import { formSources } from '../../lib/form-sources'
+import { downloadLink } from '../../lib/download-link'
 import CaptureRetention from '../../components/CaptureRetention'
 import { useEffect, useState, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
@@ -332,6 +334,8 @@ function WorkspaceWidgets({ workspaceId, role }) {
       // uploaded file impossible to use.
       if (TYPES_WITH_DOWNLOAD.includes(form.type) && !form.download_url.trim() && !form.asset_id) {
         errs.download_url = form.type === 'lead_magnet' ? 'Upload a file or paste a link' : 'Required'
+      } else if (form.type === 'lead_magnet' && !form.asset_id && !downloadLink(form.download_url)) {
+        errs.download_url = 'Paste a full link starting with https:// or http://, without a username or password.'
       }
     }
     if (stepNum === 3) {
@@ -1098,6 +1102,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                         <a href={`/w/${w.id}`} target="_blank" rel="noopener noreferrer"
                           className="min-h-11 inline-flex items-center px-3 border border-neutral-300 bg-white text-sm font-medium hover:border-brutal-green">View live</a>
                         {canEdit && <>
+                          {w.is_active !== false && <PublicFormLink id={w.id} />}
                           <button type="button" onClick={() => setShowEmbed(w.id)} className="min-h-11 px-3 border border-neutral-300 bg-white text-sm font-medium hover:border-brutal-green">Embed</button>
                           <button type="button" onClick={() => openEdit(w)} className="min-h-11 px-3 border border-brutal-fg bg-brutal-yellow text-sm font-semibold">Edit</button>
                         </>}
@@ -1182,6 +1187,7 @@ function FormPerformance({ row }) {
     ['Submissions / loads', typeof rate === 'number' && Number.isFinite(rate) && rate >= 0 ? `${rate.toFixed(1)}%` : 'Unavailable'],
   ]
   return (
+    <>
     <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-t border-neutral-200 px-4 py-3">
       {values.map(([label, value]) => (
         <div key={label}>
@@ -1190,5 +1196,84 @@ function FormPerformance({ row }) {
         </div>
       ))}
     </dl>
+    {row?.submissions > 0 && (
+      <details className="px-4 pb-4 text-sm">
+        <summary className="cursor-pointer font-medium">Submissions by link</summary>
+        {row.linkSources ? <>
+          <dl className="mt-2 space-y-1">
+            {Object.entries(row.linkSources).sort(([left], [right]) => (row.contactBreakdown?.[right]?.new ?? 0) - (row.contactBreakdown?.[left]?.new ?? 0) || row.linkSources[right] - row.linkSources[left]).map(([key,count]) => (
+              <div key={key} className="border-t border-neutral-200 py-2">
+                <dt className="font-medium">{formSources[key] || 'Untagged'}</dt>
+                <dd className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums text-neutral-600">
+                  <span>{count.toLocaleString()} total</span>
+                  <ContactOutcome counts={row.contactBreakdown?.[key]} total={count} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-xs mt-2 text-neutral-600">New means the submission created a contact. Existing includes repeat submissions. Unknown means the outcome wasn’t recorded. Counts include forwarded links and do not indicate marketing consent.</p>
+          <p className="text-xs mt-2 text-neutral-600">Up to three cities per link with at least five new contacts each. Current locations may be approximate, missing or different from where people signed up.</p>
+          <a href="/dashboard/subscribers?view=geography" className="inline-flex items-center min-h-11 text-sm underline text-brutal-green">Explore all contacts in Audience Atlas</a>
+        </> : <p>Link breakdown unavailable.</p>}
+      </details>
+    )}
+    </>
   )
+}
+
+function PublicFormLink({ id }) {
+  const [result, setResult] = useState('')
+  const [source, setSource] = useState('')
+  const url = `${EMBED_BASE}/${encodeURIComponent(id)}${source ? '?source=' + source : ''}`
+  async function copy() {
+    setResult('pending')
+    try {
+      await navigator.clipboard.writeText(url)
+      setResult('copied')
+    } catch {
+      setResult('manual')
+    }
+  }
+  return (
+    <div className="min-w-0">
+      <select aria-label="Link placement" value={source} disabled={result === 'pending'}
+        className="min-h-11 px-2 border border-neutral-300 bg-white text-sm"
+        onChange={event => { setSource(event.target.value); setResult('') }}>
+        <option value="">Standard link</option>
+        {Object.entries(formSources).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+      <button type="button" onClick={copy} disabled={result === 'pending'}
+        className="min-h-11 px-3 border border-neutral-300 bg-white text-sm font-medium hover:border-brutal-green">
+        {result === 'pending' ? 'Copying…' : 'Copy link'}
+      </button>
+      {(result === 'manual' || result === 'copied') && (
+        <div className="max-w-64 mt-2 text-xs text-neutral-600 space-y-2">
+          <p role="status">{result === 'copied' ? 'Public form link copied.' : 'Select and copy the public link below.'}</p>
+          {result === 'manual' && <input aria-label="Public form link" readOnly value={url}
+            onFocus={event => event.target.select()} className="w-full p-2 border border-neutral-300 text-base" />}
+          <p>Use a different label for each placement. Counts include forwarded links.</p>
+          <button type="button" className="underline min-h-9" onClick={() => setResult('')}>Dismiss</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ContactOutcome({ counts, total }) {
+  if (!counts || ![counts.new, counts.existing, counts.unknown].every(value => Number.isSafeInteger(value) && value >= 0)
+    || counts.new + counts.existing + counts.unknown !== total) {
+    return <span>Contact breakdown unavailable</span>
+  }
+  return <>
+    <span className="font-semibold text-brutal-green">{counts.new.toLocaleString()} new</span>
+    <span>{counts.existing.toLocaleString()} existing</span>
+    {Array.isArray(counts.cities) && counts.new > 0 && (
+      <span className="order-last basis-full text-xs mt-1">
+        {counts.cities.length ? <>Top current cities · {counts.cities.map(city =>
+          city.name + ' (' + city.count.toLocaleString() + ')').join(' · ')}</>
+          : 'No current city has five or more new contacts.'}
+      </span>
+    )}
+    {counts.unknown > 0 && <span>{counts.unknown.toLocaleString()} unknown</span>}
+  </>
 }
