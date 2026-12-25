@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 24, 2026",
       items: [
         {
+          title: "Who needs this email?",
+          body: "I moved the audience ahead of provider setup in the quickstart. Pick a radius around an LA venue, see who you can email and then set up sending. The dashboard also explains what you can try in the demo without sending anything.",
+        },
+        {
           title: "A second night in LA",
           body: "I swapped out the last-minute venue change on the homepage. You’ve added a second show in LA and you want to get a presale code to your fans. Try changing the reach of your post and see how many fans you can still email.",
         },

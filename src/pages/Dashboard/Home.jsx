@@ -520,12 +520,12 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
               {error ? (
                 <>
                   <p className="text-xs font-bold text-brutal-red uppercase tracking-wider">Unavailable</p>
-                  <p className="text-[10px] text-brutal-muted mt-1">We could not load your broadcasts, so this is unknown rather than empty.</p>
+                  <p className="text-[10px] text-brutal-muted mt-1">We couldn’t load your broadcasts. Reload to check your results.</p>
                 </>
               ) : (
                 <>
                   <p className="text-xs font-bold text-brutal-muted uppercase tracking-wider">No broadcast results available</p>
-                  <p className="text-[10px] text-brutal-muted mt-1">Results will appear when campaign data is available.</p>
+                  <p className="text-[10px] text-brutal-muted mt-1">You’ll see results here once your broadcast has data to report.</p>
                 </>
               )}
             </div>

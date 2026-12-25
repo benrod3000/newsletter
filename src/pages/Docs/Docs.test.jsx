@@ -9,6 +9,11 @@ import DocsLayout from './DocsLayout'
 describe('product documentation', () => {
   it('guides through provider configuration, consent and test review', () => {
     render(<MemoryRouter><Quickstart /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: 'interactive demo' })).toHaveAttribute('href', '/demo')
+    expect(screen.getByText(/fictional contacts and never sends email/i)).toBeInTheDocument()
+    const headings = screen.getAllByRole('heading').map(h => h.textContent)
+    expect(headings.indexOf('Choose your audience')).toBeGreaterThan(-1)
+    expect(headings.indexOf('Choose your audience')).toBeLessThan(headings.indexOf('Connect your sending account'))
     expect(screen.getByRole('heading', { name: 'Your first broadcast' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Connect your sending account' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Build an audience with permission' })).toBeInTheDocument()
