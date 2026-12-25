@@ -1,3 +1,4 @@
+import { LOCATION_SOURCES } from '../lib/location-source'
 import TrackingCoverage from './TrackingCoverage'
 import { useState, useId } from 'react'
 import { Link } from 'react-router-dom'
@@ -25,13 +26,13 @@ type Props = {
 
 const count = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n.toLocaleString() : 'Not measured'
 
-function Coverage({label,metric,hint}: {label: string; metric: ReturnType<typeof coverageMetric>; hint: string}) {
+function Coverage({label,metric,hint,missingLabel}: {missingLabel: string; label: string; metric: ReturnType<typeof coverageMetric>; hint: string}) {
   return <div className="min-w-0 space-y-1">
     <p className="text-xs text-neutral-600">{label}</p>
     <p className="font-heading text-3xl leading-tight tabular-nums break-words text-brutal-green">{count(metric?.part)}</p>
     {metric?.percent != null && <>
       <progress className="w-full h-2 accent-brutal-green" max={metric.total} value={metric.part} aria-label={label}/>
-      <p className="text-xs text-neutral-600">{metric.percent.toFixed(1)}% of contacts · {count(metric.missing)} outside this group</p>
+      <p className="text-xs text-neutral-600">{metric.percent.toFixed(1)}% of contacts · {count(metric.missing)} {missingLabel}</p>
     </>}
     <p className="text-xs text-neutral-600">{hint}</p>
   </div>
@@ -58,9 +59,19 @@ export default function WorkspaceAudiencePassport({overview,days,workspaceId,rol
         <p className="font-heading text-5xl leading-tight tabular-nums break-words">{count(total)}</p>
         <p className="text-xs text-neutral-600">Includes contacts who cannot receive marketing email.</p>
       </div>
-      <Coverage label="Confirmed email-eligible" metric={reach} hint="Confirmed, consented, not suppressed. Not a delivery guarantee."/>
-      <Coverage label="Recorded coordinate pairs" metric={location} hint="Stored pairs, not verified addresses or coordinate accuracy."/>
+      <Coverage label="Confirmed email-eligible" metric={reach} missingLabel="not eligible" hint="Confirmed, consented, not suppressed. Not a delivery guarantee."/>
+      <Coverage label="Recorded coordinate pairs" metric={location} missingLabel="without a recorded pair" hint="Stored pairs, not verified addresses or coordinate accuracy."/>
     </div>
+    <details className="mx-4 mb-4 sm:mx-5 text-sm">
+      <summary className="cursor-pointer font-semibold py-2">Review contacts by location source</summary>
+      <p className="text-xs text-neutral-600">These filters use contact records. They can’t tell you where someone opened an email. Invalid pairs count as recorded but won’t appear on the map.</p>
+      <div className="grid sm:grid-cols-2 gap-x-4 mt-2">
+        {LOCATION_SOURCES.filter(([source]) => source !== 'all').map(([source, label]) => (
+          <Link key={source} className="py-3 font-medium text-brutal-green underline underline-offset-2"
+            to={'/dashboard/subscribers?coordinate_source=' + source}>{label}</Link>
+        ))}
+      </div>
+    </details>
     <TrackingCoverage eligible={reach?.part} permitted={overview?.tracking_permitted_email_subscribers} />
     <div className="flex flex-wrap gap-x-5 gap-y-2 px-4 pb-4 text-sm">
       <Link to="/dashboard/subscribers" className="font-medium text-brutal-green underline underline-offset-2">Manage contacts</Link>
