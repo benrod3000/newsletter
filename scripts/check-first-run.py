@@ -56,6 +56,8 @@ def check(browser, width, role):
             exports.append(search)
             return route.fulfill(headers=cors,content_type="text/csv",body="email\n"+"".join(
                 row["email"]+"\n" for row in rows if search in row["email"]))
+        elif p.endswith("/subscribers/geo-summary"):
+            data = {"clusters":[], "coverage":{"total":len(rows), "located":0}}
         elif p.endswith("/subscribers"):
             matched = [row for row in rows if search in row["email"]]
             data = {"subscribers":matched, "total":len(matched)}
@@ -87,11 +89,15 @@ def check(browser, width, role):
         assert not writes
         fits()
         submit = page.get_by_role("button",name="Import Contacts",exact=True)
+        page.get_by_role("button", name="Audience Atlas").first.click()
+        expect(page.get_by_text("0 / 0", exact=True)).to_be_visible()
         submit.click()
         expect(page.get_by_text("Partial import fixture",exact=False).first).to_be_visible()
         expect(page.get_by_text("alice@example.invalid",exact=True).first).to_be_visible()
+        expect(page.get_by_text("0 / 1", exact=True)).to_be_visible()
         submit.click()
         expect(page.get_by_text("bob@example.invalid",exact=True).first).to_be_visible()
+        expect(page.get_by_text("0 / 2", exact=True)).to_be_visible()
         assert len(writes)==2
         search = page.get_by_placeholder("Search by email or name...")
         search.fill("alice")
