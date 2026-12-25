@@ -21,7 +21,7 @@ export default function Quickstart() {
         <p>For the LA show, open the radius filter in Contacts, pick the venue, set a distance and apply the filter. Save the matches as a list. A saved filter lets you run the search again. A list keeps the contacts you added. Anyone missing coordinates falls outside this search.</p>
       </Step>
       <Step number={4} title="Connect your sending account">
-        <p>If you own the workspace, choose <strong>Review sending setup</strong> in <strong>Getting started</strong> to open <strong>Email delivery</strong>. You can also open <strong>Settings</strong>, select <strong>Identity &amp; sending</strong>, find <strong>Email delivery</strong>, and choose Resend, SendGrid or Amazon SES. Verify your sender with your provider, enter restricted sending credentials, save, and use <strong>Test Provider</strong>. Approval can take time. If you’re an editor, ask the workspace owner to handle this step.</p>
+        <p>If you own the workspace, choose <strong>Review sending setup</strong> in <strong>Getting started</strong> or open <strong>Settings</strong>, select <strong>Identity &amp; sending</strong>, find <strong>Email delivery</strong>, and choose Resend, SendGrid or Amazon SES. Verify your sender with your provider, enter restricted sending credentials, save, and use <strong>Test Provider</strong>. Approval can take time. If you’re an editor, ask the workspace owner to handle this step.</p>
         <p><Link to="/docs/setup" className="text-brutal-green underline">Provider setup guide</Link></p>
       </Step>
       <Step number={5} title="Compose and test">
