@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { createElement, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Turnstile from './Turnstile'
 
@@ -44,7 +44,11 @@ export default function WordPressRegistration({ result, confirm, Challenge = Tur
         onChange={e => setAgreed(e.target.checked)} />
       <span>Create my Veloce workspace and link this WordPress.com account. I agree to the <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline">terms</a> and have read the <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline">privacy notice</a>.</span>
     </label>
-    <Challenge onVerify={setToken} onExpire={() => setToken('')} onError={() => { setToken(''); setStage('challenge-error') }} />
+    {createElement(Challenge, {
+      onVerify: setToken,
+      onExpire: () => setToken(''),
+      onError: () => { setToken(''); setStage('challenge-error') },
+    })}
     {stage === 'challenge-error' && !token && <p role="alert">Security check unavailable. Try again before continuing.</p>}
     <button disabled={!token || !name.trim() || !agreed || pending} className="w-full bg-brutal-yellow p-3 font-bold disabled:opacity-50">
       {pending ? 'Creating workspace…' : 'Create workspace'}
