@@ -1,5 +1,5 @@
 import { downloadLink } from '../lib/download-link'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { MapPin, Check, X } from 'lucide-react'
 
 const noop = () => {}
@@ -18,6 +18,7 @@ export default function CaptureFormView({
   requestGeolocation = noop, clearGeolocation = noop, handleSubmit = (event) => event.preventDefault(),
 }) {
   const prefix = useId()
+  const [showRecovery, setShowRecovery] = useState(false)
   const fields = widget.fields || { email: { required: true } }
   const styles = widget.styles || {}
   const widgetType = widget.type || 'lead_magnet'
@@ -25,7 +26,7 @@ export default function CaptureFormView({
     return <p role="status" className="p-4 bg-brutal-bg text-sm font-bold text-brutal-fg">Text signups are currently unavailable.</p>
   }
   const isDownload = widgetType === 'lead_magnet'
-  const fallback = isDownload && !emailSent ? downloadLink(downloadUrl) : null
+  const fallback = isDownload && !preview ? downloadLink(downloadUrl) : null
   const collectLocation = widget.collect_location !== false
 
   // 'slim' is a single strip: field and button on one row, no header,
@@ -105,7 +106,11 @@ export default function CaptureFormView({
                   </div>
                 )}
                 {/* Keep the inbox-first exchange when the provider accepted the email. */}
-                {fallback && (
+                {fallback && emailSent && !showRecovery && (
+                  <button type="button" className="min-h-11 underline text-sm font-medium"
+                    onClick={() => setShowRecovery(true)}>Didn’t get the email?</button>
+                )}
+                {fallback && (!emailSent || showRecovery) && (
                   <a
                     href={fallback}
                     target="_blank"
@@ -118,10 +123,10 @@ export default function CaptureFormView({
                 <p className="text-[10px] text-brutal-muted font-bold uppercase tracking-wider">
                   {widgetType === 'feedback'
                     ? 'Thanks for your feedback!'
-                    : emailSent
-                      ? "Didn't get it? Check your spam folder."
+                    : emailSent && !(fallback && showRecovery)
+                      ? "Check your spam folder if it hasn’t arrived."
                       : fallback
-                        ? 'Open the file above. No need to submit again.'
+                        ? 'No need to submit again. If the link has expired, ask the sender for a new one.'
                         : isDownload
                           ? 'We couldn’t confirm an email or provide a download link. Contact the sender for the file.'
                           : 'Your submission has been received.'}

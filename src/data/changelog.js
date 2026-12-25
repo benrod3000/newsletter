@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Still waiting for the download email?",
+          body: "If the form has a file link for you, tap “Didn’t get the email?” to open it without signing up again. I also added a heads-up in Capture Forms for links that look like they might expire.",
+        },
+        {
           title: "I already filled that in.",
           body: "Sometimes your browser filled in a signup form and Veloce missed the change. I fixed that. If your connection drops, you can also retry with the same answers without starting a second request.",
         },

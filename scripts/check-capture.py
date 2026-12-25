@@ -32,6 +32,12 @@ with sync_playwright() as pw:
    page.get_by_text('Check your inbox!' if sent else 'Open your download',exact=True).wait_for()
    assert len(posts)==1 and posts[0]['link_source']=='instagram-story' and 'browser_latitude' not in posts[0]
    assert page.locator('a[href="https://example.invalid/file"]').count()==int(not sent)
+   if sent:
+    page.get_by_role('button',name='Didn’t get the email?').click()
+    page.get_by_role('link',name='Open your download').wait_for()
+    assert len(posts)==1
+    assert page.locator('a[href="https://example.invalid/file"]').count()==1
+    print('Download recovery passed',width)
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
    page.screenshot(path=f'../capture-{width}-{sent}.png',full_page=True)
    page.close()
