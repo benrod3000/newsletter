@@ -14,3 +14,12 @@ export function downloadLink(value) {
     return null
   }
 }
+
+// A hint for editors only. Never rewrite signed values or infer a lifetime.
+export function mayExpire(value) {
+  const link = downloadLink(value)
+  if (!link) return false
+  const keys = new Set(Array.from(new URL(link).searchParams.keys(), key => key.toLowerCase()))
+  return keys.has('x-amz-expires') || keys.has('x-goog-expires') ||
+    (keys.has('se') && keys.has('sig')) || (keys.has('expires') && keys.has('signature'))
+}
