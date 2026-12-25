@@ -70,11 +70,15 @@ def check(browser, width, role):
             expect(page.get_by_placeholder("Search by email or name...")).to_be_visible()
             expect(page.get_by_label("CSV data")).to_have_count(0)
             expect(page.get_by_role("button",name="Export CSV")).to_have_count(0)
-            assert not writes and not exports
+            expect(page.get_by_role("button",name="Import CSV",exact=True)).to_have_count(0)
+            expect(page.get_by_role("button",name="+ Add Contact",exact=True)).to_have_count(0)
+            assert not writes and not exports and not errors, errors
+            print("Viewer checks passed",width)
             return
         page.goto(base)
         guide = page.get_by_role("region",name="Workspace start guide")
         expect(guide).to_be_visible()
+        expect(guide.get_by_text("Set up email delivery and verify your sender.",exact=False)).to_be_visible()
         fits()
         guide.get_by_role("link",name="Import CSV",exact=True).click()
         page.get_by_label("CSV data").fill("email,status\nalice@example.invalid,confirmed\nbob@example.invalid,suppressed\nbroken,invalid")

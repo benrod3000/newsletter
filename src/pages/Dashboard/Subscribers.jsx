@@ -56,12 +56,12 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
     if (!action) return
     const id = action.id
     consume()
-    if (id === 'add-subscriber') setShowAddForm(true)
+    if (id === 'add-subscriber' && canEdit) setShowAddForm(true)
     // Through the same confirmation as the button. Triggering a full export of
     // personal data from a keyboard palette, with no count and no pause, is the
     // version of this that most deserves one.
     else if (id === 'export-csv' && canEdit) setConfirmExport(true)
-    else if (id === 'import-csv') setShowImport(true)
+    else if (id === 'import-csv' && canEdit) setShowImport(true)
   }, [action?.timestamp])
 
   // CSV import
@@ -704,7 +704,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
     <div className="dashboard-stack">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-3xl font-semibold tracking-tight leading-tight"><span className="text-brutal-green">Contacts</span></h2>
-        <div className="flex flex-wrap gap-2 max-w-full">
+        {canEdit && <div className="flex flex-wrap gap-2 max-w-full">
           {/*
             Export sits beside Import, where someone looking for it would look.
 
@@ -753,11 +753,11 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
           >
             + Add Contact
           </Btn>
-        </div>
+        </div>}
       </div>
 
       {/* CSV Import */}
-      {showImport && (
+      {canEdit && showImport && (
         <div className="border border-neutral-200 bg-white p-4 sm:p-6 space-y-6">
           <h4 className="text-xl font-semibold tracking-tight">Import Contacts (CSV)</h4>
 
@@ -1272,7 +1272,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       )}
 
       {/* Add form */}
-      {showAddForm && (
+      {canEdit && showAddForm && (
         <div className="border border-neutral-200 bg-white p-8 space-y-6">
           <h4 className="text-xl font-semibold tracking-tight">New Contact</h4>
           <div className="grid sm:grid-cols-3 gap-5">
