@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Did my test email go through?",
+          body: "I fixed a case where Test Provider could report success after a failed send. Settings now tells you when your provider accepts the request. Check your inbox to confirm it arrived. Workspace sandbox mode blocks the test.",
+        },
+        {
           title: "What time was that in LA?",
           body: "I added a time zone picker to Email activity. Switch from New York to Los Angeles and you’ll see the same opens and clicks on West Coast time. A click just after midnight in New York shows up the night before in LA.",
         },
