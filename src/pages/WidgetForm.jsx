@@ -148,6 +148,7 @@ function PublicCaptureForm({ id }) {
       if (postal.trim()) payload.postal_code = postal.trim();
       if (message.trim()) payload.message = message.trim();
       if (collectLocation && geoCoords) {
+        payload.device_location_consent = true;
         payload.browser_latitude = geoCoords.latitude;
         payload.browser_longitude = geoCoords.longitude;
       }

@@ -105,6 +105,7 @@ describe('Visitor location preference', () => {
     expect(screen.getByText(/Device location unavailable/)).toBeInTheDocument()
     await act(async () => { fireEvent.submit(email.closest('form')) })
     const payload = axios.post.mock.calls[0][1]
+    expect(payload).not.toHaveProperty('device_location_consent')
     expect(payload).not.toHaveProperty('browser_latitude')
     expect(payload).not.toHaveProperty('browser_longitude')
   })
@@ -125,7 +126,7 @@ describe('Visitor location preference', () => {
     expect(screen.queryByText('Device location ready to share')).not.toBeInTheDocument()
     act(() => getCurrentPosition.mock.calls[1][0]({ coords: { latitude: 0, longitude: -1 } }))
     await act(async () => { fireEvent.submit(email.closest('form')) })
-    expect(axios.post.mock.calls[0][1]).toMatchObject({ browser_latitude: 0, browser_longitude: -1 })
+    expect(axios.post.mock.calls[0][1]).toMatchObject({ device_location_consent: true, browser_latitude: 0, browser_longitude: -1 })
   })
 
   it('omits location sharing on disabled forms', async () => {
