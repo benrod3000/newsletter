@@ -1,0 +1,30 @@
+name: Capture form button matching
+on:
+  pull_request:
+    paths:
+      - 'public/veloce-placement.js'
+      - 'scripts/check-placement-style.mjs'
+      - '.github/workflows/placement-buttons.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test placement script with synthetic pages
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright@1.56.0
+          export CHROME_BIN="$(command -v google-chrome)"
+          node --input-type=module <<'JS'
+          import {checkPlatformButtons} from './scripts/check-placement-style.mjs'
+          const {chromium}=await import(process.env.RUNNER_TEMP+'/browser/node_modules/playwright/index.mjs')
+          const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox']})
+          try { await checkPlatformButtons(browser) } finally { await browser.close() }
+          JS
