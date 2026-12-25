@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "I already filled that in.",
+          body: "Sometimes your browser filled in a signup form and Veloce missed the change. I fixed that. If your connection drops, you can also retry with the same answers without starting a second request.",
+        },
+        {
           title: "What time was that in LA?",
           body: "I added a time zone picker to Email activity. Switch from New York to Los Angeles and you’ll see the same opens and clicks on West Coast time. A click just after midnight in New York shows up the night before in LA.",
         },
