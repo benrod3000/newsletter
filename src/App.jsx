@@ -55,6 +55,8 @@ function PageLoader() { return <div className="min-h-screen bg-brutal-bg flex it
 // =============================================
 
 function PublicLayout({ children }) {
+  const location = useLocation()
+  const suffix = new URLSearchParams(location.search).get('setup') === 'wordpress' ? '?setup=wordpress' : ''
   return (
     <div className="min-h-screen bg-brutal-bg text-brutal-fg flex flex-col">
       {/* Top nav // matching landing page style */}
@@ -65,8 +67,8 @@ function PublicLayout({ children }) {
             <Link to="/" className="hidden sm:block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 hover:text-brutal-fg transition-colors">Home</Link>
             <Link to="/demo" className="hidden sm:block text-xs font-bold uppercase tracking-wider text-brutal-fg/60 hover:text-brutal-fg transition-colors">Demo</Link>
             <span className="hidden sm:block w-px h-5 bg-brutal-fg/15" aria-hidden="true" />
-            <Link to="/login" className="text-xs font-bold uppercase tracking-wider text-brutal-fg/50 hover:text-brutal-fg transition-colors">Sign In</Link>
-            <Link to="/signup" className="px-4 py-2 border-3 border-brutal-fg bg-brutal-yellow font-bold text-xs uppercase tracking-wider hover:shadow-brutal active:translate-y-0.5 transition">Get Started</Link>
+            <Link to={'/login' + suffix} className="text-xs font-bold uppercase tracking-wider text-brutal-fg/50 hover:text-brutal-fg transition-colors">Sign In</Link>
+            <Link to={'/signup' + suffix} className="px-4 py-2 border-3 border-brutal-fg bg-brutal-yellow font-bold text-xs uppercase tracking-wider hover:shadow-brutal active:translate-y-0.5 transition">Get Started</Link>
           </div>
         </div>
       </div>
@@ -85,8 +87,9 @@ function ProtectedRoute({ children }) {
   const location = useLocation()
 
   if (!token) {
-    // So the login page can send them back where they were headed instead of
-    // always dropping them on the dashboard.
+    if (location.pathname === '/dashboard/widgets' && new URLSearchParams(location.search).get('setup') === 'wordpress') {
+      return <Navigate to="/login?setup=wordpress" replace />
+    }
     return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
   }
 
