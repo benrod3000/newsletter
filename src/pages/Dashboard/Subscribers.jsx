@@ -30,10 +30,10 @@ export default function SubscribersPage() {
   const location = useLocation()
   const entry = contactEntry(location.search)
   if (entry.invalid) return <div role="alert" className="border border-neutral-200 p-5 space-y-3"><p>Invalid contact filter. No audience was selected.</p><Link to="/dashboard/subscribers" className="text-brutal-green underline">Open Contacts normally</Link></div>
-  return <WorkspaceContacts key={JSON.stringify([storageKey, location.search, role])} workspaceId={workspaceId} storageKey={storageKey} entry={entry} role={role} />
+  return <WorkspaceContacts key={JSON.stringify([storageKey, location.search, role])} workspaceId={workspaceId} storageKey={storageKey} entry={entry} role={role} openImport={new URLSearchParams(location.search).get('import') === 'csv'} />
 }
 
-function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
+function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport }) {
   const canEdit = role === 'owner' || role === 'editor'
   const toast = useToast()
   const [subscribers, setSubscribers] = useState([])
@@ -65,7 +65,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
   }, [action?.timestamp])
 
   // CSV import
-  const [showImport, setShowImport] = useState(false)
+  const [showImport, setShowImport] = useState(openImport && (role === 'owner' || role === 'editor'))
   const [importCsvText, setImportCsvText] = useState('')
   const [importConsent, setImportConsent] = useState(false)
   const [importConfirmed, setImportConfirmed] = useState(false)

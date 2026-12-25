@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Two fewer things to hunt for",
+          body: "If you already have a list, click Import CSV in Getting started. I’ll open the importer for you. When you’re ready to send, Review sending setup takes you straight to Email delivery in Settings.",
+        },
+        {
           title: "How many people are actually in this file?",
           body: "I added a preview so you can see how many different email addresses you’ve got before you import. It flags repeats, missing or invalid emails and columns Veloce won’t use. The check runs in your browser. Once you import, Contacts refreshes with your filters still in place.",
         },

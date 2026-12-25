@@ -24,6 +24,8 @@ describe('workspace start guide',()=>{
     expect(screen.getByRole('link',{name:/explore sample workspace/i})).toHaveAttribute('href','/demo')
     expect(screen.getByRole('link',{name:'Create capture form'})).toHaveAttribute('href','/dashboard/widgets')
     expect(screen.getByText(/it won’t save contacts or send email/i)).toBeInTheDocument()
+    expect(screen.getByRole('link',{name:'Import CSV'})).toHaveAttribute('href','/dashboard/subscribers?import=csv')
+    expect(screen.getByRole('link',{name:'Review sending setup'})).toHaveAttribute('href','/dashboard/settings#email-delivery')
     expect(screen.getByText('Not verified')).toBeInTheDocument()
   })
 })
