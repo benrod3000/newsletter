@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Can you read the button?",
+          body: "I added a quick fix for hard-to-read text in Capture Forms. You can reset one color without losing the others and preview what people see if they miss a field or can’t get their download.",
+        },
+        {
           title: "Did my test email go through?",
           body: "I fixed a case where Test Provider could report success after a failed send. Settings now tells you when your provider accepts the request. Check your inbox to confirm it arrived. If sandbox is on, you’ll see that before you click. I also separated saved settings from what the provider actually verified.",
         },

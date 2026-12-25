@@ -1,3 +1,4 @@
+import CaptureColors from '../../components/CaptureColors'
 import { formSources } from '../../lib/form-sources'
 import { downloadLink } from '../../lib/download-link'
 import CaptureRetention from '../../components/CaptureRetention'
@@ -10,38 +11,11 @@ import { useToast } from '../../components/Toast'
 import Btn from '../../components/ui/Button'
 import ConfirmModal from '../../components/ConfirmModal'
 import { SMS_ENABLED } from '../../lib/features'
-import CaptureFormView from '../../components/CaptureFormView'
+import CapturePreview from '../../components/CapturePreview'
 import CaptureIntelligence from '../../components/CaptureIntelligence'
 import { Download, Mail, Calendar, Ticket, MessageSquare, Phone, Check } from 'lucide-react'
 
 const EMBED_BASE = 'https://newsletter.brod3000.com/w'
-
-/** WCAG contrast utilities ported from legacy EmbedCodePanel */
-function hexToRgb(hex) {
-  const val = hex.replace('#', '')
-  if (val.length === 3) return { r: parseInt(val[0] + val[0], 16), g: parseInt(val[1] + val[1], 16), b: parseInt(val[2] + val[2], 16) }
-  if (val.length === 6) return { r: parseInt(val.slice(0, 2), 16), g: parseInt(val.slice(2, 4), 16), b: parseInt(val.slice(4, 6), 16) }
-  return { r: 0, g: 0, b: 0 }
-}
-
-function relativeLuminance({ r, g, b }) {
-  const [R, G, B] = [r / 255, g / 255, b / 255].map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-  return 0.2126 * R + 0.7152 * G + 0.0722 * B
-}
-
-function getContrastRatio(hex1, hex2) {
-  const l1 = relativeLuminance(hexToRgb(hex1))
-  const l2 = relativeLuminance(hexToRgb(hex2))
-  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
-}
-
-function contrastBadge(fg, bg) {
-  const ratio = getContrastRatio(fg, bg)
-  if (ratio >= 7) return { pass: 'AAA', color: '#2b7657' }
-  if (ratio >= 4.5) return { pass: 'AA', color: '#2b7657' }
-  if (ratio >= 3) return { pass: 'AA-large', color: '#f5e642' }
-  return { pass: 'FAIL', color: '#e03131' }
-}
 
 const DEFAULT_FORM = {
   name: '',
@@ -178,7 +152,6 @@ function WorkspaceWidgets({ workspaceId, role }) {
   const [listsError, setListsError] = useState(null)
   const [listsLoading, setListsLoading] = useState(true)
   const [previewWidth, setPreviewWidth] = useState('desktop')
-  const [previewSuccess, setPreviewSuccess] = useState(false)
   const [step, setStep] = useState(0) // 0=list, 1=setup, 2=permission, 3=design, 4=review
   const [editingId, setEditingId] = useState(null)
   const [removingId, setRemovingId] = useState(null)
@@ -259,7 +232,6 @@ function WorkspaceWidgets({ workspaceId, role }) {
     setErrors({})
     setIsDirty(false)
     setPreviewWidth('desktop')
-    setPreviewSuccess(false)
     setStep(1)
   }
 
@@ -287,7 +259,6 @@ function WorkspaceWidgets({ workspaceId, role }) {
       email_body: w.email_body || '',
     })
     setPreviewWidth('desktop')
-    setPreviewSuccess(false)
     setEditingId(w.id)
     setErrors({})
     setIsDirty(false)
@@ -351,7 +322,6 @@ function WorkspaceWidgets({ workspaceId, role }) {
   function nextStep() {
     if (step === 1 && !validateStep(1)) return
     if (step === 3 && !validateStep(3)) return
-    setPreviewSuccess(false)
     setStep(current => Math.min(current + 1, 4))
   }
 
@@ -871,93 +841,9 @@ function WorkspaceWidgets({ workspaceId, role }) {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1.5">
-                    Primary Color
-                    {contrastBadge(form.styles?.button_text_color || '#0a0a0a', form.styles?.primary_color || '#f5e642').pass !== 'AAA' && (
-                      <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.button_text_color || '#0a0a0a', form.styles?.primary_color || '#f5e642').color }}>
-                        {contrastBadge(form.styles?.button_text_color || '#0a0a0a', form.styles?.primary_color || '#f5e642').pass}
-                      </span>
-                    )}
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="color"
-                      value={form.styles?.primary_color || '#f5e642'}
-                      onChange={e => updateField('styles', { ...form.styles, primary_color: e.target.value })}
-                      className="w-12 h-10 border border-neutral-300 cursor-pointer"
-                    />
-                    <input
-                      type="text"
-                      value={form.styles?.primary_color || '#f5e642'}
-                      onChange={e => updateField('styles', { ...form.styles, primary_color: e.target.value })}
-                      className="flex-1 px-3 py-2 bg-white border border-neutral-300 text-xs font-mono focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1.5">
-                      Background
-                      <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.text_color || '#0a0a0a', '#ffffff').color }}>
-                        {contrastBadge(form.styles?.text_color || '#0a0a0a', '#ffffff').pass}
-                      </span>
-                    </label>
-                    <div className="flex gap-2">
-                      <input type="color" value={form.styles?.bg_color || '#f5f5f0'}
-                        onChange={e => updateField('styles', { ...form.styles, bg_color: e.target.value })}
-                        className="w-10 h-9 border border-neutral-300 cursor-pointer" />
-                      <input type="text" value={form.styles?.bg_color || '#f5f5f0'}
-                        onChange={e => updateField('styles', { ...form.styles, bg_color: e.target.value })}
-                        className="flex-1 min-w-0 px-2 py-2 bg-white border border-neutral-300 text-[10px] font-mono focus:outline-none" />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1.5">
-                      Text Color
-                      <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.text_color || '#0a0a0a', '#ffffff').color }}>
-                        {contrastBadge(form.styles?.text_color || '#0a0a0a', '#ffffff').pass}
-                      </span>
-                    </label>
-                    <div className="flex gap-2">
-                      <input type="color" value={form.styles?.text_color || '#0a0a0a'}
-                        onChange={e => updateField('styles', { ...form.styles, text_color: e.target.value })}
-                        className="w-10 h-9 border border-neutral-300 cursor-pointer" />
-                      <input type="text" value={form.styles?.text_color || '#0a0a0a'}
-                        onChange={e => updateField('styles', { ...form.styles, text_color: e.target.value })}
-                        className="flex-1 min-w-0 px-2 py-2 bg-white border border-neutral-300 text-[10px] font-mono focus:outline-none" />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1.5">
-                      Button text color
-                      <span className="ml-2 text-[9px]" style={{ color: contrastBadge(form.styles?.button_text_color || '#ffffff', form.styles?.primary_color || '#f5e642').color }}>
-                        {contrastBadge(form.styles?.button_text_color || '#ffffff', form.styles?.primary_color || '#f5e642').pass}
-                      </span>
-                    </label>
-                    <div className="flex gap-2">
-                      <input type="color" value={form.styles?.button_text_color || '#ffffff'}
-                        onChange={e => updateField('styles', { ...form.styles, button_text_color: e.target.value })}
-                        className="w-10 h-9 border border-neutral-300 cursor-pointer" />
-                      <input type="text" value={form.styles?.button_text_color || '#ffffff'}
-                        onChange={e => updateField('styles', { ...form.styles, button_text_color: e.target.value })}
-                        className="flex-1 min-w-0 px-2 py-2 bg-white border border-neutral-300 text-[10px] font-mono focus:outline-none" />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1.5">Border Color</label>
-                    <div className="flex gap-2">
-                      <input type="color" value={form.styles?.border_color || '#0a0a0a'}
-                        onChange={e => updateField('styles', { ...form.styles, border_color: e.target.value })}
-                        className="w-10 h-9 border border-neutral-300 cursor-pointer" />
-                      <input type="text" value={form.styles?.border_color || '#0a0a0a'}
-                        onChange={e => updateField('styles', { ...form.styles, border_color: e.target.value })}
-                        className="flex-1 min-w-0 px-2 py-2 bg-white border border-neutral-300 text-[10px] font-mono focus:outline-none" />
-                    </div>
-                  </div>
-
-                </div>
+                <CaptureColors styles={form.styles} defaults={DEFAULT_FORM.styles}
+                  onChange={styles=>updateField('styles', styles)} />
+                {errors.styles && <p role="alert" className="text-sm text-brutal-red">{errors.styles}</p>}
 
                 {/* Theme Presets */}
                 <div>
@@ -969,7 +855,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                       { label: 'Midnight', s: { primary_color: '#6366f1', bg_color: '#1a1a1a', text_color: '#171717', border_color: '#333333', button_text_color: '#ffffff' } },
                     ].map(t => (
                       <button key={t.label} type="button"
-                        onClick={() => updateField('styles', t.s)}
+                        onClick={() => updateField('styles', { ...form.styles, ...t.s })}
                         className="px-3 py-1.5 border border-neutral-300 text-[10px] font-bold uppercase tracking-wider bg-white hover:bg-brutal-yellow/20 transition">
                         {t.label}
                       </button>
@@ -1018,16 +904,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                     ))}
                   </div>
                 </div>
-                <div className="flex gap-1" role="group" aria-label="Preview state">
-                  <button type="button" aria-pressed={!previewSuccess} onClick={() => setPreviewSuccess(false)} className={`border border-neutral-200 px-3 py-1.5 text-xs ${!previewSuccess ? 'bg-brutal-yellow' : 'bg-white'}`}>Form</button>
-                  <button type="button" aria-pressed={previewSuccess} onClick={() => setPreviewSuccess(true)} className={`border border-neutral-200 px-3 py-1.5 text-xs ${previewSuccess ? 'bg-brutal-yellow' : 'bg-white'}`}>Success</button>
-                </div>
-                <div className={`mx-auto w-full min-w-0 transition-[max-width] motion-reduce:transition-none ${previewWidth === 'mobile' ? 'max-w-[375px]' : 'max-w-none'}`}>
-                  <div inert={true}>
-                    <CaptureFormView widget={form} preview submitted={previewSuccess} emailSent={form.type === 'lead_magnet'}
-                      downloadUrl={previewSuccess && form.type === 'coupon' ? form.download_url || 'EXAMPLE' : null} />
-                  </div>
-                </div>
+                <CapturePreview key={form.type} form={form} previewWidth={previewWidth} />
                 <p className="text-xs text-neutral-600">Preview only. No contacts are created, emails sent or location requested. Desktop uses the available editor width; mobile is capped at 375 pixels.</p>
               </div>
             </div>
