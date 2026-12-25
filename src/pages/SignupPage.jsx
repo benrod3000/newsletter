@@ -1,4 +1,5 @@
 import { destination, isWordPressEntry, rememberSetup } from '../lib/wordpress-entry'
+import WordPressRegistration from '../components/WordPressRegistration'
 import { useState, useEffect } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
@@ -68,6 +69,17 @@ export default function SignupPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (import.meta.env.DEV && setup && new URLSearchParams(location.search).get('preview') === 'wordpress') {
+    return <main className="max-w-md mx-auto p-5">
+      <p className="bg-neutral-100 mb-5 p-3">Local preview only. No account will be created.</p>
+      <WordPressRegistration
+        result={{step:'confirm-signup', email:'fan@example.invalid', subject:'42', ticket:'preview'}}
+        Challenge={({onVerify}) => <button type="button" className="underline" onClick={() => onVerify('fixture')}>Simulate security check</button>}
+        confirm={async () => true}
+      />
+    </main>
   }
 
   const passwordLongEnough = password.length >= MIN_PASSWORD_LENGTH
