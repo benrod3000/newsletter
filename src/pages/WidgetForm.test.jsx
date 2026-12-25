@@ -151,7 +151,7 @@ describe('Capture Form retries', () => {
     fireEvent.change(email, { target: { value: 'first@example.test' } })
     const send = () => fireEvent.submit(email.closest('form'))
     send()
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
+    expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t confirm your submission. Keep your answers the same and try again.')
     expect(email).toHaveValue('first@example.test')
     send()
     await screen.findByText(/could not confirm your submission/i)
