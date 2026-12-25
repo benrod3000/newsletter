@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 export async function checkPlatformButtons(browser) {
+  await checkInheritedTheme(browser)
   const page=await browser.newPage()
   try {
     const script=await readFile(new URL('../public/veloce-placement.js',import.meta.url),'utf8')
@@ -235,4 +236,48 @@ async function checkRealForm(browser) {
   await page.close()
   assert.equal(submissions,0)
   console.log('Generated snippet and built Capture Form passed')
+}
+
+async function checkInheritedTheme(browser) {
+  const page = await browser.newPage()
+  const host = await readFile(new URL('../public/veloce-placement.js',import.meta.url),'utf8')
+  const receiver = await readFile(new URL('../src/lib/placement-style.mjs',import.meta.url),'utf8')
+  try {
+    await page.route('**/*',route=>{
+      const url = new URL(route.request().url())
+      if (url.pathname === '/embed.js') return route.fulfill({contentType:'text/javascript',body:host})
+      if (url.pathname === '/receive.js') return route.fulfill({contentType:'text/javascript',body:receiver})
+      if (url.hostname === 'forms.invalid') return route.fulfill({contentType:'text/html',body:`
+        <script type="module">
+          import {listenForStyle} from '/receive.js'
+          listenForStyle('https://site.invalid','demo','#ffff00',style=>{
+            document.title=[style.surface,style.font,style.fill,style.label,style.text].join('|')
+          })
+        </script>`})
+      return route.fulfill({contentType:'text/html',body:`
+        <footer style="background:#111111;color:#222222;font-family:Georgia">
+          <section><button style="background:#113355">Shop</button><div>
+            <iframe src="https://forms.invalid/form"></iframe>
+            <script src="https://forms.invalid/embed.js" data-placement="demo"></script>
+          </div></section>
+        </footer>`})
+    })
+    for (const width of [375,1280]) {
+      await page.setViewportSize({width,height:820})
+      await page.goto('https://site.invalid/')
+      const expectTheme = value => page.frame({url:'https://forms.invalid/form'})
+        .waitForFunction(expected=>document.title===expected,value,{timeout:4000})
+      await expectTheme('#111111|serif|#ffff00|#000000|#ffffff')
+      await page.locator('footer').evaluate(node=>{
+        node.style.background='#eeeeee'
+        node.style.fontFamily='Courier New'
+      })
+      await expectTheme('#eeeeee|monospace|#ffff00|#000000|#222222')
+      await page.locator('section div').evaluate(node=>{node.style.background='#111111'})
+      await expectTheme('#111111|monospace|#ffff00|#000000|#ffffff')
+      await page.locator('section div').evaluate(node=>{node.style.background='linear-gradient(red,blue)'})
+      await expectTheme('#ffffff|monospace|#ffff00|#000000|#222222')
+      console.log('Inherited styling and contrast passed',width)
+    }
+  } finally { await page.close() }
 }
