@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, cleanup, screen, fireEvent } from '@testing-library/react'
+import { act, render, cleanup, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import WidgetForm from './WidgetForm'
 import axios from 'axios'
@@ -27,9 +27,9 @@ vi.mock('axios', () => ({
   },
 }))
 
-function renderWidget() {
+function renderWidget(path = '/w/abc') {
   return render(
-    <MemoryRouter initialEntries={['/w/abc']}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/w/:id" element={<WidgetForm />} />
       </Routes>
@@ -89,6 +89,45 @@ describe('Visitor location preference', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use my precise location' }))
     expect(getCurrentPosition).toHaveBeenCalledTimes(1)
   })
+  it.each([
+    ['browser exception', () => { throw new Error('blocked') }],
+    ['invalid latitude', success => success({ coords: { latitude: 91, longitude: 0 } })],
+    ['invalid longitude', success => success({ coords: { latitude: 0, longitude: NaN } })],
+    ['permission denied', (_, fail) => fail()],
+  ])('allows submission without coordinates after %s', async (_, getCurrentPosition) => {
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
+    axios.get.mockResolvedValueOnce({ data: { widget } })
+    axios.post.mockReset().mockResolvedValueOnce({ data: { ok: true } })
+    renderWidget()
+    const email = await screen.findByLabelText('Email address')
+    fireEvent.change(email, { target: { value: 'fan@example.test' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Use my precise location' }))
+    expect(screen.getByText(/Device location unavailable/)).toBeInTheDocument()
+    await act(async () => { fireEvent.submit(email.closest('form')) })
+    const payload = axios.post.mock.calls[0][1]
+    expect(payload).not.toHaveProperty('browser_latitude')
+    expect(payload).not.toHaveProperty('browser_longitude')
+  })
+
+  it('ignores late fixes after cancellation and accepts a fresh zero coordinate', async () => {
+    const getCurrentPosition = vi.fn()
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
+    axios.get.mockResolvedValueOnce({ data: { widget } })
+    axios.post.mockReset().mockResolvedValueOnce({ data: { ok: true } })
+    renderWidget()
+    const email = await screen.findByLabelText('Email address')
+    fireEvent.change(email, { target: { value: 'fan@example.test' } })
+    const locate = () => fireEvent.click(screen.getByRole('button', { name: 'Use my precise location' }))
+    locate()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel location request' }))
+    locate()
+    act(() => getCurrentPosition.mock.calls[0][0]({ coords: { latitude: 10, longitude: 20 } }))
+    expect(screen.queryByText('Device location ready to share')).not.toBeInTheDocument()
+    act(() => getCurrentPosition.mock.calls[1][0]({ coords: { latitude: 0, longitude: -1 } }))
+    await act(async () => { fireEvent.submit(email.closest('form')) })
+    expect(axios.post.mock.calls[0][1]).toMatchObject({ browser_latitude: 0, browser_longitude: -1 })
+  })
+
   it('omits location sharing on disabled forms', async () => {
     axios.get.mockResolvedValueOnce({ data: { widget: { ...widget, collect_location: false } } })
     renderWidget()
@@ -149,4 +188,62 @@ describe('Phone collection with text signups disabled', () => {
     await screen.findByText(/Text signups are currently unavailable/)
     expect(screen.queryByLabelText('Email address')).toBeNull()
   })
+})
+
+describe('File exchange', () => {
+  async function submit(result, type = 'lead_magnet') {
+    axios.get.mockResolvedValueOnce({ data: { widget: {
+      size: 'slim', type, button_text: 'Get file', collect_location: false,
+      success_message: 'Check your inbox!',
+    } } })
+    axios.post.mockReset().mockResolvedValueOnce({ data: { ok: true, ...result } })
+    renderWidget()
+    const email = await screen.findByLabelText('Email address')
+    expect(email).toHaveAttribute('autocomplete', 'email')
+    expect(email).toHaveAttribute('inputmode', 'email')
+    expect(email).toHaveAttribute('autocapitalize', 'none')
+    fireEvent.change(email, { target: { value: 'fan@example.test' } })
+    fireEvent.submit(email.closest('form'))
+    await screen.findByRole('status')
+  }
+  const url = 'https://artist.example.test/live.pdf?token=abc'
+  it('keeps the inbox exchange after provider acceptance', async () => {
+    await submit({ email_sent: true, download_url: url })
+    expect(screen.getByText('Check your inbox!')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+  it('offers the returned file immediately when email was not sent', async () => {
+    await submit({ email_sent: false, download_url: url })
+    expect(screen.getByRole('link', { name: 'Open your download' })).toHaveAttribute('href', url)
+    expect(screen.queryByText('Check your inbox!')).not.toBeInTheDocument()
+  })
+  const signed = 'https://artist.example.test/set?file=a%2Fb&token=abc%2B123%3D'
+  it.each([signed, encodeURIComponent(signed)])('preserves signed fallback %s', async download_url => {
+    await submit({ email_sent: false, download_url })
+    expect(screen.getByRole('link', { name: 'Open your download' })).toHaveAttribute('href', signed)
+  })
+  it.each([null, 'broken', 'https://artist.example.test/a\nb', 'https%3A%2F%2Fartist.example.test%2F%0A', '%zz', encodeURIComponent('javascript:void(0)'), 'javascript:void(0)', 'https://user:pass@example.test/file'])(
+    'avoids inbox promises or unusable fallback %s', async download_url => {
+      await submit({ email_sent: false, download_url })
+      expect(screen.getByText(/Contact the sender/)).toBeInTheDocument()
+      expect(screen.queryByText('Check your inbox!')).not.toBeInTheDocument()
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    })
+  it('keeps coupons as text', async () => {
+    await submit({ download_url: 'TOUR25' }, 'coupon')
+    expect(screen.getByText('TOUR25')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+})
+
+it.each([['instagram-bio','instagram-bio'],['other',undefined],['qr&source=email',undefined]])('passes only an unambiguous placement %s', async (source,expected) => {
+  axios.get.mockResolvedValueOnce({data:{widget:{type:'newsletter',size:'slim',button_text:'Join',collect_location:false}}})
+  axios.post.mockReset().mockResolvedValueOnce({data:{ok:true}})
+  renderWidget('/w/abc?source='+source+'&extra=private-value')
+  const email = await screen.findByLabelText('Email address')
+  fireEvent.change(email,{target:{value:'fan@example.test'}})
+  await act(async () => { fireEvent.submit(email.closest('form')) })
+  const payload = axios.post.mock.calls[0][1]
+  expect(payload.link_source).toBe(expected)
+  expect(JSON.stringify(payload)).not.toContain('private-value')
 })

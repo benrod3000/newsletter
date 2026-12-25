@@ -12,7 +12,7 @@ import { relativeTime } from '../../lib/time'
 import GeoFilter from '../../components/GeoFilter'
 import AudienceCompare from '../../components/AudienceCompare'
 import AudienceReceipt from '../../components/AudienceReceipt'
-import { validateContactPage, collectMatchingContactIds } from '../../lib/filtered-contact-ids'
+import { validateContactPage, collectMatchingContactIds, populateNewList } from '../../lib/filtered-contact-ids'
 import ContactPagination from '../../components/ContactPagination'
 import { MapPin } from 'lucide-react'
 import { formatDistance } from '../../lib/geo'
@@ -420,29 +420,19 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       return
     }
 
-    // Chunked: a filter can match thousands, and one enormous request is a worse
-    // failure than several small ones - a partial add leaves a list that is
-    // short, which is fixable, rather than one that does not exist.
-    const CHUNK = 500
-    let added = 0
-    for (let i = 0; i < ids.length; i += CHUNK) {
-      const addRes = await fetch(`${base}/api/clients/${workspaceId}/subscriber-lists/${list.id}/members`, {
-        method: 'POST', headers, body: JSON.stringify({ subscriber_ids: ids.slice(i, i + CHUNK) }),
+    const { complete, added } = await populateNewList(ids, batch =>
+      fetch(`${base}/api/clients/${workspaceId}/subscriber-lists/${list.id}/members`, {
+        method: 'POST', headers, body: JSON.stringify({ subscriber_ids: batch }),
       })
-      const body = await addRes.json().catch(() => null)
-      if (!addRes.ok) {
-        added += body?.added ?? 0
-        setSubscriberLists((prev) => [...prev, list])
-        toast.addToast(
-          `Created "${name}" with ${added} of ${ids.length} contacts before failing. Add the rest with Add to List.`,
-          'error'
-        )
-        return
-      }
-      added += body?.added ?? 0
-    }
-
+    )
     setSubscriberLists((prev) => [...prev, list])
+    if (!complete) {
+      toast.addToast(
+        `Created "${name}". Confirmed ${added.toLocaleString()} of ${ids.length.toLocaleString()} additions. Check the list before sending. Use Add to List for missing contacts.`,
+        'error'
+      )
+      return
+    }
     setSelectedIds(new Set())
     toast.addToast(`Created "${name}" with ${added} contact${added === 1 ? '' : 's'}.`, 'success')
   }

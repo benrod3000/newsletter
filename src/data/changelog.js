@@ -24,6 +24,37 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 24, 2026",
+      items: [
+        {
+        title: "Compare links to the same form",
+        body: "Choose a placement before copying a link. Compare submissions from your Instagram bio, Stories, email and other links on one form. See which links created new contacts and which matched existing ones. Compare top current cities for new contacts, then explore your full audience in Atlas. Forwarded links keep their original label.",
+      }, {
+        title: "Keep signing up if device location fails",
+        body: "Visitors can retry location sharing or finish the form without it if the browser blocks the request or returns invalid coordinates.",
+      }, {
+        title: "Clearer download instructions on mobile",
+        body: "Fans can open a file directly when the email wasn’t sent and a download link is available. If neither is available, the form explains how to get help. The editor also checks pasted download links.",
+      },
+        {
+          title: "More reliable location search",
+          body: "Audience Atlas keeps suggestions matched to the city or ZIP you are typing. Old results disappear while a new lookup is running, and cleared searches stay cleared."
+        },
+        {
+          title: "Responsive map pins",
+          body: "Placing or dragging a map pin updates the selected area immediately, even on a slow connection. Delayed place names cannot move another pin or restore a cleared area."
+        },
+        {
+        title: "See when readers open and click",
+        body: "Switch between recorded opens and clicks in Analytics. Select an hour to see activity by weekday in your local time. Counts include repeat events.",
+      },
+        {
+        title: "Check how many contacts made it onto a new list",
+        body: "When you save a filtered audience or selected contacts, Veloce checks each batch. If an update falls short or the connection drops, you’ll see how many additions were confirmed and where to finish.",
+      }
+      ],
+    },
+    {
       date: "December 18, 2026",
       items: [
         {
