@@ -218,7 +218,7 @@ it('copies a labeled link and displays submission counts independently of loads'
   try {
     m.widgets.mockResolvedValue({data:{widgets:[{id:'tour',name:'Tour',type:'newsletter'}]}})
     m.analytics.mockImplementation((_ws, days) => Promise.resolve({data:{period:{days},widgets:[
-      {id:'tour',submissions:7,impressions:10,linkSources:{'instagram-story':5,untagged:2},contactBreakdown:{'instagram-story':{new:3,existing:2,unknown:0},untagged:{new:0,existing:0,unknown:2}}}
+      {id:'tour',submissions:9,impressions:10,linkSources:{'instagram-story':7,untagged:2},contactBreakdown:{'instagram-story':{new:5,existing:2,unknown:0,cities:[{name:'Los Angeles, CA, US',count:5}]},untagged:{new:0,existing:0,unknown:2}}}
     ]}}))
     render(<WidgetsPage />)
     fireEvent.change(await screen.findByLabelText('Link placement'), { target: { value: 'instagram-story' } })
@@ -227,8 +227,10 @@ it('copies a labeled link and displays submission counts independently of loads'
     expect(writeText).toHaveBeenCalledWith('https://newsletter.brod3000.com/w/tour?source=instagram-story')
     fireEvent.click(await screen.findByText('Submissions by link'))
     expect(screen.getByText('Untagged').parentElement).toHaveTextContent('2 unknown')
-    expect(screen.getByText('3 new')).toBeInTheDocument()
+    expect(screen.getByText(/Los Angeles, CA, US/)).toHaveTextContent('Los Angeles, CA, US (5)')
+    expect(screen.getByRole('link',{name:/all contacts in Audience Atlas/})).toHaveAttribute('href','/dashboard/subscribers?view=geography')
+    expect(screen.getByText('5 new')).toBeInTheDocument()
     expect(screen.getByText('2 existing')).toBeInTheDocument()
-    expect(screen.getByText('Instagram Story',{selector:'dt'}).parentElement).toHaveTextContent('5')
+    expect(screen.getByText('Instagram Story',{selector:'dt'}).parentElement).toHaveTextContent('7')
   } finally { vi.unstubAllGlobals() }
 })

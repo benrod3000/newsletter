@@ -27,7 +27,7 @@ export const CHANGELOG = [
       date: "December 24, 2026",
       items: [{
         title: "Compare links to the same form",
-        body: "Choose a placement before copying a link. Compare submissions from your Instagram bio, Stories, email and other links on one form. See which links created new contacts and which matched existing ones. Forwarded links keep their original label.",
+        body: "Choose a placement before copying a link. Compare submissions from your Instagram bio, Stories, email and other links on one form. See which links created new contacts and which matched existing ones. Compare top current cities for new contacts, then explore your full audience in Atlas. Forwarded links keep their original label.",
       }, {
         title: "Keep signing up if device location fails",
         body: "Visitors can retry location sharing or finish the form without it if the browser blocks the request or returns invalid coordinates.",

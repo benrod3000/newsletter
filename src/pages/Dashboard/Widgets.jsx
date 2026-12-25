@@ -1212,6 +1212,8 @@ function FormPerformance({ row }) {
             ))}
           </dl>
           <p className="text-xs mt-2 text-neutral-600">New means the submission created a contact. Existing includes repeat submissions. Unknown means the outcome wasn’t recorded. Counts include forwarded links and do not indicate marketing consent.</p>
+          <p className="text-xs mt-2 text-neutral-600">Up to three cities per link with at least five new contacts each. Current locations may be approximate, missing or different from where people signed up.</p>
+          <a href="/dashboard/subscribers?view=geography" className="inline-flex items-center min-h-11 text-sm underline text-brutal-green">Explore all contacts in Audience Atlas</a>
         </> : <p>Link breakdown unavailable.</p>}
       </details>
     )}
@@ -1265,6 +1267,13 @@ function ContactOutcome({ counts, total }) {
   return <>
     <span className="font-semibold text-brutal-green">{counts.new.toLocaleString()} new</span>
     <span>{counts.existing.toLocaleString()} existing</span>
+    {Array.isArray(counts.cities) && counts.new > 0 && (
+      <span className="order-last basis-full text-xs mt-1">
+        {counts.cities.length ? <>Top current cities · {counts.cities.map(city =>
+          city.name + ' (' + city.count.toLocaleString() + ')').join(' · ')}</>
+          : 'No current city has five or more new contacts.'}
+      </span>
+    )}
     {counts.unknown > 0 && <span>{counts.unknown.toLocaleString()} unknown</span>}
   </>
 }
