@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Did that email go out?",
+          body: "Sometimes the email provider takes the message and never answers back. If someone unsubscribes before the next try, I stop there. I fixed the count so that first attempt stays pending until we know what happened. Same goes if the provider turns down the retry.",
+        },
+        {
           title: "Same email, different capital letters",
           body: "Somebody unsubscribes. A few months later you import an old list and their email is in all caps. That shouldn’t sign them back up. I fixed both CSV importers so they keep the contact you already have and leave their email preferences alone.",
         },
