@@ -1,8 +1,10 @@
-import { useEffect } from "react";
+import { destination, pendingSetup, rememberSetup } from "../lib/wordpress-entry";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../stores/authStore";
 
 export default function OAuthCallbackPage() {
+  const [setup] = useState(pendingSetup);
   const navigate = useNavigate();
   const setAuth = useAuthStore((s) => s.setAuth);
 
@@ -16,11 +18,12 @@ export default function OAuthCallbackPage() {
 
     if (token && workspaceId && email) {
       setAuth({ token, workspaceId, email, role: role || "owner" });
-      navigate("/dashboard", { replace: true });
+      rememberSetup(false);
+      navigate(destination(setup), { replace: true });
     } else {
       navigate("/login?oauth_error=missing_params", { replace: true });
     }
-  }, [navigate, setAuth]);
+  }, [navigate, setAuth, setup]);
 
   return (
     <main className="min-h-screen bg-brutal-bg flex items-center justify-center">
