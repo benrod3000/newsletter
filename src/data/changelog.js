@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "What time was that in LA?",
+          body: "I added a time zone picker to Email activity. Switch from New York to Los Angeles and you’ll see the same opens and clicks on West Coast time. A click just after midnight in New York shows up the night before in LA.",
+        },
+        {
           title: "Why didn’t the map change?",
           body: "I fixed a bug that could leave Audience Atlas showing the old count after you added or removed contacts. It also checks again if an import stops partway through, since some people may already be on your list.",
         },
