@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chunkCsv } from './chunkCsv'
+import { chunkCsv, prepareCsv } from './chunkCsv'
 
 describe('CSV upload chunking', () => {
   it('keeps multiline records and repeats the header', () => {
@@ -26,5 +26,30 @@ describe('CSV upload chunking', () => {
   })
   it.each(['email,name\na@example.com,"open', 'email,name\na@example.com,"closed"junk', 'email'])('rejects invalid input %s', csv => {
     expect(() => chunkCsv(csv)).toThrow()
+  })
+})
+
+describe('CSV preview', () => {
+  it('keeps quoted records intact and counts repeats across batches', () => {
+    const header = 'first name,"Email",city'
+    const row = '"A, ""B""\nC",Fan@example.org,LA'
+    const preview = prepareCsv(['\uFEFF'+header,row,'Bad,missing,LA','New,fan@example.org,LA'].join('\r\n'), 1)
+    expect(preview).toMatchObject({ unique: 1, invalid: 1, invalidRows: [3], duplicates: 1, ignored: [], rows: 2 })
+    expect(preview.chunks).toEqual([header+'\n'+row, header+'\nNew,fan@example.org,LA'])
+  })
+
+  it('recognizes extra permission columns from a contact export', () => {
+    const csv = 'email,consent_email_marketing,status,created_at\nfan@example.org,false,suppressed,2026-12-01'
+    expect(prepareCsv(csv).ignored).toEqual(['consent_email_marketing','status','created_at'])
+  })
+
+  it.each(['name\nA', 'email,Email\na@example.org,b@example.org', 'email\nbad', 'email\n"open', 'email\na@example.org,extra'])('blocks unusable input %s', csv => {
+    expect(prepareCsv(csv).error).toBeTruthy()
+  })
+
+  it('keeps plus addresses separate and tolerates blank records', () => {
+    const preview = prepareCsv('email\n\nfan@example.org\nfan+la@example.org\n')
+    expect(preview).toMatchObject({ unique: 2, invalid: 0, duplicates: 0 })
+    expect(prepareCsv('')).toBeNull()
   })
 })

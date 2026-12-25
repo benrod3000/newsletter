@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "How many people are actually in this file?",
+          body: "I added a preview so you can see how many different email addresses you’ve got before you import. It flags repeats, missing or invalid emails and columns Veloce won’t use. The check runs in your browser. Once you import, Contacts refreshes with your filters still in place.",
+        },
+        {
           title: "What happens when I remove a contact?",
           body: "Their notes, tags and list memberships go with them. Their email address can still be in an old signup form or campaign report. I put that in the confirmation window so you know what stays before you click Remove.",
         },
