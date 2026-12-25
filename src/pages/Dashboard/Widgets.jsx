@@ -54,7 +54,7 @@ const DEFAULT_FORM = {
   download_url: '',
   asset_id: null,
   button_text: 'Send Me the Link',
-  success_message: 'Check your inbox! The download link is on its way.',
+  success_message: 'Your request was received. Check your inbox for the download link.',
   placeholder: 'you@example.com',
   fields: { email: { required: true } },
   styles: { primary_color: '#f5e642', bg_color: '#f5f5f0', text_color: '#0a0a0a', border_color: '#0a0a0a', button_text_color: '#0a0a0a' },
@@ -82,7 +82,7 @@ const DEFAULT_FORM = {
 }
 
 const WIDGET_TYPES = [
-  { value: 'lead_magnet', icon: Download, label: 'Lead Magnet', goal: 'Give something away', desc: 'Offer music, artwork or a file by email.' },
+  { value: 'lead_magnet', icon: Download, label: 'Free Download', goal: 'Give something away', desc: 'Offer music, artwork or a file by email.' },
   { value: 'newsletter', icon: Mail, label: 'Newsletter Signup', goal: 'Build a following', desc: 'Give people a way to subscribe.' },
   { value: 'event_rsvp', icon: Calendar, label: 'Event RSVP', goal: 'Bring people together', desc: 'Collect names and emails for an event.' },
   { value: 'coupon', icon: Ticket, label: 'Coupon Code', goal: 'Reward your audience', desc: 'Show an offer after signup.' },
@@ -375,7 +375,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
       await loadWidgets()
     } catch (err) {
       const apiErr = err?.response?.data?.error
-      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Failed to save widget', 'error')
+      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Could not save your form. Try again.', 'error')
     } finally { writeLock.current = false; setSaving(false) }
   }
 
@@ -388,10 +388,10 @@ function WorkspaceWidgets({ workspaceId, role }) {
       await widgetsAPI.remove(workspaceId, id)
       setWidgets(prev => prev.filter(w => w.id !== id))
       setReportVersion(version => version + 1)
-      toast.addToast('Widget deleted', 'success')
+      toast.addToast('Form deleted', 'success')
     } catch (err) {
       const apiErr = err?.response?.data?.error
-      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Failed to delete', 'error')
+      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Could not delete your form. Try again.', 'error')
     } finally { writeLock.current = false; setRemovingId(null) }
   }
 
@@ -1047,7 +1047,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
           ) : widgets.length === 0 ? (
             <EmptyState
               title="No capture forms yet"
-              description="Create an embeddable signup form to collect emails. Add it to your site in under a minute."
+              description="Create a signup form, then share its link or embed it on your site."
               action={canEdit ? { label: 'Create form', onClick: openNew } : undefined}
             />
           ) : (
@@ -1056,7 +1056,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h3 className="text-base font-semibold">Form performance</h3>
                   <div className="flex items-center gap-2">
-                    <label htmlFor="form-report-days" className="text-xs text-neutral-600">Reporting window</label>
+                    <label htmlFor="form-report-days" className="text-xs text-neutral-600">Date range</label>
                     <select id="form-report-days" value={reportDays} onChange={e => setReportDays(Number(e.target.value))} className="border border-neutral-200 bg-white px-2 py-1.5 text-sm">
                       {[7, 30, 90].map(days => <option key={days} value={days}>Last {days} days</option>)}
                     </select>
@@ -1094,7 +1094,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                         </p>
                         {w.collect_location !== false && (
                           <p className="text-[10px] font-bold text-brutal-green uppercase tracking-wider mt-1">
-                            IP enrichment enabled; device location optional
+                            Approximate location from IP; device location optional
                           </p>
                         )}
                       </div>
@@ -1113,7 +1113,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
 
                   <FormPerformance row={currentReport?.rows.find(row => row.id === w.id)} />
                   {canEdit && <div className="border-t border-neutral-200 px-4 py-2 flex justify-end"><button type="button" disabled={removingId !== null} onClick={()=>setConfirmDelete(w)} className="min-h-11 text-sm text-neutral-600 underline underline-offset-2 hover:text-brutal-red disabled:opacity-50">{removingId===w.id?'Deleting…':'Delete form'}</button></div>}
-                  {(role === "owner" || role === "editor") && <div className="border-t border-neutral-200 px-4 py-2"><button type="button" aria-expanded={intelligenceId === w.id} onClick={()=>setIntelligenceId(prev=>prev===w.id?null:w.id)} className="min-h-10 text-sm font-semibold text-brutal-green underline underline-offset-2">{intelligenceId===w.id?"Hide capture intelligence":"Explore capture intelligence"}</button></div>}
+                  {(role === "owner" || role === "editor") && <div className="border-t border-neutral-200 px-4 py-2"><button type="button" aria-expanded={intelligenceId === w.id} onClick={()=>setIntelligenceId(prev=>prev===w.id?null:w.id)} className="min-h-10 text-sm font-semibold text-brutal-green underline underline-offset-2">{intelligenceId===w.id?"Hide signup details":"See where your signups came from"}</button></div>}
                   {(role === "owner" || role === "editor") && intelligenceId===w.id && <CaptureIntelligence key={JSON.stringify([workspaceId,w.id,reportDays,reportVersion])} workspaceId={workspaceId} widgetId={w.id} days={reportDays} widgetName={w.name}/>}
 
                   {/* Embed code panel (inline expand) */}
@@ -1147,7 +1147,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                         Paste this anywhere on your site. The frame resizes itself to fit the form.
                       </p>
                       {w.collect_location !== false && <p className="text-[10px] font-bold text-brutal-green uppercase">
-                        Automatic IP enrichment is enabled; device location sharing is optional.
+                        Approximate location is collected from IP. Sharing device location is optional.
                       </p>}
                     </div>
                   )}
