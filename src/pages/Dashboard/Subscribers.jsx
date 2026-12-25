@@ -663,7 +663,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       const msg = typeof apiErr === 'object' ? apiErr?.message : apiErr
       // Earlier chunks and earlier batches can already be committed, so say what landed rather than
       // implying the whole file failed.
-      setImportResult(totals)
+      setImportResult({ ...totals, error: msg || "Import failed" })
       toast.addToast(
         `${msg || 'Import failed'}${totals.processed ? ` (${totals.processed.toLocaleString()} new contacts added before the failure)` : ''}`,
         'error'
@@ -891,7 +891,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
             <label htmlFor="import-consent" className="text-xs font-bold text-brutal-fg/60 uppercase tracking-wider leading-relaxed">
               These contacts gave me permission to email them
               <span className="block text-[10px] text-brutal-muted normal-case tracking-normal mt-0.5">
-                This applies to every new contact in the file. If anyone opted out or you’re unsure, leave this unchecked. Existing contacts stay unchanged.
+                Check this only if every new contact opted in and the file uses supported columns. For mixed lists or extra columns, leave it unchecked. New contacts won’t get marketing emails. Existing contacts stay unchanged.
               </span>
             </label>
           </div>
@@ -910,6 +910,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
           )}
           {importResult && (
             <div className="border border-brutal-fg p-3 bg-brutal-bg text-sm">
+              {importResult.error && <p role="alert" className="mb-2 font-bold">{importResult.error}</p>}
               <span className="font-bold">New contacts: {importResult.processed.toLocaleString()}</span>
               {importResult.existing > 0 && (
                 <span className="text-brutal-muted ml-3">Already present (unchanged): {importResult.existing.toLocaleString()}</span>
