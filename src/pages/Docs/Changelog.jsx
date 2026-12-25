@@ -9,7 +9,7 @@ export default function Changelog() {
     <article className="space-y-6">
       <h1 className="text-3xl font-heading uppercase tracking-tight leading-none">Changelog</h1>
       <div className="h-1 w-16 bg-brutal-yellow border-2 border-brutal-fg" />
-      <p className="text-sm text-brutal-fg/70">Small improvements every week. Cleaner features. A smoother experience.</p>
+      <p className="text-sm text-brutal-fg/70">Here’s what I’ve been working on, what I fixed and why.</p>
 
       <div className="space-y-10">
         {entries.map((entry) => (

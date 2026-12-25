@@ -9,6 +9,12 @@
  * Shape:
  *   { date: 'Month D, YYYY', items: [{ title, body, list?: string[] }] }
  *
+ * Write like Ben explaining a change to an artist manager over coffee.
+ * Start with a real question or a specific fix. Try “Was it the Story or
+ * the link in your bio?” Use “I” for a choice or fix when it helps and
+ * “you” for what someone can do. Keep details like what a number counts
+ * and what a demo cannot do. Skip sales copy, em dashes and invented stories.
+ *
  * Two rules worth keeping:
  *
  * 1. Write for someone using the product, not someone who wrote it. "You can
@@ -27,71 +33,73 @@ export const CHANGELOG = [
       date: "December 24, 2026",
       items: [
         {
-          title: "Try a fan presale on the homepage",
-          body: "Announce a second Los Angeles show and adjust the reach of a sample post. Check how many fans you can email with the presale code.",
+          title: "A second night in LA",
+          body: "I swapped out the last-minute venue change on the homepage. You’ve added a second show in LA and you want to get a presale code to your fans. Try changing the reach of your post and see how many fans you can still email.",
         },
         {
-          title: "Practice with a Los Angeles audience",
-          body: "Search for sandbox to open the sample workspace. Explore radius filters and review a broadcast with fictional contacts. The demo sends no email and leaves your workspace settings unchanged.",
+          title: "Fixed the Sandbox shortcut",
+          body: "Searching for “sandbox” used to send you to Settings. There was nothing to turn on there. I fixed the shortcut so it opens the demo, where you can pick a radius around LA and review a broadcast. The contacts are fictional. Nothing gets sent and your workspace settings stay put.",
         },
         {
-        title: "Compare links to the same form",
-        body: "Choose a placement before copying a link. Compare submissions from your Instagram bio, Stories, email and other links on one form. See which links created new contacts and which matched existing ones. Compare top current cities for new contacts, then explore your full audience in Atlas. Forwarded links keep their original label.",
-      }, {
-        title: "Keep signing up if device location fails",
-        body: "Precise coordinates are sent only after visitors choose to share them. Visitors can retry location sharing or finish the form without it if the browser blocks the request or returns invalid coordinates.",
-      }, {
-        title: "Clearer download instructions on mobile",
-        body: "Fans can open a file directly when the email wasn’t sent and a download link is available. If neither is available, the form explains how to get help. The editor also checks pasted download links.",
-      },
-        {
-          title: "More reliable location search",
-          body: "Audience Atlas keeps suggestions matched to the city or ZIP you are typing. Old results disappear while a new lookup is running, and cleared searches stay cleared."
+          title: "Was it the Story or the link in your bio?",
+          body: "I wanted to know which Instagram link actually got people on the list. You can use one form and label each link before you copy it. Compare your bio, Stories, email and other placements to see how many signups were new and how many matched existing contacts. You can also see the top cities for new contacts. Atlas shows the full audience. If someone forwards a link, it keeps its original label.",
         },
         {
-          title: "Responsive map pins",
-          body: "Placing or dragging a map pin updates the selected area immediately, even on a slow connection. Delayed place names cannot move another pin or restore a cleared area."
+          title: "You can still sign up without sharing your location",
+          body: "If your browser blocks location sharing or sends back bad coordinates, you can try again or finish signing up. The form only sends your precise coordinates if you choose to share them.",
         },
         {
-        title: "See when readers open and click",
-        body: "Switch between recorded opens and clicks in Analytics. Select an hour to see activity by weekday in your local time. Counts include repeat events.",
-      },
+          title: "Getting the download on your phone",
+          body: "If the email didn’t go out, fans can open the file right there on the form when there’s a download link. If there’s no link either, the form tells them how to get help. I also added a check for links you paste into the editor.",
+        },
         {
-        title: "Check how many contacts made it onto a new list",
-        body: "When you save a filtered audience or selected contacts, Veloce checks each batch. If an update falls short or the connection drops, you’ll see how many additions were confirmed and where to finish.",
-      }
+          title: "Fixed a city search issue in Atlas",
+          body: "If you typed a new city or ZIP before the last search finished, the old suggestions could pop back up. Now they clear as you type and stay gone if you clear the search.",
+        },
+        {
+          title: "The pin stays where you put it",
+          body: "Drop a pin or drag it and the area updates right away. A slow lookup for the place name can’t move another pin or bring back an area you cleared.",
+        },
+        {
+          title: "What time are people actually clicking?",
+          body: "I wanted to see when most of the activity happens. In Analytics you can switch between opens and clicks, then pick an hour to compare days of the week. Times are local to you. If someone clicks twice, that counts twice.",
+        },
+        {
+          title: "Did everyone make it onto the list?",
+          body: "When you save a filtered audience or a group of contacts to a list, Veloce checks each batch. If the connection drops or only some contacts get added, you’ll see how many went through and where to finish.",
+        },
       ],
     },
     {
       date: "December 18, 2026",
       items: [
         {
-          title: "A final check before sending downloads",
-          body: "Capture Forms check the contact’s email address and opt-out status again before sending a download. If that check fails, the response stays saved and the email is skipped."
+          title: "One last check before the download goes out",
+          body: "I added another check for the email address and opt-out status right before a capture form sends a download. If that check fails, the form keeps the submission and skips the email.",
         },
         {
-          title: "Compare reach on your phone",
-          body: "See post views and email eligibility side by side. Expand the contact rules when you need them, then follow one guide from signup to show night."
+          title: "The side-by-side comparison fits on your phone",
+          body: "You can see post views and the number of people you can email together on one screen. Tap to see who qualifies. I also put the steps from signup to show night in one guide.",
         },
         {
-          title: "Which city would add more fans?",
-          body: "In Next Stop, preview and save a local alert placement on a fictional product page. Switch between two sample storefronts, compare two sections and see the widget follow local styles or keep a custom button color. No Shopify store is connected. See interest and email eligibility by city, then review one city or a combined audience with overlapping fans counted once. No email is sent."
+          title: "How many more fans would another city add?",
+          body: "In Next Stop you can compare interest by city and see who you can email. Pick one city or combine a few. A fan who shows up in two cities only counts once. You can also try a local alert in two spots on two sample storefronts, match the page style or keep your own button color, and save the placement. It’s a demo. No Shopify store is connected and no email goes out.",
         },
         {
           title: "What if the venue changes?",
-          body: "Try a fictional Los Angeles show on the homepage. Adjust post reach, simulate losing account access and see how email eligibility responds to an unsubscribe. Download four sample contacts to explore the CSV format."
+          body: "I put a fictional LA show on the homepage so you can try losing access to a social account, change a post’s reach and see what happens to your email audience when someone unsubscribes. There’s also a CSV with four sample contacts you can download.",
         },
         {
-          title: "Tracking permission today",
-          body: "Audience Passport shows how many email-eligible contacts currently allow tracking. Analytics explains why historical open and click rates use all reported sends, including messages without tracking."
+          title: "Who’s opted into tracking?",
+          body: "Of the people you can email, how many allow tracking today? Audience Passport now shows that count. I added a note in Analytics explaining why past open and click rates include all reported sends, even the ones without tracking.",
         },
         {
-          title: "Preview retained form data",
-          body: "Workspace owners can open Capture Forms and choose 30, 90, 180 or 365 days to count older submissions, including those without a linked contact. The preview shows counts only and leaves all records unchanged."
+          title: "How many old submissions are sitting in your forms?",
+          body: "Workspace owners can pick 30, 90, 180 or 365 days in Capture Forms and see how many submissions are older than that, including ones with no contact attached. It’s just a count. Nothing gets deleted.",
         },
         {
-          title: "What confirmed means",
-          body: "Contact details, imports and guides now explain how a signup or import can set confirmed status without verifying an inbox. Try a sample unsubscribe on the homepage to see how the eligible audience changes. The example leaves real contacts untouched."
+          title: "What does “confirmed” mean?",
+          body: "A signup or import can mark a contact as confirmed without verifying their inbox. I made that clearer in contact details, imports and the guides. You can also unsubscribe a sample contact on the homepage and watch the count change without touching your own list.",
         },
       ],
     },
