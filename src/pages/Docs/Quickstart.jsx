@@ -7,31 +7,31 @@ export default function Quickstart() {
     <article className="space-y-7">
       <header className="space-y-3">
         <h1 className="text-4xl font-heading tracking-tight">Your first broadcast</h1>
-        <p className="text-base text-neutral-600">Follow these steps when you are ready to send to an opted-in audience. Provider approval may take time.</p>
+        <p className="text-base text-neutral-600">I like to start with one question. If you’re announcing a second show in LA, who actually needs that email?</p>
       </header>
       <Step number={1} title="Create your workspace">
-        <p><Link to="/signup" className="text-brutal-green underline">Create an account</Link> or explore the <Link to="/demo" className="text-brutal-green underline">interactive demo</Link> with fictional data first.</p>
+        <p><Link to="/signup" className="text-brutal-green underline">Create an account</Link> or explore the <Link to="/demo" className="text-brutal-green underline">interactive demo</Link> first. The demo uses fictional contacts and never sends email. You can try it without connecting a provider.</p>
       </Step>
-      <Step number={2} title="Connect your sending account">
-        <p>Open <strong>Settings</strong>, find <strong>Email Provider</strong>, and choose Resend, SendGrid or Amazon SES. Verify your sender with your provider, enter restricted sending credentials, save, and use <strong>Test Provider</strong>.</p>
+      <Step number={2} title="Build an audience with permission">
+        <p>In <strong>Contacts</strong>, import a CSV or add contacts you have permission to email. Starting from scratch? Use <strong>Capture Forms</strong> to collect signups from your website. An address on file is not necessarily eligible for email.</p>
+        <p>Check confirmation, marketing permission and suppression separately. A CSV import or single opt-in signup can mark someone as confirmed without verifying their inbox. Asking for a download or leaving feedback doesn’t sign someone up for unrelated broadcasts.</p>
+      </Step>
+      <Step number={3} title="Choose your audience">
+        <p>For the LA show, open the radius filter in Contacts, pick the venue, set a distance and apply the filter. Save the matches as a list. A saved filter lets you run the search again. A list keeps the contacts you added. Anyone missing coordinates falls outside this search.</p>
+      </Step>
+      <Step number={4} title="Connect your sending account">
+        <p>If you own the workspace, open <strong>Settings</strong>, select <strong>Identity &amp; sending</strong>, find <strong>Email delivery</strong>, and choose Resend, SendGrid or Amazon SES. Verify your sender with your provider, enter restricted sending credentials, save, and use <strong>Test Provider</strong>. Approval can take time. If you’re an editor, ask the workspace owner to handle this step.</p>
         <p><Link to="/docs/setup" className="text-brutal-green underline">Provider setup guide</Link></p>
       </Step>
-      <Step number={3} title="Build an audience with permission">
-        <p>In <strong>Contacts</strong>, import a CSV or add contacts you have permission to email. Alternatively, use <strong>Capture Forms</strong> to collect signups from your website. An address on file is not necessarily eligible for email.</p>
-        <p>Review contact status, marketing consent and suppression separately. A single opt-in signup or CSV import can set confirmed status without verifying the inbox. Do not treat a request for a download or feedback as permission for unrelated future broadcasts.</p>
-      </Step>
-      <Step number={4} title="Choose your audience">
-        <p>Create a list if you want to target a subset. For local outreach, open the radius filter in Contacts, choose an area, apply the selection and create a list. Saved filters can be reapplied; lists represent saved membership. Contacts without coordinates cannot match a radius.</p>
-      </Step>
       <Step number={5} title="Compose and test">
-        <p>Open <strong>Broadcasts</strong> and create a draft. Choose the audience, write the subject and content, and save. Select <strong>Review &amp; Send</strong>, preview the message, send a test to an address you control, and check that it renders correctly.</p>
+        <p>Open <strong>Broadcasts</strong> and create a draft. Choose the audience, write the subject and content, and save. Select <strong>Review &amp; Send</strong>, preview the message, then send a test to an address you control. Unlike the demo, a workspace test can send real email through your provider. Open it on your phone and try the links.</p>
       </Step>
       <Step number={6} title="Review and send or schedule">
         <p>Check recipient eligibility and the current count. Confirm your send timing, including the time zone when scheduling. Review the test and audience again if your draft or count changes. Eligibility may change before delivery.</p>
-        <p>Do not retry a send simply because an email has not arrived. Check the broadcast status and delivery reports first.</p>
+        <p>Still waiting for the email? Check the broadcast status and delivery reports before you try again. You could send it twice.</p>
       </Step>
       <Step number={7} title="Learn from the results">
-        <p>Open <strong>Analytics</strong> to view recorded engagement, new contacts and capture-form activity. Opens and clicks may include automated activity. A reported send does not establish inbox delivery.</p>
+        <p>In <strong>Analytics</strong>, compare opens and clicks by hour. You can also check new contacts and form activity. Automated tools can open emails and click links. A reported send doesn’t tell you whether the email landed in the inbox.</p>
       </Step>
       <Link to="/dashboard" className="inline-block border border-brutal-fg bg-brutal-yellow px-4 py-2 text-sm font-semibold">Open your workspace</Link>
     </article>

@@ -13,10 +13,10 @@ export function startEvidence(stats,provider,role){
   return {
     total,eligible,ready,
     steps:[
-      {title:'Build your contact base',status:total>0?'recorded':'needs attention',detail:total>0?'Contact records exist. Review their permission before sending.':'Create an opt-in form or import a permission-based list.',to:total>0?'/dashboard/subscribers':'/dashboard/widgets',label:total>0?'Review contacts':'Create capture form'},
-      {title:'Check email eligibility',status:eligible===null?'unknown':eligible>0?'recorded':'needs attention',detail:eligible===null?'Eligibility could not be measured.':eligible>0?'Eligible contacts are recorded; review your selected audience.':'Review confirmation, consent and suppression before sending.',to:'/dashboard/subscribers',label:'Review eligibility'},
-      {title:'Prepare your sending account',status:ready,detail:ready==='recorded'?'Provider configuration and key check are recorded; delivery is not guaranteed.':role==='owner'?'Configure your provider and verify sender details.':'Ask your workspace owner to configure and verify sending.',to:role==='owner'?'/dashboard/settings':'/docs/setup',label:role==='owner'?'Review sending setup':'Read provider guide'},
-      {title:'Compose and test a broadcast',status:'next',detail:'Draft a message, test with an address you control and review current eligibility before sending.',to:'/dashboard/campaigns',label:'Open broadcasts'}
+      {title:'Add your contacts',status:total>0?'recorded':'needs attention',detail:total>0?'You have contacts on file. Check who opted in before you send.':'Collect signups with a form or import a list of people who opted in.',to:total>0?'/dashboard/subscribers':'/dashboard/widgets',label:total>0?'Review contacts':'Create capture form'},
+      {title:'Check email eligibility',status:eligible===null?'unknown':eligible>0?'recorded':'needs attention',detail:eligible===null?'We couldn’t confirm how many contacts you can email.':eligible>0?'Some contacts qualify for email. Check who’s in the group you picked.':'No one qualifies for email yet. Check confirmation, consent and suppression.',to:'/dashboard/subscribers',label:'Review eligibility'},
+      {title:'Prepare your sending account',status:ready,detail:ready==='recorded'?'Your provider is connected and the key passed its check. That doesn’t guarantee delivery.':role==='owner'?'Configure your provider and verify sender details.':'Ask your workspace owner to configure and verify sending.',to:role==='owner'?'/dashboard/settings':'/docs/setup',label:role==='owner'?'Review sending setup':'Read provider guide'},
+      {title:'Compose and test a broadcast',status:'next',detail:'Send a test to yourself. Open it on your phone, check the links and review who can receive the broadcast.',to:'/dashboard/campaigns',label:'Open broadcasts'}
     ]
   }
 }

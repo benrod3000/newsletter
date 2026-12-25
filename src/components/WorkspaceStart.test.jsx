@@ -23,6 +23,7 @@ describe('workspace start guide',()=>{
     render(<MemoryRouter><WorkspaceStart stats={{total_subscribers:0,reachable_email_subscribers:0}} provider={null} role="owner"/></MemoryRouter>)
     expect(screen.getByRole('link',{name:/explore sample workspace/i})).toHaveAttribute('href','/demo')
     expect(screen.getByRole('link',{name:'Create capture form'})).toHaveAttribute('href','/dashboard/widgets')
+    expect(screen.getByText(/it won’t save contacts or send email/i)).toBeInTheDocument()
     expect(screen.getByText('Not verified')).toBeInTheDocument()
   })
 })

@@ -14,7 +14,7 @@ export default function Setup() {
           <li>Create an account at <a href="https://resend.com" className="text-brutal-green underline" target="_blank" rel="noopener">resend.com</a></li>
           <li>Add and verify your sending domain in the Resend dashboard</li>
           <li>Create an API key with <strong>Sending access</strong> only (it starts with <strong>re_</strong>)</li>
-          <li>In Veloce, go to Settings → Email Provider → select Resend</li>
+          <li>In Veloce, go to Settings → Identity &amp; sending → Email delivery and select Resend</li>
           <li>Paste your API key and save</li>
         </ol>
         <p className="text-sm text-brutal-fg/70 mt-2">
@@ -29,7 +29,7 @@ export default function Setup() {
           <li>Go to Settings → API Keys → Create API Key</li>
           <li>Choose <strong>Restricted Access</strong> and enable only <strong>Mail Send</strong>. Leave every other permission off.</li>
           <li>Copy the API key (it starts with <strong>SG.</strong>)</li>
-          <li>In Veloce, go to Settings → Email Provider → select SendGrid</li>
+          <li>In Veloce, go to Settings → Identity &amp; sending → Email delivery and select SendGrid</li>
           <li>Paste your API key and save</li>
         </ol>
         <p className="text-sm text-brutal-fg/70 mt-2">
@@ -57,7 +57,7 @@ export default function Setup() {
         <ol className="text-sm text-brutal-fg/70 space-y-2 list-decimal list-inside mt-2" start={4}>
           <li>Copy the Access Key ID and Secret Access Key</li>
           <li>Go to SES → Verified Identities → verify your sending email</li>
-          <li>In Veloce, go to Settings → Email Provider → select Amazon SES</li>
+          <li>In Veloce, go to Settings → Identity &amp; sending → Email delivery and select Amazon SES</li>
           <li>Enter your AWS credentials, region, and verified from-email</li>
         </ol>
         <p className="text-sm text-brutal-fg/70 mt-2">

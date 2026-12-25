@@ -3,7 +3,7 @@ import {ArrowRight,CheckCircle, Circle, HelpCircle} from 'lucide-react'
 import {startEvidence} from '../lib/workspace-start'
 
 const states={
-  recorded:{label:'Evidence recorded',Icon:CheckCircle},
+  recorded:{label:'On file',Icon:CheckCircle},
   'needs attention':{label:'Action needed',Icon:Circle},
   unknown:{label:'Not verified',Icon:HelpCircle},
   next:{label:'When ready',Icon:Circle}
@@ -15,11 +15,11 @@ export default function WorkspaceStart({stats,provider,role}){
   return <section aria-label="Workspace start guide" className="border border-neutral-200 bg-white p-4 sm:p-6 space-y-4">
     <div className="space-y-2">
       <p className="text-xs uppercase tracking-widest font-semibold text-brutal-green">Getting started</p>
-      <h2 className="text-2xl font-semibold tracking-tight">{evidence.total===0?'Build an audience you own.':'Prepare your audience for outreach.'}</h2>
-      <p className="text-sm text-neutral-600">Start with your contacts and their permission. You can explore the product before setting up email delivery.</p>
+      <h2 className="text-2xl font-semibold tracking-tight">{evidence.total===0?'Start with your first signup.':'Who can you email?'}</h2>
+      <p className="text-sm text-neutral-600">{evidence.total===0?'Already have a list? Import a CSV of people who opted in. Otherwise, put a signup form on your site. You can set up email delivery later.':'Check who opted in and who can receive email before you pick a list for your broadcast.'}</p>
     </div>
     <div className="border border-neutral-200 bg-neutral-50 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex-1 min-w-[160px]"><p className="font-semibold text-sm">See what a populated workspace can do.</p><p className="text-xs text-neutral-600 mt-1">Try geographic planning and audience insights with fictional data. No emails are sent or contacts saved.</p></div>
+      <div className="flex-1 min-w-[160px]"><p className="font-semibold text-sm">Want to try it first?</p><p className="text-xs text-neutral-600 mt-1">Pick a radius around LA and see how many fans you could email. The demo uses fictional contacts. It won’t save contacts or send email.</p></div>
       <Link to="/demo" className="inline-flex items-center gap-2 border border-brutal-fg bg-brutal-yellow px-3 py-2 text-sm font-semibold">Explore sample workspace <ArrowRight size={15} aria-hidden="true"/></Link>
     </div>
     <div className="space-y-2">{evidence.steps.map(step=>{
@@ -31,6 +31,6 @@ export default function WorkspaceStart({stats,provider,role}){
       </div>
     })}</div>
     <div className="flex flex-wrap gap-x-4 gap-y-2"><Link to="/dashboard/subscribers" className="text-sm font-semibold text-brutal-green underline underline-offset-2">Open contacts / import CSV</Link><Link to="/docs/quickstart" className="text-sm font-semibold text-brutal-green underline underline-offset-2">Read the broadcast guide</Link></div>
-    <p className="text-xs text-neutral-600">These states reflect available workspace evidence, not a completed checklist or approval to send. No action runs automatically.</p>
+    <p className="text-xs text-neutral-600">These steps show what’s on file. You’ll still need to review each broadcast. Nothing sends automatically from this guide.</p>
   </section>
 }
