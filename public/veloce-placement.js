@@ -82,7 +82,8 @@
   }
   function update() {
     if (!ready || !frame.isConnected) return
-    action = findAction()\n    const css = getComputedStyle(section)
+    action = findAction()
+    const css = getComputedStyle(section)
     const button = action && getComputedStyle(action)
     const theme = {
       surface:color(css.backgroundColor,'#ffffff'), ink:color(css.color,'#111111'),
