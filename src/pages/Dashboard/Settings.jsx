@@ -412,16 +412,20 @@ function WorkspaceSettings({ workspaceId, role }) {
 
   async function testProvider() {
     if (!canManage || !brandingLoaded || saveLock.current || testSending || Object.keys(buildBrandingPatch(branding, baseline.current)).length) return
+    saveLock.current = true
     setTestSending(true)
     setProviderTestResult('')
     try {
       const { data } = await brandingAPI.testProvider(workspaceId)
-      setProviderTestResult('Test request succeeded. Check your inbox to confirm receipt.')
+      if (data?.success !== true) throw new Error('Unconfirmed test')
+      setProviderTestResult('Your provider accepted the request. Check your inbox and spam folder to confirm delivery.')
       toast.addToast(data.message || 'Test request succeeded.', 'success')
     } catch (err) {
-      const msg = settingsError(err, 'Provider test failed')
+      const msg = settingsError(err, 'Could not confirm the test. Check provider activity before retrying.')
+      setProviderTestResult(msg)
       toast.addToast(msg, 'error')
     } finally {
+      saveLock.current = false
       setTestSending(false)
     }
   }
@@ -739,7 +743,7 @@ function WorkspaceSettings({ workspaceId, role }) {
           </section>
           <section className="border border-neutral-200 bg-white p-4 space-y-3">
             <p className="text-sm font-medium" role="status">{pendingChanges ? "Unsaved settings changes" : "Saved configuration"} </p>
-            <p className="text-xs text-neutral-600">Save changes before testing. A successful test request is not a guarantee of delivery.</p>
+            <p className="text-xs text-neutral-600">Save your changes first. Test Provider sends a real email to your account address using the saved sender and credentials. Workspace sandbox mode blocks this test.</p>
             <div className="flex flex-wrap items-center gap-3">
               <Btn
                 variant="primary"
