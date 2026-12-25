@@ -35,4 +35,30 @@ with sync_playwright() as pw:
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
    page.screenshot(path=f'../capture-{width}-{sent}.png',full_page=True)
    page.close()
+  # Simulate browser completion without input events and loss of the first response.
+  page=b.new_page(viewport={'width':width,'height':820},service_workers='block')
+  page.set_default_timeout(8000)
+  posts=[]
+  def retry(route):
+   r=route.request
+   if urlparse(r.url).hostname=='preview-api-unconfigured.invalid' and r.method=='POST':
+    posts.append(r.post_data_json)
+    if len(posts)==1:return route.abort('connectionreset')
+    return route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'ok':True,'replayed':True})
+   return handle(route)
+  page.route('**/*',retry)
+  page.goto('https://preview.test/w/demo')
+  email=page.locator('input[type=email]')
+  email.evaluate("(el) => { el.value='fan@example.invalid' }")
+  submit=page.get_by_text('Get file',exact=True)
+  submit.click()
+  page.get_by_text('Keep your answers',exact=False).wait_for()
+  assert email.input_value()=='fan@example.invalid'
+  submit.click()
+  page.get_by_text('We couldn’t confirm email delivery',exact=False).wait_for()
+  assert len(posts)==2 and posts[0]==posts[1] and posts[0]['attempt_id']
+  assert posts[0]['email']=='fan@example.invalid' and posts[0]['analytics_consent'] is False
+  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+  print('Autofill retry passed',width)
+  page.close()
  print('passed')

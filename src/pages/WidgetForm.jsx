@@ -121,7 +121,21 @@ function PublicCaptureForm({ id }) {
     e.preventDefault()
     if (!widget || submitLock.current || submitted) return
     setError('')
-    if (!email.trim()) {
+    // Browser autofill can change the DOM without a React change event.
+    // Read only named contact fields. Keep consent and location explicit.
+    const values = new FormData(e.currentTarget)
+    const read = key => String(values.get(key) ?? '').trim()
+    const contact = {
+      email: read('email'), first_name: read('given-name'), last_name: read('family-name'),
+      phone: read('tel'), postal_code: read('postal-code'),
+    }
+    // Preserve the same answers when an interrupted request re-renders the form.
+    setEmail(contact.email)
+    setFirstName(contact.first_name)
+    setLastName(contact.last_name)
+    setPhone(contact.phone)
+    setPostal(contact.postal_code)
+    if (!contact.email) {
       setError('Please enter your email.')
       return
     }
@@ -133,19 +147,18 @@ function PublicCaptureForm({ id }) {
     try {
       const payload = {
         ...(source ? { link_source: source } : {}),
-        email: email.trim(),
+        email: contact.email,
         permission_version: 'capture-analytics-v1',
         displayed_subscription: widget.subscribe_to_list === true,
         analytics_consent: widget.subscribe_to_list === true && analyticsConsent === true,
       };
-      if (firstName.trim()) payload.first_name = firstName.trim();
-      if (lastName.trim()) payload.last_name = lastName.trim();
-      if (phone.trim()) payload.phone = phone.trim()
+      for (const key of ['first_name', 'last_name', 'phone', 'postal_code']) {
+        if (contact[key]) payload[key] = contact[key]
+      }
       if (allowTexts && smsConsent && widget.fields?.phone?.required === true) {
         payload.sms_consent = true
         payload.sms_notice = 'sms-checkbox-v1'
       }
-      if (postal.trim()) payload.postal_code = postal.trim();
       if (message.trim()) payload.message = message.trim();
       if (collectLocation && geoCoords) {
         payload.device_location_consent = true;
@@ -172,7 +185,8 @@ function PublicCaptureForm({ id }) {
       setSubmitted(true)
     } catch (err) {
       const apiErr = err?.response?.data?.error
-      setError(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Something went wrong. Try again.')
+      const detail = typeof apiErr === 'string' ? apiErr : apiErr?.message
+      setError(typeof detail === 'string' && detail.trim() ? detail : 'We couldn’t confirm your submission. Keep your answers the same and try again.')
     } finally {
       submitLock.current = false
       setSubmitting(false)
