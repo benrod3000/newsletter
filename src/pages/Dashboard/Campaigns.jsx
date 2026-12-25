@@ -20,10 +20,10 @@ import { smsSegments, estimateSmsCost, withoutNonGsm, MAX_SMS_SEGMENTS } from '.
 
 export default function CampaignsPage() {
   const { workspaceId, email, role } = useAuthStore()
-  return <WorkspaceBroadcasts key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} email={email} />
+  return <WorkspaceBroadcasts key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} email={email} role={role} />
 }
 
-function WorkspaceBroadcasts({ workspaceId, email }) {
+function WorkspaceBroadcasts({ workspaceId, email, role }) {
   const toast = useToast()
   const [campaigns, setCampaigns] = useState([])
   const [lists, setLists] = useState([])
