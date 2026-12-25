@@ -4,7 +4,7 @@ import { coverageMetric } from '../lib/analytics-metrics'
 import { NOT_MEASURED } from '../lib/format'
 
 type Stats = { total_subscribers?: number | null; reachable_email_subscribers?: number | null; located_subscribers?: number | null }
-type Provider = { configured?: boolean; key_valid?: boolean; platform_key?: boolean }
+type Provider = { sandbox_mode?: boolean; configured?: boolean; key_valid?: boolean | null; platform_key?: boolean }
 function validCount(n: unknown): n is number { return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 }
 export function commandCenterEvidence(stats: Stats | null) {
   const total = validCount(stats?.total_subscribers) ? stats.total_subscribers : null
@@ -39,8 +39,8 @@ export default function AudienceCommandCenter({stats, provider, role}: {stats:St
         </div>)}
       </div>
       <div className="border-t border-neutral-200 p-4 sm:px-6 bg-neutral-50 flex flex-wrap gap-3 justify-between items-center">
-        <div><p className="text-sm font-medium">{providerBlocked?'Sending setup needs attention':providerKnown?'Provider configured and key checked':'Provider readiness not verified'}</p><p className="text-xs text-neutral-600 mt-1">Provider status and email eligibility do not guarantee that a particular broadcast can send.</p></div>
-        <Link to={role==='owner'?'/dashboard/settings':'/docs/setup'} className="text-sm font-semibold text-brutal-green underline underline-offset-4">Review sending setup</Link>
+        <div><p className="text-sm font-medium">{provider?.sandbox_mode?'Sandbox is on. Broadcasts are simulated.':providerBlocked?'Sending setup needs attention':providerKnown?'Provider configured and key checked':'Provider readiness not verified'}</p><p className="text-xs text-neutral-600 mt-1">Provider status and email eligibility do not guarantee that a particular broadcast can send.</p></div>
+        <Link to={role==='owner'?'/dashboard/settings#email-delivery':'/docs/setup'} className="text-sm font-semibold text-brutal-green underline underline-offset-4">Review sending setup</Link>
       </div>
     </div>
     {total===0 ? (canEdit?null:<div className="border border-neutral-200 p-4 space-y-2"><h3 className="font-semibold">No contacts on file yet.</h3><p className="text-sm text-neutral-600">Explore the sample workspace or review your current contacts.</p><div className="flex gap-4 flex-wrap"><Link to="/dashboard/subscribers" className="text-sm font-semibold text-brutal-green underline">Open contacts</Link><Link to="/demo" className="text-sm font-semibold text-brutal-green underline">Explore sample data</Link></div></div>) : <div className="space-y-3"><div><h3 className="text-lg font-semibold tracking-tight">What do you want to do next?</h3><p className="text-xs text-neutral-600 mt-1">{canEdit?'Start with a signup form, a map or a report.':'Explore your audience on the map or open a report.'}</p></div><div className={`grid gap-3 ${canEdit?'lg:grid-cols-3':'sm:grid-cols-2'}`}>{actions.map(action=><Link key={action.to} to={action.to} className="border border-neutral-200 p-4 bg-white hover:border-brutal-green focus-visible:outline-2 focus-visible:outline-offset-2 flex flex-col gap-2">

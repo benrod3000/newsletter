@@ -411,6 +411,7 @@ function WorkspaceSettings({ workspaceId, role }) {
   }
 
   async function testProvider() {
+    if (providerStatus?.sandbox_mode === true) return
     if (!canManage || !brandingLoaded || saveLock.current || testSending || Object.keys(buildBrandingPatch(branding, baseline.current)).length) return
     saveLock.current = true
     setTestSending(true)
@@ -758,7 +759,7 @@ function WorkspaceSettings({ workspaceId, role }) {
                 variant="secondary"
                 size="lg"
                 onClick={testProvider}
-                disabled={testSending || pendingChanges > 0}
+                disabled={providerStatus?.sandbox_mode === true || testSending || pendingChanges > 0}
                 loading={testSending}
               >
                 {testSending ? 'Testing...' : 'Test Provider'}

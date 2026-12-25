@@ -34,7 +34,7 @@ export const CHANGELOG = [
       items: [
         {
           title: "Did my test email go through?",
-          body: "I fixed a case where Test Provider could report success after a failed send. Settings now tells you when your provider accepts the request. Check your inbox to confirm it arrived. Workspace sandbox mode blocks the test.",
+          body: "I fixed a case where Test Provider could report success after a failed send. Settings now tells you when your provider accepts the request. Check your inbox to confirm it arrived. If sandbox is on, you’ll see that before you click. I also separated saved settings from what the provider actually verified.",
         },
         {
           title: "What time was that in LA?",

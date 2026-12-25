@@ -26,3 +26,10 @@ describe('saved provider evidence',()=>{
     expect(providerEvidence({provider:'resend',configured:true,key_valid:true},'ses').label).toBe('Status unavailable')
   })
 })
+
+it('distinguishes simulation, domain verification and an unchecked sender',()=>{
+  const saved={provider:'resend',configured:true,key_valid:true}
+  expect(providerEvidence({...saved,sandbox_mode:true},'resend').label).toBe('Sandbox is on')
+  expect(providerEvidence({...saved,sender_verified:true},'resend').label).toBe('Key and sending domain verified')
+  expect(providerEvidence({...saved,sender_verified:null},'resend').label).toBe('Key check passed')
+})

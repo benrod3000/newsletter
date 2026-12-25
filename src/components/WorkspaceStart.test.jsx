@@ -37,3 +37,9 @@ it('distinguishes a rejected key, unknown readiness and a recorded connection',(
   expect(step({configured:true,key_valid:true}).status).toBe('recorded')
   expect(step({configured:false,key_valid:true}).status).toBe('needs attention')
 })
+
+it('never recommends a live test in sandbox',()=>{
+  const guide=startEvidence({total_subscribers:0},{sandbox_mode:true,configured:false},'owner')
+  expect(guide.steps[2].detail).toContain('Sandbox')
+  expect(guide.steps[3].detail).not.toContain('Send a test')
+})
