@@ -1,5 +1,5 @@
-import { chunkCsv } from "../../utils/chunkCsv"
-import { useEffect, useState, useRef } from 'react'
+import { prepareCsv } from "../../utils/chunkCsv"
+import { useEffect, useState, useRef, useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { contactEntry } from '../../lib/contact-entry'
 import { useAuthStore } from '../../stores/authStore'
@@ -159,7 +159,8 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
   const [perPage, setPerPage] = useState(25)
   function changePage(next) { setSelectedIds(new Set()); setPage(next) }
   function changePageSize(next) { setSelectedIds(new Set()); setPage(1); setPerPage(next) }
-  const filterKey = JSON.stringify([workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, perPage, search, coordinateSource])
+  const [listRevision, setListRevision] = useState(0)
+  const filterKey = JSON.stringify([listRevision, workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, perPage, search, coordinateSource])
   const loading = requestLoading || filterKey !== resolvedFilterKey
 
   useEffect(() => {
@@ -172,7 +173,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       loadSeq.current++
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, perPage, search, coordinateSource])
+  }, [workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, perPage, search, coordinateSource, listRevision])
 
   useEffect(() => {
     if (!workspaceId) return
@@ -612,33 +613,25 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
    * large file cannot go up in one piece however high the server's row limit
    * is. 5,000 rows is well under that ceiling and matches the server's cap.
    */
-  const IMPORT_CHUNK_ROWS = 5000
+  const preview = useMemo(() => prepareCsv(importCsvText), [importCsvText])
+  const ready = Boolean(preview && !preview.error)
+  const allowPermission = ready && preview.ignored.length === 0
 
   async function importSubscribers() {
     if (importing || readingCsv) return
-    if (!importCsvText.trim()) { toast.addToast('Paste CSV data first', 'warning'); return }
-
-    let chunks, rowCount
-    try {
-      const result = chunkCsv(importCsvText, IMPORT_CHUNK_ROWS)
-      chunks = result.chunks
-      rowCount = result.rows
-    } catch (err) {
-      toast.addToast(err.message, 'warning')
-      return
-    }
-
+    if (!ready) return
+    const { chunks, rows: rowCount } = preview
     setImporting(true)
     setImportResult(null)
     setImportProgress({ done: 0, total: chunks.length, rows: rowCount })
 
     // Totals accumulate across chunks so the panel reports the whole file
     // rather than whichever piece happened to go last.
-    const totals = { processed: 0, existing: 0, duplicates: 0, skipped: 0, skippedDetails: [] }
+    const totals = { invalid: preview.invalid, processed: 0, existing: 0, duplicates: 0, skipped: 0, skippedDetails: [] }
 
     try {
       for (let i = 0; i < chunks.length; i++) {
-        const { data } = await subscribersAPI.importCsv(workspaceId, chunks[i], importConfirmed, importConsent)
+        const { data } = await subscribersAPI.importCsv(workspaceId, chunks[i], importConfirmed, allowPermission && importConsent)
         totals.processed += data?.processed || 0
         totals.existing += data?.existing || 0
         totals.duplicates += data?.duplicates || 0
@@ -652,7 +645,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       setImportCsvText('')
       setImportConsent(false)
       setImportConfirmed(false)
-      toast.addToast(`Added ${totals.processed.toLocaleString()} new contact(s); ${totals.existing.toLocaleString()} existing unchanged`, 'success')
+      toast.addToast(`Added ${totals.processed.toLocaleString()} new contact${totals.processed === 1 ? '' : 's'}. ${totals.existing.toLocaleString()} already present.`, 'success')
     } catch (err) {
       const failure = err?.response?.data
       // A failed request can still have committed earlier 500-row batches.
@@ -669,6 +662,9 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
         'error'
       )
     } finally {
+      // Refresh even after an interrupted upload. A prior batch may have committed.
+      // The list effect uses the current filters, including changes made mid-upload.
+      setListRevision(value => value + 1)
       setImporting(false)
       setImportProgress(null)
     }
@@ -742,9 +738,13 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
           <Btn
             variant="secondary"
             size="md"
-            onClick={() => setShowImport(!showImport)}
+            disabled={importing}
+            onClick={() => {
+              if (showImport) replaceCsvText('')
+              setShowImport(!showImport)
+            }}
           >
-            {showImport ? 'Cancel Import' : 'Import CSV'}
+            {showImport ? (importing ? 'Importing…' : 'Close import') : 'Import CSV'}
           </Btn>
           <Btn
             variant="primary"
@@ -843,11 +843,12 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
             />
             <label htmlFor="csv-file-input" className="cursor-pointer">
               <p className="text-sm font-bold uppercase tracking-wider text-brutal-muted">
-                {readingCsv ? 'Reading file...' : importCsvText ? 'CSV ready' : 'Drop CSV file here or click to browse'}
+                {readingCsv ? 'Reading file...' : importCsvText ? (ready ? 'CSV ready' : 'Check CSV') : 'Drop CSV file here or click to browse'}
               </p>
             </label>
           </div>
           <textarea
+            aria-label="CSV data"
             value={importCsvText}
             disabled={importing}
             onChange={(e) => replaceCsvText(e.target.value)}
@@ -855,6 +856,21 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
             placeholder="Or paste CSV here...&#10;email,first_name,last_name&#10;jane@example.com,Jane,Doe"
             className="w-full px-4 py-3 bg-brutal-bg border border-neutral-200 text-sm font-mono focus-visible:outline-2 resize-y placeholder:text-brutal-muted"
           />
+          {preview && !importing && (
+            <div role="status" className="border border-brutal-fg p-4 text-sm space-y-2 break-words">
+              {preview.error ? <p>{preview.error}</p> : (
+                <>
+                  <p className="font-bold">File preview · {preview.unique.toLocaleString()} unique email {preview.unique === 1 ? 'address' : 'addresses'}</p>
+                  <p>Checked on this device. Existing contacts stay unchanged when you import.</p>
+                  {preview.duplicates > 0 && <p>Repeated email rows: {preview.duplicates.toLocaleString()}</p>}
+                  {preview.invalid > 0 && <p>Missing or invalid email: {preview.invalid.toLocaleString()}. These records won’t upload. Check record numbers {preview.invalidRows.join(', ')}{preview.invalid > 5 ? ' and more' : ''} (header is record 1).</p>}
+                  {preview.ignored.length > 0 && (
+                    <p>Ignored columns: {preview.ignored.slice(0, 6).join(', ')}{preview.ignored.length > 6 ? ' and more' : ''}. Marketing permission is off for this file. Importing won’t apply opt-outs to existing contacts.</p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -882,8 +898,8 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
           <div className="flex items-start gap-2">
             <input
               type="checkbox"
-              disabled={importing || readingCsv}
-              checked={importConsent}
+              disabled={importing || readingCsv || !allowPermission}
+              checked={importConsent && allowPermission}
               onChange={(e) => setImportConsent(e.target.checked)}
               id="import-consent"
               className="w-4 h-4 mt-0.5 accent-brutal-fg"
@@ -916,10 +932,11 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
                 <span className="text-brutal-muted ml-3">Already present (unchanged): {importResult.existing.toLocaleString()}</span>
               )}
               {importResult.duplicates > 0 && (
-                <span className="text-brutal-muted ml-3">Duplicates merged: {importResult.duplicates.toLocaleString()}</span>
+                <span className="text-brutal-muted ml-3">Repeated in a batch: {importResult.duplicates.toLocaleString()}</span>
               )}
+              {importResult.invalid > 0 && <span className="ml-3">Invalid email records excluded: {importResult.invalid.toLocaleString()}</span>}
               {importResult.skipped > 0 && (
-                <span className="text-brutal-muted ml-3">Skipped: {importResult.skipped.toLocaleString()}</span>
+                <span className="text-brutal-muted ml-3">Import warnings: {importResult.skipped.toLocaleString()}</span>
               )}
             </div>
           )}
@@ -927,7 +944,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
             variant="primary"
             size="md"
             onClick={importSubscribers}
-            disabled={importing || readingCsv || !importCsvText.trim()}
+            disabled={importing || readingCsv || !ready}
             loading={importing}
           >
             {importing
@@ -1326,14 +1343,14 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
         />
       ) : subscribers.length === 0 ? (
         <EmptyState
-          title={total === 0 && !search ? 'Your audience starts here' : 'No matches'}
+          title={total === 0 && !filterActive ? 'Your audience starts here' : 'No matches'}
           description={
-            total === 0 && !search
+            total === 0 && !filterActive
               ? 'Import your contacts or create a signup form.'
               : 'Nothing matches that filter or search. Try different criteria.'
           }
           variant="subscribers"
-          action={!search ? { label: '+ Add Contact', onClick: () => setShowAddForm(true) } : undefined}
+          action={filterActive ? { label: 'Clear filters', onClick: clearSegment } : canEdit ? { label: '+ Add Contact', onClick: () => setShowAddForm(true) } : undefined}
         />
       ) : (
         <div className="border border-neutral-200 bg-white">
