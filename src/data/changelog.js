@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 24, 2026",
       items: [
         {
+          title: "Try a fan presale on the homepage",
+          body: "Announce a second Los Angeles show and adjust the reach of a sample post. Check how many fans you can email with the presale code.",
+        },
+        {
           title: "Practice with a Los Angeles audience",
           body: "Search for sandbox to open the sample workspace. Explore radius filters and review a broadcast with fictional contacts. The demo sends no email and leaves your workspace settings unchanged.",
         },

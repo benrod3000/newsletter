@@ -31,13 +31,13 @@ export default function AlgorithmSwitch({ eligible }: { eligible: number }) {
       className="scroll-mt-24 bg-brutal-fg text-white px-4 sm:px-8 py-7 sm:py-10">
       <div className="max-w-5xl mx-auto">
         <div className="flex flex-wrap justify-between gap-2 text-xs uppercase font-bold tracking-wider">
-          <span className="text-brutal-yellow">Los Angeles / Show night</span>
+          <span className="text-brutal-yellow">Los Angeles / Fan presale</span>
           <span>Fictional audiences</span>
         </div>
         <h2 id="switch-heading" className="font-heading text-4xl sm:text-6xl uppercase leading-none mt-4">
-          The venue changed. Doors open in two hours.
+          You added a second night in LA. Who gets the presale code?
         </h2>
-        <p className="mt-3 text-base text-neutral-200">Adjust your post’s reach. Then try losing access to your account.</p>
+        <p className="mt-3 text-base text-neutral-200">Your fans get first dibs. Adjust the reach of your announcement and see how many people you can still email.</p>
         <div className="grid grid-cols-2 gap-3 sm:gap-10 mt-4 border-y border-neutral-600 py-4">
           <div className="min-w-0">
             <h3 className="font-bold">Social post</h3>
