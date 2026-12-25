@@ -220,7 +220,14 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
   function attentionItems() {
     const items = []
 
-    if (provider && provider.configured === false) {
+    if (provider?.sandbox_mode === true) {
+      items.push({
+        key: 'sandbox', level: 'info', title: 'Sandbox is on',
+        detail: 'Broadcasts are simulated. Provider tests are disabled.',
+        to: role === 'owner' ? '/dashboard/settings#email-delivery' : '/docs/setup',
+        action: 'Review sending setup',
+      })
+    } else if (provider && provider.configured === false) {
       items.push({
         key: 'provider-missing',
         level: 'error',
