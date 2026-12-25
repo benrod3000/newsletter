@@ -2,7 +2,7 @@ import { matchedEmbed } from '../src/lib/matched-embed.mjs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-async function checkPlatformButtons(browser) {
+export async function checkPlatformButtons(browser) {
   const page=await browser.newPage()
   try {
     const script=await readFile(new URL('../public/veloce-placement.js',import.meta.url),'utf8')
@@ -25,6 +25,32 @@ async function checkPlatformButtons(browser) {
       ['sqs-button-element--primary','#334455:13'],['wp-block-button__link?override','#556677:7'],['ordinary','#112233:4']]){
       await page.goto('https://site.invalid/'+path)
       await page.frame({url:'https://forms.invalid/form'}).waitForFunction(value=>document.title===value,expected,{timeout:3000})
+    }
+    for (const width of [375,1280]) {
+      await page.setViewportSize({width,height:820})
+      await page.goto('https://site.invalid/ordinary')
+      const expectStyle = expected => page.frame({url:'https://forms.invalid/form'})
+        .waitForFunction(value=>document.title===value,expected,{timeout:4000})
+      await expectStyle('#112233:4')
+      await page.locator('section').evaluate(section=>{
+        section.insertAdjacentHTML('afterbegin','<article><button data-veloce-accent style="background:#ffffff">Other</button></article>')
+        section.insertAdjacentHTML('beforeend','<button class="product-form__submit" style="background:#123456;border-radius:10px">Buy</button>')
+      })
+      await expectStyle('#123456:10')
+      await page.locator('.product-form__submit').evaluate(button=>{
+        button.outerHTML='<a class="wp-block-button__link" style="background:#445566;border-radius:8px">Sign up</a>'
+      })
+      await expectStyle('#445566:8')
+      const replacement=page.locator('.wp-block-button__link')
+      await replacement.evaluate(button=>{button.style.backgroundColor='#abcdef'})
+      await expectStyle('#abcdef:8')
+      await replacement.evaluate(button=>{button.hidden=true})
+      await expectStyle('#112233:4')
+      await replacement.evaluate(button=>{button.hidden=false})
+      await expectStyle('#abcdef:8')
+      await replacement.evaluate(button=>button.remove())
+      await expectStyle('#112233:4')
+      console.log('Dynamic button matching passed',width)
     }
   } finally { await page.close() }
 }

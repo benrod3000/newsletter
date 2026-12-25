@@ -7,9 +7,19 @@
   const origin = new URL(script.src).origin
   if (new URL(frame.src).origin !== origin) return
   const section = frame.closest('section,article') || frame.parentElement
-  const action = section.querySelector('[data-veloce-accent]') ||
-    section.querySelector('a.wp-block-button__link,a.sqs-block-button-element,a.sqs-button-element--primary') ||
-    section.querySelector('button')
+  function findAction() {
+    // Don't pick a neighboring product or another nested page section.
+    for (const selector of ['[data-veloce-accent]',
+      'a.wp-block-button__link,a.sqs-block-button-element,a.sqs-button-element--primary,button.product-form__submit,button.shopify-payment-button__button--unbranded',
+      'button']) {
+      for (const candidate of section.querySelectorAll(selector)) {
+        if (candidate.closest('section,article') !== frame.closest('section,article')) continue
+        if (candidate.getClientRects().length && getComputedStyle(candidate).visibility === 'visible') return candidate
+      }
+    }
+    return null
+  }
+  let action = findAction()
   const test = new URLSearchParams(location.hash.slice(1))
   const testing = test.get('veloce-test') === id && new URL(frame.src).pathname === '/w/'+test.get('form')
   const status = testing ? document.createElement('p') : null
@@ -72,6 +82,7 @@
   }
   function update() {
     if (!ready || !frame.isConnected) return
+    action = findAction()
     const css = getComputedStyle(section)
     const button = action && getComputedStyle(action)
     const theme = {
@@ -128,9 +139,16 @@
   }
   const scheme = window.matchMedia?.('(prefers-color-scheme: dark)')
   scheme?.addEventListener?.('change',update)
-  const observer = new MutationObserver(update)
-  for (const element of [section,action,document.body,document.documentElement]) {
-    if (element) observer.observe(element,{attributes:true,attributeFilter:['style','class','data-theme','data-color-scheme']})
+  const observer = new MutationObserver(records => {
+    if (!frame.isConnected) return
+    if (records.some(({target,type}) => type === 'attributes' &&
+      (target === action || target === section || target === document.body || target === document.documentElement)) ||
+      findAction() !== action) update()
+  })
+  const attributeFilter = ['style','class','data-theme','data-color-scheme','hidden','data-veloce-accent']
+  observer.observe(section,{subtree:true,childList:true,attributes:true,attributeFilter})
+  for (const element of [document.body,document.documentElement]) {
+    if (element && element !== section) observer.observe(element,{attributes:true,attributeFilter})
   }
   const removal = new MutationObserver(()=>{
     if (frame.isConnected) return
