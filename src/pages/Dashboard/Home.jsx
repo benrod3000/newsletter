@@ -284,13 +284,14 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
           key: 'stalled',
           level: 'error',
           title: `${stalled.length} broadcast${stalled.length === 1 ? ' is' : 's are'} stuck mid-send`,
-          detail: `"${stalled[0].subject || stalled[0].title}" started ${relativeTime(stalled[0].last_sent_at)} and has not finished. Some recipients may not have received it.`,
+          detail: `"${stalled[0].subject || stalled[0].title}" started ${relativeTime(stalled[0].last_sent_at)} and has not finished. Check delivery before resending. Some messages may have gone through.`,
           to: '/dashboard/campaigns',
           action: 'Review',
         })
       }
 
-      const failed = campaignRows.filter((c) => c.last_error)
+      const failed = campaignRows.filter((c) => c.last_error && !(c.status === 'sending' &&
+        (stalled.includes(c) || String(c.last_error).startsWith('Partial send:'))))
       if (failed.length) {
         items.push({
           key: 'failed',

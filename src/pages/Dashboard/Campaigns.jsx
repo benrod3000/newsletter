@@ -1,3 +1,4 @@
+import DeliveryReview from './Campaigns/DeliveryReview'
 import { useEffect, useState, useRef, useCallback, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, ChevronLeft, ChevronRight, FileText, Plus, Smartphone } from 'lucide-react'
@@ -18,11 +19,11 @@ import { SMS_ENABLED } from '../../lib/features'
 import { smsSegments, estimateSmsCost, withoutNonGsm, MAX_SMS_SEGMENTS } from '../../lib/sms-segments'
 
 export default function CampaignsPage() {
-  const { workspaceId, email } = useAuthStore()
-  return <WorkspaceBroadcasts key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} email={email} />
+  const { workspaceId, email, role } = useAuthStore()
+  return <WorkspaceBroadcasts key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} email={email} role={role} />
 }
 
-function WorkspaceBroadcasts({ workspaceId, email }) {
+function WorkspaceBroadcasts({ workspaceId, email, role }) {
   const toast = useToast()
   const [campaigns, setCampaigns] = useState([])
   const [lists, setLists] = useState([])
@@ -714,6 +715,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
                   </div>
                   <h3 className="text-lg font-semibold tracking-tight text-brutal-fg truncate" title={c.title || c.name}>{c.title || c.name}</h3>
                   <p className="text-xs font-bold text-brutal-fg/70 line-clamp-2" title={c.subject}>{c.subject}</p>
+                  {status === 'sending' && <DeliveryReview key={`${workspaceId}:${c.id}:${c.delivery_attempt_id || c.last_sent_at}`} workspaceId={workspaceId} campaignId={c.id} role={role} />}
                 </div>
                 <div className="border-t border-neutral-200 pt-3 space-y-2">
                   <div className="flex justify-between text-xs font-medium"><span className="text-brutal-muted">Audience:</span><span className="text-brutal-fg">{getAudienceLabel(c.audience, lists)}</span></div>
@@ -816,6 +818,7 @@ function WorkspaceBroadcasts({ workspaceId, email }) {
                         </div>
                       )}
                       <div className="text-xs font-bold text-brutal-muted mt-0.5">{c.subject}</div>
+                      {status === 'sending' && <DeliveryReview key={`${workspaceId}:${c.id}:${c.delivery_attempt_id || c.last_sent_at}`} workspaceId={workspaceId} campaignId={c.id} role={role} />}
                     </td>
                     <td className="p-3 text-xs font-bold text-brutal-fg/80 uppercase tracking-wider hidden sm:table-cell">{getAudienceLabel(c.audience, lists)}</td>
                     <td className="p-3">
