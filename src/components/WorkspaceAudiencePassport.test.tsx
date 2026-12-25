@@ -1,3 +1,4 @@
+import { contactEntry } from '../lib/contact-entry'
 import {describe,it,expect,vi,afterEach} from 'vitest'
 import {render,screen,fireEvent,cleanup} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
@@ -9,6 +10,24 @@ const overview={total_subscribers:200,reachable_email_subscribers:181,located_su
 const props={overview,days:30,workspaceId:'w',role:'owner',refreshing:false}
 const ui=(overrides:Partial<typeof props>={})=><MemoryRouter><AudiencePassport {...props} {...overrides}/></MemoryRouter>
 describe('audience passport',()=>{
+ it('opens each location source without inheriting a radius',()=>{
+   render(ui())
+   expect(screen.getByText(/38 without a recorded pair/)).toBeInTheDocument()
+   fireEvent.click(screen.getByText('Review contacts by location source'))
+   for (const [name,source] of [['IP-derived estimate','ip_estimate'],['Visitor-shared coordinates','browser_reported'],['Unknown source (mapped)','unknown'],['Missing or invalid coordinates','missing']]) {
+     const url=new URL(screen.getByRole('link',{name}).getAttribute('href')!, 'https://example.invalid')
+     expect(url.pathname).toBe('/dashboard/subscribers')
+     expect(contactEntry(url.search)).toEqual({explicit:true,invalid:false,source,geography:false})
+   }
+ })
+ it('counts permission gaps among eligible contacts only and leaves unavailable counts unknown',()=>{
+   const data={...overview,tracking_permitted_email_subscribers:180}
+   const {rerender}=render(ui({overview:data}))
+   expect(screen.getByText('1 contact has no recorded tracking permission.')).toBeInTheDocument()
+   rerender(ui())
+   expect(screen.queryByText(/no recorded tracking permission/)).not.toBeInTheDocument()
+   expect(screen.getByText('Permission counts unavailable.')).toBeInTheDocument()
+ })
  it('shows a current snapshot with reports initially tucked away',()=>{
    render(ui())
    expect(screen.getByText('200')).toBeInTheDocument()

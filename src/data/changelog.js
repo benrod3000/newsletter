@@ -41,6 +41,10 @@ export const CHANGELOG = [
           body: "I fixed a bug that could leave Audience Atlas showing the old count after you added or removed contacts. It also checks again if an import stops partway through, since some people may already be on your list.",
         },
         {
+          title: "Who’s missing from the map?",
+          body: "You can now open the list of contacts with missing or invalid coordinates right from Analytics. I also separated IP estimates from locations people shared and added a count of email-eligible contacts without tracking permission.",
+        },
+        {
           title: "Two fewer things to hunt for",
           body: "If you already have a list, click Import CSV in Getting started. I’ll open the importer for you. When you’re ready to send, Review sending setup takes you straight to Email delivery in Settings. I also hid the import and add buttons for people with view-only access.",
         },
