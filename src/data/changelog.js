@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Did WordPress cut off your form?",
+          body: "Open Embed in Capture Forms and pick your WordPress setup. I added a checklist for testing the page after you save it. If WordPress strips out the code, you can grab the form link there and put it on a button.",
+        },
+        {
           title: "What time was that in LA?",
           body: "I added a time zone picker to Email activity. Switch from New York to Los Angeles and you’ll see the same opens and clicks on West Coast time. A click just after midnight in New York shows up the night before in LA.",
         },

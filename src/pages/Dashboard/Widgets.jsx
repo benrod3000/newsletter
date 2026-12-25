@@ -1,3 +1,4 @@
+import WordPressInstall from '../../components/WordPressInstall'
 import { formSources } from '../../lib/form-sources'
 import { downloadLink } from '../../lib/download-link'
 import CaptureRetention from '../../components/CaptureRetention'
@@ -452,7 +453,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
     // follow the widget's own border colour, since it is written into the host
     // page once and never updated when the widget is restyled.
     const code = [
-      `<iframe id="veloce-${widgetId}" src="${EMBED_BASE}/${widgetId}"`,
+      `<iframe title="Signup form" id="veloce-${widgetId}" src="${EMBED_BASE}/${widgetId}"`,
       `  width="100%" height="${h}" frameborder="0" allow="geolocation"`,
       `  style="border:0; width:100%; max-width:100%; display:block"></iframe>`,
       `<script>`,
@@ -1119,7 +1120,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                   {/* Embed code panel (inline expand) */}
                   {showEmbed === w.id && (
                     <div className="border-t-3 border-brutal-fg bg-brutal-surface p-6 space-y-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap gap-2 items-center justify-between">
                         <p className="text-xs font-bold uppercase tracking-wider">Embed Code</p>
                         <div className="flex gap-2">
                           <button
@@ -1140,11 +1141,12 @@ function WorkspaceWidgets({ workspaceId, role }) {
                           </button>
                         </div>
                       </div>
+                      <WordPressInstall url={w.is_active === false ? null : EMBED_BASE + '/' + encodeURIComponent(w.id)} />
                       <pre className="bg-brutal-fg text-brutal-yellow p-4 text-xs font-mono overflow-x-auto whitespace-pre select-all">
 {buildEmbedCode(w.id, w.size, Object.keys(w.fields || { email: {} }).length)}
                       </pre>
                       <p className="text-[10px] font-bold text-brutal-muted uppercase">
-                        Paste this anywhere on your site. The frame resizes itself to fit the form.
+                        Automatic resizing requires the script. Check the published page after saving.
                       </p>
                       {w.collect_location !== false && <p className="text-[10px] font-bold text-brutal-green uppercase">
                         Approximate location is collected from IP. Sharing device location is optional.
