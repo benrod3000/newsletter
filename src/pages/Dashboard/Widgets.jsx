@@ -11,7 +11,7 @@ import { useToast } from '../../components/Toast'
 import Btn from '../../components/ui/Button'
 import ConfirmModal from '../../components/ConfirmModal'
 import { SMS_ENABLED } from '../../lib/features'
-import CaptureFormView from '../../components/CaptureFormView'
+import CapturePreview from '../../components/CapturePreview'
 import CaptureIntelligence from '../../components/CaptureIntelligence'
 import { Download, Mail, Calendar, Ticket, MessageSquare, Phone, Check } from 'lucide-react'
 
@@ -152,8 +152,6 @@ function WorkspaceWidgets({ workspaceId, role }) {
   const [listsError, setListsError] = useState(null)
   const [listsLoading, setListsLoading] = useState(true)
   const [previewWidth, setPreviewWidth] = useState('desktop')
-  const [previewState, setPreviewState] = useState('Form')
-  const previewSuccess = previewState === 'Success' || previewState === 'No file'
   const [step, setStep] = useState(0) // 0=list, 1=setup, 2=permission, 3=design, 4=review
   const [editingId, setEditingId] = useState(null)
   const [removingId, setRemovingId] = useState(null)
@@ -234,7 +232,6 @@ function WorkspaceWidgets({ workspaceId, role }) {
     setErrors({})
     setIsDirty(false)
     setPreviewWidth('desktop')
-    setPreviewState('Form')
     setStep(1)
   }
 
@@ -262,7 +259,6 @@ function WorkspaceWidgets({ workspaceId, role }) {
       email_body: w.email_body || '',
     })
     setPreviewWidth('desktop')
-    setPreviewState('Form')
     setEditingId(w.id)
     setErrors({})
     setIsDirty(false)
@@ -326,7 +322,6 @@ function WorkspaceWidgets({ workspaceId, role }) {
   function nextStep() {
     if (step === 1 && !validateStep(1)) return
     if (step === 3 && !validateStep(3)) return
-    setPreviewState('Form')
     setStep(current => Math.min(current + 1, 4))
   }
 
@@ -909,20 +904,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                     ))}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-1" role="group" aria-label="Preview state">
-                  {['Form','Error','Success',...(form.type==='lead_magnet'?['No file']:[])].map(mode =>
-                    <button key={mode} type="button" aria-pressed={previewState === mode} onClick={()=>setPreviewState(mode)}
-                      className={`border border-neutral-200 px-3 min-h-10 text-xs ${previewState === mode ? 'bg-brutal-yellow' : 'bg-white'}`}>{mode}</button>
-                  )}
-                </div>
-                <div className={`mx-auto w-full min-w-0 transition-[max-width] motion-reduce:transition-none ${previewWidth === 'mobile' ? 'max-w-[375px]' : 'max-w-none'}`}>
-                  <div inert={true}>
-                    <CaptureFormView widget={form} preview submitted={previewSuccess}
-                      error={previewState === 'Error' ? 'Please enter your email.' : ''}
-                      emailSent={previewState === 'Success' && form.type === 'lead_magnet'}
-                      downloadUrl={previewSuccess && form.type === 'coupon' ? form.download_url || 'EXAMPLE' : null} />
-                  </div>
-                </div>
+                <CapturePreview key={form.type} form={form} previewWidth={previewWidth} />
                 <p className="text-xs text-neutral-600">Preview only. No contacts are created, emails sent or location requested. Desktop uses the available editor width; mobile is capped at 375 pixels.</p>
               </div>
             </div>
