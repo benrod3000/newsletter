@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Did that email go out?",
+          body: "If the provider says no on the first try, that email shouldn’t sit there saying pending. I fixed that. A timeout is trickier. The email might have gone out, so I keep it pending for review if a retry gets rejected or someone unsubscribes before we try again.",
+        },
+        {
           title: "Same email, different capital letters",
           body: "Somebody unsubscribes. A few months later you import an old list and their email is in all caps. That shouldn’t sign them back up. I fixed both CSV importers so they keep the contact you already have and leave their email preferences alone.",
         },
