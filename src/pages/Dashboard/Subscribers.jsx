@@ -312,7 +312,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       toast.addToast('Added to your audience.', 'success')
     } catch (err) {
       const apiErr = err?.response?.data?.error
-      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Failed to add', 'error')
+      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Could not add the contact. Try again.', 'error')
     } finally { setSaving(false) }
   }
 
@@ -326,7 +326,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       toast.addToast('Removed from your audience.', 'success')
     } catch (err) {
       const apiErr = err?.response?.data?.error
-      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Failed to remove', 'error')
+      toast.addToast(typeof apiErr === 'object' ? apiErr?.message : apiErr || 'Could not remove the contact. Try again.', 'error')
     } finally {
       setRemovingId(null)
     }
@@ -461,13 +461,13 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       })
       const data = await res.json()
       if (res.ok && data.ok) {
-        toast.addToast(`Newly tagged ${data.tagged} subscribers with "${tag}"`, 'success')
+        toast.addToast(`Newly tagged ${data.tagged} contacts with "${tag}"`, 'success')
         setSelectedIds(new Set())
       } else {
-        toast.addToast(data.partial ? `Tagged ${data.tagged} subscribers before failing. Retry to apply the remaining tags.` : data.error || 'Failed to tag subscribers', 'error')
+        toast.addToast(data.partial ? `Tagged ${data.tagged} contacts before failing. Retry to apply the remaining tags.` : data.error || 'Could not tag contacts', 'error')
       }
     } catch {
-      toast.addToast('Failed to tag subscribers', 'error')
+      toast.addToast('Could not tag contacts', 'error')
     } finally {
       setBulkTagging(false)
     }
@@ -602,7 +602,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       if (err?.response?.data instanceof Blob) {
         try { apiErr = JSON.parse(await err.response.data.text())?.error } catch { apiErr = null }
       }
-      toast.addToast(apiErr || 'Failed to export', 'error')
+      toast.addToast(apiErr || 'Could not export contacts. Try again.', 'error')
     }
   }
 
@@ -751,7 +751,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
             size="md"
             onClick={() => setShowAddForm(!showAddForm)}
           >
-            + Add Subscriber
+            + Add Contact
           </Btn>
         </div>
       </div>
@@ -891,7 +891,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
             <label htmlFor="import-consent" className="text-xs font-bold text-brutal-fg/60 uppercase tracking-wider leading-relaxed">
               These contacts gave me permission to email them
               <span className="block text-[10px] text-brutal-muted normal-case tracking-normal mt-0.5">
-                Required to send to them. Without it they are stored but excluded from every campaign.
+                This applies to every new contact in the file. If anyone opted out or you’re unsure, leave this unchecked. Existing contacts stay unchanged.
               </span>
             </label>
           </div>
@@ -933,7 +933,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
               ? (importProgress && importProgress.total > 1
                   ? `Importing ${importProgress.done}/${importProgress.total}...`
                   : 'Importing...')
-              : 'Import Subscribers'}
+              : 'Import Contacts'}
           </Btn>
         </div>
       )}
@@ -1212,14 +1212,14 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
                         // endpoint requires the editor role.
                         const body = await res.json().catch(() => null)
                         if (!res.ok) {
-                          toast.addToast(body?.partial ? `Added ${body.added} subscribers before failing. Retry to add the rest.` : 'Failed to add subscribers', 'error')
+                          toast.addToast(body?.partial ? `Added ${body.added} contacts before failing. Retry to add the rest.` : 'Could not add contacts', 'error')
                           return
                         }
                         const added = body?.added ?? 0
-                        toast.addToast(`Added ${added} new subscribers to "${list.name}"`, 'success')
+                        toast.addToast(`Added ${added} new contacts to "${list.name}"`, 'success')
                         setSelectedIds(new Set())
                       } catch {
-                        toast.addToast('Failed to move subscribers', 'error')
+                        toast.addToast('Could not move contacts', 'error')
                       } finally { setBulkMoving(false) }
                     }}
                     className="w-full text-left px-3 py-2 text-xs font-bold hover:bg-brutal-yellow/20 border-b border-brutal-fg/10 last:border-0"
@@ -1301,7 +1301,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
               disabled={saving}
               loading={saving}
             >
-              {saving ? 'Adding...' : 'Add Subscriber'}
+              {saving ? 'Adding...' : 'Add Contact'}
             </Btn>
             <Btn
               variant="secondary"
@@ -1316,10 +1316,10 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
 
       {/* List */}
       {loading ? (
-        <LoadingState label="Loading subscribers" />
+        <LoadingState label="Loading contacts" />
       ) : error ? (
         <EmptyState
-          title="Couldn't load subscribers"
+          title="Couldn't load contacts"
           description={error}
           action={{ label: 'Retry', onClick: () => loadSubscribers() }}
         />
@@ -1332,7 +1332,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
               : 'Nothing matches that filter or search. Try different criteria.'
           }
           variant="subscribers"
-          action={!search ? { label: '+ Add Subscriber', onClick: () => setShowAddForm(true) } : undefined}
+          action={!search ? { label: '+ Add Contact', onClick: () => setShowAddForm(true) } : undefined}
         />
       ) : (
         <div className="border border-neutral-200 bg-white">
@@ -1345,7 +1345,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
                     type="checkbox"
                     checked={selectedIds.size === subscribers.length && subscribers.length > 0}
                     onChange={selectAll}
-                    aria-label={selectedIds.size === subscribers.length && subscribers.length > 0 ? 'Deselect all subscribers' : 'Select all subscribers'}
+                    aria-label={selectedIds.size === subscribers.length && subscribers.length > 0 ? 'Deselect all contacts on this page' : 'Select all contacts on this page'}
                     className="w-4 h-4 accent-brutal-fg cursor-pointer"
                   />
                 </th>
@@ -1460,7 +1460,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
 
       <ConfirmModal
         open={!!confirmRemoveId}
-        title="Remove subscriber"
+        title="Remove contact"
         message="They will be removed from your audience. This cannot be undone."
         confirmLabel="Remove"
         danger
@@ -1489,7 +1489,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
 
       <ConfirmModal
         open={confirmBulkRemove}
-        title={`Delete ${selectedIds.size} subscriber${selectedIds.size === 1 ? '' : 's'}`}
+        title={`Delete ${selectedIds.size} contact${selectedIds.size === 1 ? '' : 's'}`}
         message="Eligible contacts will be permanently removed. Suppressed contacts are protected to preserve opt-out history. Deletion cannot be undone."
         confirmLabel={`Delete ${selectedIds.size}`}
         danger
@@ -1500,7 +1500,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       <PromptModal
         open={tagPromptOpen}
         title="Tag selected"
-        message={`Apply a tag to ${selectedIds.size} selected subscriber${selectedIds.size === 1 ? '' : 's'}.`}
+        message={`Apply a tag to ${selectedIds.size} selected contact${selectedIds.size === 1 ? '' : 's'}.`}
         label="Tag name"
         placeholder="e.g. vip"
         confirmLabel="Apply tag"
