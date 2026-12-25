@@ -34,7 +34,7 @@ export const CHANGELOG = [
       items: [
         {
           title: "Did that email go out?",
-          body: "Sometimes the email provider takes the message and never answers back. If someone unsubscribes before the next try, I stop there. I fixed the count so that first attempt stays pending until we know what happened. Same goes if the provider turns down the retry.",
+          body: "If the provider says no on the first try, that email shouldn’t sit there saying pending. I fixed that. A timeout is trickier. The email might have gone out, so I keep it pending for review if a retry gets rejected or someone unsubscribes before we try again.",
         },
         {
           title: "Same email, different capital letters",
