@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "What happens when I remove a contact?",
+          body: "Their notes, tags and list memberships go with them. Their email address can still be in an old signup form or campaign report. I put that in the confirmation window so you know what stays before you click Remove.",
+        },
+        {
           title: "Before you hit send again",
           body: "If a broadcast still says Sending, open Broadcasts and click Check delivery. I added a count of attempts still waiting for an answer after 15 minutes and the time of the oldest one. Check that against your email provider’s activity. The button won’t send anything.",
         },

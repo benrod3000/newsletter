@@ -1462,7 +1462,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       <ConfirmModal
         open={!!confirmRemoveId}
         title="Remove contact"
-        message="They will be removed from your audience. This cannot be undone."
+        message="This removes the contact, their notes, tags and list memberships. Form submissions and campaign history can still contain their email address. You can’t undo this."
         confirmLabel="Remove"
         danger
         onConfirm={() => { const id = confirmRemoveId; setConfirmRemoveId(null); removeSubscriber(id) }}
@@ -1491,7 +1491,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       <ConfirmModal
         open={confirmBulkRemove}
         title={`Delete ${selectedIds.size} contact${selectedIds.size === 1 ? '' : 's'}`}
-        message="Eligible contacts will be permanently removed. Suppressed contacts are protected to preserve opt-out history. Deletion cannot be undone."
+        message="This removes eligible contacts, their notes, tags and list memberships. Suppressed contacts stay protected. Form submissions and campaign history can still contain email addresses. You can’t undo this."
         confirmLabel={`Delete ${selectedIds.size}`}
         danger
         onConfirm={bulkRemove}
