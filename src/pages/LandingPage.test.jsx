@@ -115,6 +115,7 @@ describe('LandingPage', () => {
 
   it('changes social views independently and restores the chosen reach after lockout', () => {
     renderPage()
+    expect(screen.getByRole('heading', { name: /second night in LA.*presale code/i })).toBeInTheDocument()
     const slider = screen.getByRole('slider', { name: 'Simulated post reach' })
     const toggle = screen.getByRole('switch', { name: 'Simulate account lockout' })
     expect(screen.getByText('500')).toBeInTheDocument()
