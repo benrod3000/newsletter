@@ -50,6 +50,9 @@ function CountsPanel({ workspaceId, days }: { workspaceId: string, days: number 
           </div>
         ))}
       </dl>
+      {result.detached > 0 && (
+        <p>“Without a linked contact” means the submission has no contact attached. It can still contain personal information. This count doesn’t tell you why the link is missing.</p>
+      )}
       <p>Categories overlap. Each count includes submissions across all forms in this workspace.</p>
       {result.undated > 0 && <p>Excluded because the submission date is missing: {result.undated.toLocaleString()}</p>}
     </div>
@@ -63,7 +66,7 @@ export default function CaptureRetention({ workspaceId }: { workspaceId: string 
       onToggle={event => { if (!event.currentTarget.open) setDays(null) }}>
       <summary className="cursor-pointer p-4 font-bold">Preview retained form data</summary>
       <div className="px-4 pb-4 space-y-4 max-w-2xl">
-        <p>Submissions can retain email, messages and location details after a contact is removed.
+        <p>Forms can keep email addresses, messages, IP addresses, browser details and locations after a contact is removed.
           This preview counts records only. It does not change or delete anything.</p>
         <fieldset>
           <legend className="font-semibold mb-2">Show submissions older than</legend>
@@ -75,7 +78,7 @@ export default function CaptureRetention({ workspaceId }: { workspaceId: string 
             ))}
           </div>
         </fieldset>
-        {days !== null && <CountsPanel key={days} days={days} workspaceId={workspaceId} />}
+        {days !== null && <CountsPanel key={JSON.stringify([workspaceId, days])} days={days} workspaceId={workspaceId} />}
       </div>
     </details>
   )
