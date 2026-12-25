@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 24, 2026",
       items: [
         {
+          title: "What if some people on my list opted out?",
+          body: "I don’t want one checkbox signing those people back up. If your CSV has columns Veloce doesn’t recognize, like a subscription status, I stop the import when that box is checked. Leave it unchecked to add new contacts without giving them marketing permission. People already on your list stay as they are.",
+        },
+        {
           title: "Can I email everyone on this list?",
           body: "Having someone’s email address doesn’t mean they signed up. I cleaned up the wording in Contacts and made it clearer that the permission box applies to the whole file.",
         },
