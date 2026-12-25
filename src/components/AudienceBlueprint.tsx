@@ -37,7 +37,7 @@ export function blueprintText(report: ReturnType<typeof buildBlueprint>, knownOn
     'FICTIONAL SAMPLE WORKSPACE — NOT A CUSTOMER REPORT',
     '',
     'Goal: ' + report.preset.label,
-    'Market: Austin, TX (illustrative)',
+    'Market: Los Angeles, CA (illustrative)',
     'Radius: ' + report.preset.radius + ' miles',
     'Location sources: ' + (knownOnly ? 'Recorded IP or visitor-shared source' : 'All mapped sources'),
     '',
@@ -107,7 +107,7 @@ export default function AudienceBlueprint({ contacts, onReview, onHealth, onLens
       <p className="text-xs text-neutral-600">This excludes unknown-source mapped contacts. A known source does not guarantee geographic accuracy.</p>
     </div>
     <div className="border border-brutal-fg p-4 sm:p-5 space-y-4" aria-live="polite">
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wider text-brutal-green">Candidate audience</p><h3 className="text-2xl font-heading">{report.preset.label}</h3><p className="text-xs text-neutral-600 flex items-center gap-1"><MapPin size={13} aria-hidden="true"/> Austin · {report.preset.radius} mi · fictional market</p></div><div><p className="text-4xl font-semibold tabular-nums text-brutal-green">{count}</p><p className="text-xs text-neutral-600">Eligible candidates</p></div></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wider text-brutal-green">Candidate audience</p><h3 className="text-2xl font-heading">{report.preset.label}</h3><p className="text-xs text-neutral-600 flex items-center gap-1"><MapPin size={13} aria-hidden="true"/> Los Angeles · {report.preset.radius} mi · fictional market</p></div><div><p className="text-4xl font-semibold tabular-nums text-brutal-green">{count}</p><p className="text-xs text-neutral-600">Eligible candidates</p></div></div>
       <div className="space-y-2">{[{label:'Contacts on file',n:report.total},{label:'Geographic matches',n:report.inRange},{label:'Email eligible in radius',n:report.eligibleInRange},{label:'Final candidate audience',n:count}].map((s,i)=><div key={s.label}><div className="flex justify-between text-xs mb-1"><span>{s.label}</span><span className="font-semibold tabular-nums">{s.n}</span></div><div className="h-2 bg-neutral-100"><div className={`h-2 ${i===3?'bg-brutal-green':'bg-neutral-400'}`} style={{width:(report.total?s.n/report.total*100:0)+'%'}}/></div></div>)}</div>
       {knownOnly && <p className="text-xs text-neutral-600">{report.excludedUnknown} otherwise eligible matches excluded by the location-source requirement.</p>}
       <p className="text-xs text-neutral-600 flex gap-2 items-start"><ShieldCheck size={16} className="shrink-0" aria-hidden="true"/> Permission and geography are evaluated separately. These candidates are not a delivery or attendance guarantee.</p>

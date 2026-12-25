@@ -27,6 +27,10 @@ export const CHANGELOG = [
       date: "December 24, 2026",
       items: [
         {
+          title: "Practice with a Los Angeles audience",
+          body: "Search for sandbox to open the sample workspace. Explore radius filters and review a broadcast with fictional contacts. The demo sends no email and leaves your workspace settings unchanged.",
+        },
+        {
         title: "Compare links to the same form",
         body: "Choose a placement before copying a link. Compare submissions from your Instagram bio, Stories, email and other links on one form. See which links created new contacts and which matched existing ones. Compare top current cities for new contacts, then explore your full audience in Atlas. Forwarded links keep their original label.",
       }, {

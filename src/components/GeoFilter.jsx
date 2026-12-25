@@ -736,7 +736,7 @@ export default function GeoFilter({
                   onChange={e => handleQueryChange(e.target.value)}
                   onKeyDown={handleKeyDown}
                   disabled={locations.length >= MAX_LOCATIONS}
-                  placeholder={locations.length >= MAX_LOCATIONS ? `Max ${MAX_LOCATIONS} locations` : 'e.g. Austin, TX or 78701'}
+                  placeholder={locations.length >= MAX_LOCATIONS ? `Max ${MAX_LOCATIONS} locations` : 'e.g. Los Angeles, CA or 90012'}
                   className="w-full pl-9 pr-3 py-2.5 bg-brutal-bg border-3 border-brutal-fg text-sm focus:outline-none focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition disabled:opacity-50"
                 />
               </div>

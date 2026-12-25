@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { buildBlueprint, blueprintText } from './AudienceBlueprint'
 const contacts=[
-  {id:'a',email:'a@example.com',latitude:30.2672,longitude:-97.7431,status:'Eligible',coordinate_source:'ip_estimate'},
-  {id:'b',email:'b@example.com',latitude:30.2672,longitude:-97.7431,status:'Eligible',coordinate_source:null},
-  {id:'c',email:'c@example.com',latitude:30.2672,longitude:-97.7431,status:'Unsubscribed',coordinate_source:'ip_estimate'},
+  {id:'a',email:'a@example.com',latitude:34.0522,longitude:-118.2437,status:'Eligible',coordinate_source:'ip_estimate'},
+  {id:'b',email:'b@example.com',latitude:34.0522,longitude:-118.2437,status:'Eligible',coordinate_source:null},
+  {id:'c',email:'c@example.com',latitude:34.0522,longitude:-118.2437,status:'Unsubscribed',coordinate_source:'ip_estimate'},
   {id:'d',email:'d@example.com',latitude:null,longitude:null,status:'Eligible',coordinate_source:null},
-  {id:'e',email:'e@example.com',latitude:31.3,longitude:-97.7431,status:'Eligible',coordinate_source:'browser_reported'},
+  {id:'e',email:'e@example.com',latitude:31.3,longitude:-118.2437,status:'Eligible',coordinate_source:'browser_reported'},
 ]
 describe('audience blueprint',()=>{
   it('applies permission and location evidence to the same audience',()=>{
