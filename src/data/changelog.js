@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 24, 2026",
       items: [
         {
+          title: "Clearer contact management",
+          body: "Contact management now uses more consistent language for adding, removing, tagging and exporting contacts, without implying that every contact is subscribed to marketing emails.",
+        },
+        {
           title: "Who needs this email?",
           body: "I moved the audience ahead of provider setup in the quickstart. Pick a radius around an LA venue, see who you can email and then set up sending. The dashboard also explains what you can try in the demo without sending anything.",
         },
