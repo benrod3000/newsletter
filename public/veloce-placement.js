@@ -80,13 +80,26 @@
     }
     return 'sans-serif'
   }
+  // Transparent wrappers often sit between the form and a colored footer.
+  // Never present a photo, gradient or translucent overlay as a solid swatch.
+  function background() {
+    for (let node = frame.parentElement; node; node = node.parentElement) {
+      const style = getComputedStyle(node)
+      if (style.backgroundImage !== 'none' || style.opacity !== '1') return null
+      const fill = color(style.backgroundColor, null)
+      if (fill) return fill
+      if (!/^rgba\(.*,[ ]*0\)$/.test(style.backgroundColor)) return null
+    }
+    return null
+  }
   function update() {
     if (!ready || !frame.isConnected) return
     action = findAction()
-    const css = getComputedStyle(section)
+    const css = getComputedStyle(frame.parentElement)
+    const surface = background()
     const button = action && getComputedStyle(action)
     const theme = {
-      surface:color(css.backgroundColor,'#ffffff'), ink:color(css.color,'#111111'),
+      surface:surface || '#ffffff', ink:color(css.color,'#111111'),
       accent:color(button?.backgroundColor,'#222222'),
       font:fontGroup(css.fontFamily),
       radius:Math.max(0,Math.min(32,Math.round(parseFloat(button?.borderRadius)||0))),
@@ -99,7 +112,7 @@
       const solid = style => style?.backgroundImage==='none' && style.opacity==='1'
         ? color(style.backgroundColor,null) : null
       const primary=solid(button)
-      const secondary=solid(css)
+      const secondary=surface
       appearance=theme.font+'-'+theme.radius
       palette=primary && secondary ? primary+' '+secondary : null
       ticket=crypto.randomUUID()
@@ -142,13 +155,13 @@
   const observer = new MutationObserver(records => {
     if (!frame.isConnected) return
     if (records.some(({target,type}) => type === 'attributes' &&
-      (target === action || target === section || target === document.body || target === document.documentElement)) ||
+      (target === action || target !== frame && target.contains(frame))) ||
       findAction() !== action) update()
   })
   const attributeFilter = ['style','class','data-theme','data-color-scheme','hidden','data-veloce-accent']
   observer.observe(section,{subtree:true,childList:true,attributes:true,attributeFilter})
-  for (const element of [document.body,document.documentElement]) {
-    if (element && element !== section) observer.observe(element,{attributes:true,attributeFilter})
+  for (let element = section.parentElement; element; element = element.parentElement) {
+    observer.observe(element,{attributes:true,attributeFilter})
   }
   const removal = new MutationObserver(()=>{
     if (frame.isConnected) return
