@@ -75,7 +75,7 @@ with sync_playwright() as pw:
                     return route.fulfill(path=u.path[1:])
             if u.hostname == 'preview-api-unconfigured.invalid':
                 download = 'fixture-classic' in req.frame.url
-                widget = dict(type='lead_magnet' if download else 'signup',
+                widget = dict(type='lead_magnet' if download else 'newsletter',
                               headline='LA studio', button_text='Get file' if download else 'Join list',
                               subscribe_to_list=not download, success_message='Signup received',
                               collect_location=False, size='large')
