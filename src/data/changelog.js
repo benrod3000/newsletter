@@ -33,12 +33,12 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
-          title: "Who’s missing from the map?",
-          body: "You can now open the list of contacts with missing or invalid coordinates right from Analytics. I also separated IP estimates from locations people shared and added a count of email-eligible contacts without tracking permission.",
-        },
-        {
           title: "Why didn’t the map change?",
           body: "I fixed a bug that could leave Audience Atlas showing the old count after you added or removed contacts. It also checks again if an import stops partway through, since some people may already be on your list.",
+        },
+        {
+          title: "Who’s missing from the map?",
+          body: "You can now open the list of contacts with missing or invalid coordinates right from Analytics. I also separated IP estimates from locations people shared and added a count of email-eligible contacts without tracking permission.",
         },
         {
           title: "Two fewer things to hunt for",
