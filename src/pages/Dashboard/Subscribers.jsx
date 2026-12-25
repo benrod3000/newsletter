@@ -751,7 +751,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
             size="md"
             onClick={() => setShowAddForm(!showAddForm)}
           >
-            + Add Subscriber
+            + Add Contact
           </Btn>
         </div>
       </div>
@@ -891,7 +891,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
             <label htmlFor="import-consent" className="text-xs font-bold text-brutal-fg/60 uppercase tracking-wider leading-relaxed">
               These contacts gave me permission to email them
               <span className="block text-[10px] text-brutal-muted normal-case tracking-normal mt-0.5">
-                Required to send to them. Without it they are stored but excluded from every campaign.
+                This applies to every new contact in the file. If anyone opted out or you’re unsure, leave this unchecked. Existing contacts stay unchanged.
               </span>
             </label>
           </div>
@@ -933,7 +933,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
               ? (importProgress && importProgress.total > 1
                   ? `Importing ${importProgress.done}/${importProgress.total}...`
                   : 'Importing...')
-              : 'Import Subscribers'}
+              : 'Import Contacts'}
           </Btn>
         </div>
       )}
@@ -1301,7 +1301,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
               disabled={saving}
               loading={saving}
             >
-              {saving ? 'Adding...' : 'Add Subscriber'}
+              {saving ? 'Adding...' : 'Add Contact'}
             </Btn>
             <Btn
               variant="secondary"
@@ -1316,7 +1316,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
 
       {/* List */}
       {loading ? (
-        <LoadingState label="Loading subscribers" />
+        <LoadingState label="Loading contacts" />
       ) : error ? (
         <EmptyState
           title="Couldn't load contacts"
@@ -1332,7 +1332,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
               : 'Nothing matches that filter or search. Try different criteria.'
           }
           variant="subscribers"
-          action={!search ? { label: '+ Add Subscriber', onClick: () => setShowAddForm(true) } : undefined}
+          action={!search ? { label: '+ Add Contact', onClick: () => setShowAddForm(true) } : undefined}
         />
       ) : (
         <div className="border border-neutral-200 bg-white">
@@ -1345,7 +1345,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
                     type="checkbox"
                     checked={selectedIds.size === subscribers.length && subscribers.length > 0}
                     onChange={selectAll}
-                    aria-label={selectedIds.size === subscribers.length && subscribers.length > 0 ? 'Deselect all subscribers' : 'Select all subscribers'}
+                    aria-label={selectedIds.size === subscribers.length && subscribers.length > 0 ? 'Deselect all contacts on this page' : 'Select all contacts on this page'}
                     className="w-4 h-4 accent-brutal-fg cursor-pointer"
                   />
                 </th>
@@ -1500,7 +1500,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role }) {
       <PromptModal
         open={tagPromptOpen}
         title="Tag selected"
-        message={`Apply a tag to ${selectedIds.size} selected subscriber${selectedIds.size === 1 ? '' : 's'}.`}
+        message={`Apply a tag to ${selectedIds.size} selected contact${selectedIds.size === 1 ? '' : 's'}.`}
         label="Tag name"
         placeholder="e.g. vip"
         confirmLabel="Apply tag"

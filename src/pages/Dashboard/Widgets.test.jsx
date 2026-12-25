@@ -145,7 +145,7 @@ describe('per-form reporting', () => {
     m.analytics.mockImplementation((_workspace, days) => Promise.resolve({ data: { period: { days }, widgets: [{ id: widget.id, impressions: 20, submissions: 0, conversionRatePercent: 0 }] } }))
     render(<WidgetsPage />)
     expect(await screen.findByText('0.0%')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Reporting window'), { target: { value: '7' } })
+    fireEvent.change(screen.getByLabelText('Date range'), { target: { value: '7' } })
     await waitFor(() => expect(m.analytics).toHaveBeenCalledWith('a', 7))
   })
   it('rejects all-time data for a selected reporting window', async () => {

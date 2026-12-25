@@ -33,8 +33,12 @@ export const CHANGELOG = [
       date: "December 24, 2026",
       items: [
         {
-          title: "Clearer contact management",
-          body: "Contact management now uses more consistent language for adding, removing, tagging and exporting contacts, without implying that every contact is subscribed to marketing emails.",
+          title: "Can I email everyone on this list?",
+          body: "Having someone’s email address doesn’t mean they signed up. I cleaned up the wording in Contacts and made it clearer that the permission box applies to the whole file.",
+        },
+        {
+          title: "A signup form, not a widget",
+          body: "I cleaned up the form builder language, made signup reporting easier to understand and removed a promise about how quickly you can install a form.",
         },
         {
           title: "Who needs this email?",
