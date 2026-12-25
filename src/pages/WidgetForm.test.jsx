@@ -1,3 +1,4 @@
+import { mayExpire } from '../lib/download-link'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, render, cleanup, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -213,6 +214,18 @@ describe('File exchange', () => {
     expect(screen.getByText('Check your inbox!')).toBeInTheDocument()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
+  it('opens the original signed link on request without a second submission', async () => {
+    const link = 'https://example.invalid/file?X-Amz-Expires=600&sig=a%2Fb'
+    await submit({email_sent:true,download_url:link})
+    const calls = axios.post.mock.calls.length
+    fireEvent.click(screen.getByRole('button',{name:'Didn’t get the email?'}))
+    expect(screen.getByRole('link',{name:'Open your download'})).toHaveAttribute('href',link)
+    expect(axios.post.mock.calls).toHaveLength(calls)
+  })
+  it('does not offer recovery for a missing destination', async () => {
+    await submit({email_sent:true,download_url:null})
+    expect(screen.queryByRole('button',{name:'Didn’t get the email?'})).toBeNull()
+  })
   it('offers the returned file immediately when email was not sent', async () => {
     await submit({ email_sent: false, download_url: url })
     expect(screen.getByRole('link', { name: 'Open your download' })).toHaveAttribute('href', url)
@@ -289,3 +302,13 @@ describe('autofill and interrupted downloads', () => {
     expect(axios.post.mock.calls[1][1].attempt_id).not.toBe(axios.post.mock.calls[0][1].attempt_id)
   })
 })
+
+it.each([
+  ['https://example.invalid/file?X-Amz-Expires=900',true],
+  ['https://example.invalid/file?X-Goog-Expires=60',true],
+  ['https://example.invalid/file?se=tomorrow&sig=abc',true],
+  ['https://example.invalid/file?Expires=123&Signature=abc',true],
+  ['https://example.invalid/file?source=story',false],
+  ['https://example.invalid/file?se=2',false],
+  ['invalid',false],
+])('checks expiry hints on %s', (link, expected) => expect(mayExpire(link)).toBe(expected))
