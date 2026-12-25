@@ -113,13 +113,14 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
    * contact coordinate in the workspace, aggregated; `inRange` is the exact count
    * inside the current radius, both from the database.
    */
+  const [listRevision, setListRevision] = useState(0)
   const [geoSummary, setGeoSummary] = useState(null)
   const [geoPreview, setGeoPreview] = useState({ open: false, locations: [] })
   const geoPreviewAreas = (geoPreview.locations ?? [])
     .filter(l => Number.isFinite(l.lat) && Number.isFinite(l.lng))
     .map(l => `${l.lat},${l.lng},${l.radius ?? 10}`)
     .join(';')
-  const sameWorkspace = geoSummary !== null && geoSummary.workspaceId === workspaceId && geoSummary.coordinateSource === coordinateSource
+  const sameWorkspace = geoSummary !== null && geoSummary.listRevision === listRevision && geoSummary.workspaceId === workspaceId && geoSummary.coordinateSource === coordinateSource
   const matchingSummary = sameWorkspace && geoSummary?.areas === geoPreviewAreas
   const geoClusters = sameWorkspace ? geoSummary.clusters : null
   const geoInRange = matchingSummary ? geoSummary.inRange : null
@@ -159,7 +160,6 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
   const [perPage, setPerPage] = useState(25)
   function changePage(next) { setSelectedIds(new Set()); setPage(next) }
   function changePageSize(next) { setSelectedIds(new Set()); setPage(1); setPerPage(next) }
-  const [listRevision, setListRevision] = useState(0)
   const filterKey = JSON.stringify([listRevision, workspaceId, statusFilter, dateFrom, dateTo, geoFilter, page, perPage, search, coordinateSource])
   const loading = requestLoading || filterKey !== resolvedFilterKey
 
@@ -207,7 +207,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
           const payload = data?.data ?? data ?? {}
           if (!sourceResponseMatches(coordinateSource, payload)) throw new Error('Location source filter unavailable')
           setGeoSummary({
-            workspaceId, coordinateSource, areas: geoPreviewAreas, clusters: payload.clusters ?? [],
+            workspaceId, listRevision, coordinateSource, areas: geoPreviewAreas, clusters: payload.clusters ?? [],
             inRange: Number.isSafeInteger(payload.inRange) && payload.inRange >= 0 ? payload.inRange : null,
             emailEligibleInRange: Number.isSafeInteger(payload.emailEligibleInRange) && payload.emailEligibleInRange >= 0 ? payload.emailEligibleInRange : null,
             coverage: payload.coverage ?? null,
@@ -216,8 +216,8 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
         .catch((err) => {
           if (cancelled) return
           setGeoSummary(previous => ({
-            workspaceId, coordinateSource, areas: geoPreviewAreas,
-            clusters: previous?.workspaceId === workspaceId && previous.coordinateSource === coordinateSource ? previous.clusters : null,
+            workspaceId, listRevision, coordinateSource, areas: geoPreviewAreas,
+            clusters: previous?.listRevision === listRevision && previous.workspaceId === workspaceId && previous.coordinateSource === coordinateSource ? previous.clusters : null,
             inRange: null,
           }))
           console.error('Failed to load geo summary:', err)
@@ -228,7 +228,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       cancelled = true
       clearTimeout(t)
     }
-  }, [workspaceId, geoPreview.open, geoPreviewAreas, coordinateSource])
+  }, [workspaceId, geoPreview.open, geoPreviewAreas, coordinateSource, listRevision])
 
   /**
    * The filter currently on screen, as query params.
@@ -309,7 +309,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       await subscribersAPI.create(workspaceId, newSubscriber)
       setNewSubscriber({ email: '', first_name: '', last_name: '' })
       setShowAddForm(false)
-      await loadSubscribers()
+      setListRevision(value => value + 1)
       toast.addToast('Added to your audience.', 'success')
     } catch (err) {
       const apiErr = err?.response?.data?.error
@@ -321,6 +321,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
     setRemovingId(id)
     try {
       await subscribersAPI.remove(workspaceId, id)
+      setListRevision(value => value + 1)
       setSubscribers((prev) => prev.filter((s) => s.id !== id))
       setTotal((prev) => Math.max(0, prev - 1))
       setSelectedSubscriber(null)
@@ -483,7 +484,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       const removed = res?.data?.deleted ?? 0
       const remaining = selectedIds.size - removed
       setSelectedIds(new Set())
-      await loadSubscribers()
+      setListRevision(value => value + 1)
       toast.addToast(`Removed ${removed} contacts.${remaining > 0 ? ` ${remaining} not removed (protected or unavailable).` : ''}`, remaining > 0 ? 'warning' : 'success')
     } catch (err) {
       const apiErr = err?.response?.data?.error
@@ -1064,7 +1065,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
         onPreview={setGeoPreview}
       />
 
-      {geoFilter?.locations?.length > 1 && <AudienceCompare key={JSON.stringify([workspaceId, geoFilter.locations, coordinateSource, statusFilter, dateFrom, dateTo, search.trim()])} workspaceId={workspaceId} locations={geoFilter.locations} source={coordinateSource} otherFilters={Boolean(statusFilter || dateFrom || dateTo || search.trim())} />}
+      {geoFilter?.locations?.length > 1 && <AudienceCompare key={JSON.stringify([listRevision, workspaceId, geoFilter.locations, coordinateSource, statusFilter, dateFrom, dateTo, search.trim()])} workspaceId={workspaceId} locations={geoFilter.locations} source={coordinateSource} otherFilters={Boolean(statusFilter || dateFrom || dateTo || search.trim())} />}
 
       {/*
         What to do with the contacts a filter just found.
