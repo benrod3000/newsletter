@@ -110,6 +110,13 @@ function WorkspaceSettings({ workspaceId, role }) {
   // from "not loading and no error" would show the defaults-filled form to a
   // session with no workspace, which is the case that caused the data loss.
   const [brandingLoaded, setBrandingLoaded] = useState(false)
+  const deliveryHeading = useRef(null)
+  useEffect(() => {
+    if (brandingLoaded && window.location.hash === '#email-delivery') {
+      deliveryHeading.current?.focus({ preventScroll: true })
+      deliveryHeading.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [brandingLoaded])
   const [branding, setBranding] = useState({
     logo_url: '',
     brand_colors: { primary: '#f59e0b', secondary: '#18181b' },
@@ -539,7 +546,7 @@ function WorkspaceSettings({ workspaceId, role }) {
             {/* Email Provider */}
           </section>
           <section className="border border-neutral-200 bg-white p-4 sm:p-5">
-              <h3 className="text-lg font-semibold tracking-tight mb-1">Email delivery</h3>
+              <h3 id="email-delivery" ref={deliveryHeading} tabIndex={-1} className="scroll-mt-24 text-lg font-semibold tracking-tight mb-1">Email delivery</h3>
               <p className="text-sm text-neutral-600 mb-4">Use your own provider account. Provider charges and eligibility depend on your account and plan.</p>
 
               <div className="mb-4">

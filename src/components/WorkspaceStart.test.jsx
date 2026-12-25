@@ -24,6 +24,16 @@ describe('workspace start guide',()=>{
     expect(screen.getByRole('link',{name:/explore sample workspace/i})).toHaveAttribute('href','/demo')
     expect(screen.getByRole('link',{name:'Create capture form'})).toHaveAttribute('href','/dashboard/widgets')
     expect(screen.getByText(/it won’t save contacts or send email/i)).toBeInTheDocument()
+    expect(screen.getByRole('link',{name:'Import CSV'})).toHaveAttribute('href','/dashboard/subscribers?import=csv')
+    expect(screen.getByRole('link',{name:'Review sending setup'})).toHaveAttribute('href','/dashboard/settings#email-delivery')
     expect(screen.getByText('Not verified')).toBeInTheDocument()
   })
+})
+
+it('distinguishes a rejected key, unknown readiness and a recorded connection',()=>{
+  const step = provider => startEvidence({total_subscribers:0},provider,'owner').steps[2]
+  expect(step({configured:true,key_valid:false}).detail).toMatch(/rejected/)
+  expect(step({configured:true,key_valid:null}).status).toBe('unknown')
+  expect(step({configured:true,key_valid:true}).status).toBe('recorded')
+  expect(step({configured:false,key_valid:true}).status).toBe('needs attention')
 })

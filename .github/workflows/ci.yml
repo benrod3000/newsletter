@@ -39,13 +39,14 @@ jobs:
         env:
           VERCEL_ENV: preview
         run: npm run build
-      - name: Exercise mobile and desktop capture with mocked network
+      - name: Exercise capture and onboarding on mobile and desktop with mocked network
         run: |
           python3 -m venv "$RUNNER_TEMP/browser"
           "$RUNNER_TEMP/browser/bin/pip" install playwright==1.56.0
           export CHROME_BIN="$(command -v google-chrome)"
           cd dist
           "$RUNNER_TEMP/browser/bin/python" ../scripts/check-capture.py
+          "$RUNNER_TEMP/browser/bin/python" ../scripts/check-first-run.py
       - uses: actions/upload-artifact@v4
         with:
           name: capture-layouts

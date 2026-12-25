@@ -30,7 +30,7 @@ export default function WorkspaceStart({stats,provider,role}){
         <Link to={step.to} className="text-sm font-semibold text-brutal-green underline underline-offset-2">{step.label}</Link>
       </div>
     })}</div>
-    <div className="flex flex-wrap gap-x-4 gap-y-2"><Link to="/dashboard/subscribers" className="text-sm font-semibold text-brutal-green underline underline-offset-2">Open contacts / import CSV</Link><Link to="/docs/quickstart" className="text-sm font-semibold text-brutal-green underline underline-offset-2">Read the broadcast guide</Link></div>
+    <div className="flex flex-wrap gap-x-4 gap-y-2"><Link to="/dashboard/subscribers?import=csv" className="text-sm font-semibold text-brutal-green underline underline-offset-2">Import CSV</Link><Link to="/docs/quickstart" className="text-sm font-semibold text-brutal-green underline underline-offset-2">Read the broadcast guide</Link></div>
     <p className="text-xs text-neutral-600">These steps show what’s on file. You’ll still need to review each broadcast. Nothing sends automatically from this guide.</p>
   </section>
 }
