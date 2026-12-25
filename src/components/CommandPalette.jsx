@@ -25,7 +25,7 @@ const COMMANDS = [
     { id: 'radius-filter', label: 'Audience Atlas', description: 'Geographic targeting: open the map to plan and compare local audiences.', keywords: ['location', 'nearby', 'zip code', 'map', 'distance', 'near me', 'market comparison', 'tour planner', 'audience compare', 'audience atlas', 'atlas'], action: '/dashboard/subscribers?view=geography' },
     { id: 'media-kit', label: 'Audience Media Kit', description: 'Prepare an external-sharing audience report in Analytics.', keywords: ['artist', 'booking', 'sponsor', 'partner', 'media kit', 'press'], action: '/dashboard/analytics', editorOnly: true },
     { id: 'capture-intelligence', label: 'Capture Intelligence', description: 'Review recorded submissions and location evidence in Capture Forms.', keywords: ['form performance', 'capture intelligence', 'location source'], action: '/dashboard/widgets', editorOnly: true },
-    { id: 'sample-workspace', label: 'Explore sample workspace', description: 'Practice with fictional contacts. No emails are sent.', keywords: ['demo', 'sample', 'getting started', 'onboarding', 'sandbox', 'test', 'simulate', 'fake', 'no email', 'safe mode', 'dry run'], action: '/demo' },
+    { id: 'sample-workspace', label: 'Explore sample workspace', description: 'Practice with fictional contacts. No emails are sent.', keywords: ['demo', 'sample', 'getting started', 'onboarding', 'sandbox mode', 'test', 'simulate', 'fake', 'no email', 'safe mode', 'dry run'], action: '/demo' },
     { id: 'automations', label: 'Automations', description: 'Set up auto-tagging, confirm reminders, and more.', keywords: ['auto', 'automatic', 'tag', 'clean', 'remind', 'schedule'], action: '/dashboard/settings' },
   ]},
 ]
