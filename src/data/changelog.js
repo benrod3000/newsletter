@@ -30,6 +30,15 @@
  */
 export const CHANGELOG = [
     {
+      date: "December 25, 2026",
+      items: [
+        {
+          title: "Same email, different capital letters",
+          body: "Somebody unsubscribes. A few months later you import an old list and their email is in all caps. That shouldn’t sign them back up. I fixed both CSV importers so they keep the contact you already have and leave their email preferences alone.",
+        },
+      ],
+    },
+    {
       date: "December 24, 2026",
       items: [
         {
