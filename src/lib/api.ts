@@ -136,6 +136,10 @@ export const assetsAPI = {
 // ── Campaigns / Broadcasts ──
 
 export const campaignsAPI = {
+  reconciliation: (workspaceId: string, id: string) =>
+    api.get<{ jobId: string | null; readOnly?: boolean; total?: number; candidates: { dispatch_started_at: string }[] }>(
+      `/api/clients/${workspaceId}/campaigns/${id}/reconciliation`
+    ),
   list: (workspaceId: string, params?: Record<string, unknown>) =>
     api.get<ApiResponse<{ campaigns: Campaign[] }>>(`/api/clients/${workspaceId}/campaigns`, { params }),
   create: (workspaceId: string, data: Record<string, unknown>) =>

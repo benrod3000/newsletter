@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Before you hit send again",
+          body: "If a broadcast still says Sending, open Broadcasts and click Check delivery. I added a count of attempts still waiting for an answer after 15 minutes and the time of the oldest one. Check that against your email provider’s activity. The button won’t send anything.",
+        },
+        {
           title: "Did that email go out?",
           body: "If the provider says no on the first try, that email shouldn’t sit there saying pending. I fixed that. A timeout is trickier. The email might have gone out, so I keep it pending for review if a retry gets rejected or someone unsubscribes before we try again.",
         },
