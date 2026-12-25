@@ -13,14 +13,15 @@ export default function Quickstart() {
         <p><Link to="/signup" className="text-brutal-green underline">Create an account</Link> or explore the <Link to="/demo" className="text-brutal-green underline">interactive demo</Link> first. The demo uses fictional contacts and never sends email. You can try it without connecting a provider.</p>
       </Step>
       <Step number={2} title="Build an audience with permission">
-        <p>In <strong>Contacts</strong>, import a CSV or add contacts you have permission to email. Starting from scratch? Use <strong>Capture Forms</strong> to collect signups from your website. An address on file is not necessarily eligible for email.</p>
+        <p>Already have a list? Choose <strong>Import CSV</strong> in <strong>Getting started</strong> or open <strong>Contacts</strong>. Pick your file to preview it in your browser. Check for repeated addresses, invalid emails and columns Veloce will skip before you import.</p>
+        <p>Only add people you have permission to email. Starting from scratch? Use <strong>Capture Forms</strong> to collect signups from your website. An address on file is not necessarily eligible for email.</p>
         <p>Check confirmation, marketing permission and suppression separately. A CSV import or single opt-in signup can mark someone as confirmed without verifying their inbox. Asking for a download or leaving feedback doesn’t sign someone up for unrelated broadcasts.</p>
       </Step>
       <Step number={3} title="Choose your audience">
         <p>For the LA show, open the radius filter in Contacts, pick the venue, set a distance and apply the filter. Save the matches as a list. A saved filter lets you run the search again. A list keeps the contacts you added. Anyone missing coordinates falls outside this search.</p>
       </Step>
       <Step number={4} title="Connect your sending account">
-        <p>If you own the workspace, open <strong>Settings</strong>, select <strong>Identity &amp; sending</strong>, find <strong>Email delivery</strong>, and choose Resend, SendGrid or Amazon SES. Verify your sender with your provider, enter restricted sending credentials, save, and use <strong>Test Provider</strong>. Approval can take time. If you’re an editor, ask the workspace owner to handle this step.</p>
+        <p>If you own the workspace, choose <strong>Review sending setup</strong> in <strong>Getting started</strong> to open <strong>Email delivery</strong>. You can also open <strong>Settings</strong>, select <strong>Identity &amp; sending</strong>, find <strong>Email delivery</strong>, and choose Resend, SendGrid or Amazon SES. Verify your sender with your provider, enter restricted sending credentials, save, and use <strong>Test Provider</strong>. Approval can take time. If you’re an editor, ask the workspace owner to handle this step.</p>
         <p><Link to="/docs/setup" className="text-brutal-green underline">Provider setup guide</Link></p>
       </Step>
       <Step number={5} title="Compose and test">
