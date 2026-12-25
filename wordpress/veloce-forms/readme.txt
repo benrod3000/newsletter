@@ -3,7 +3,7 @@ Tags: newsletter, signup form, email marketing, downloads, subscribers
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -62,6 +62,9 @@ On submission Veloce receives the fields entered, such as email, permission choi
 3. The sample form at desktop width.
 
 == Changelog ==
+
+= 0.2.1 =
+* Continue to Capture Forms after signing in from the plugin.
 
 = 0.2.0 =
 * Added setup instructions and a Capture Forms shortcut. Invalid pasted text stays out of saved block settings.

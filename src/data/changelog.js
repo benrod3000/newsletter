@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Back to your WordPress form",
+          body: "When you start from the Veloce Forms plugin, I’ll take you straight to Capture Forms after sign-in. Copy your public link there and paste it into the block in WordPress.",
+        },
+        {
           title: "What time was that in LA?",
           body: "I added a time zone picker to Email activity. Switch from New York to Los Angeles and you’ll see the same opens and clicks on West Coast time. A click just after midnight in New York shows up the night before in LA.",
         },
