@@ -18,6 +18,7 @@ export default function TrackingCoverage({ eligible, permitted }: Props) {
       ) : (
         <div className="mt-1">
           <p className="text-sm"><strong>{label}</strong> · {metric.part.toLocaleString()} of {metric.total.toLocaleString()} email-eligible contacts allow tracking.</p>
+          {metric.missing > 0 && <p className="text-sm">{metric.missing.toLocaleString()} {metric.missing === 1 ? 'contact has' : 'contacts have'} no recorded tracking permission.</p>}
           <progress className="w-full h-2 accent-brutal-green" aria-label="Email-eligible contacts allowing tracking"
             max={metric.total} value={metric.part} />
         </div>
