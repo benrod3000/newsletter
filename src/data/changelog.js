@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Why didn’t the map change?",
+          body: "I fixed a bug that could leave Audience Atlas showing the old count after you added or removed contacts. It also checks again if an import stops partway through, since some people may already be on your list.",
+        },
+        {
           title: "Two fewer things to hunt for",
           body: "If you already have a list, click Import CSV in Getting started. I’ll open the importer for you. When you’re ready to send, Review sending setup takes you straight to Email delivery in Settings. I also hid the import and add buttons for people with view-only access.",
         },
