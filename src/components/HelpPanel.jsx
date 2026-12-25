@@ -91,16 +91,16 @@ const PAGE_HELP = {
   },
   '/dashboard/settings': {
     title: 'Settings',
-    what: 'Configure your workspace. Set up your email provider, review saved automation definitions, manage your team, and enable sandbox mode for testing.',
+    what: 'Configure your workspace. Set up your email provider, review saved automation definitions, and manage your team.',
     actions: [
       { label: 'Review automation availability', tip: 'Custom automations, background reminders and automatic cleanup are paused. Existing contacts and definitions are retained.' },
       { label: 'Add email provider', tip: 'Use SendGrid (free tier), Resend, or bring your own SES keys' },
       { label: 'Configure fallback provider', tip: 'Add a backup provider. Review provider health and configured fallback before sending.' },
-      { label: 'Sandbox mode', tip: 'Enable to test broadcasts without sending real emails. Analytics populate with synthetic data' },
+      { label: 'Practice without sending', tip: 'Open the sample workspace from search. It uses fictional contacts and cannot send email. Opening it leaves workspace delivery settings unchanged.' },
       { label: 'Manage team', tip: 'Invite team members from the Team tab' },
       { label: 'Update branding', tip: 'Set your sender name and email in the Branding section' },
     ],
-    next: 'Review automation activity, consent, and delivery settings regularly. Sandbox mode is for testing broadcasts; do not assume every automation uses it.',
+    next: 'Review automation activity, consent, and delivery settings regularly. Treat workspace broadcasts as live unless you have confirmed sandbox mode is enabled.',
   },
 }
 

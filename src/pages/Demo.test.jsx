@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import DemoPage from './Demo'
 
 vi.mock('../components/GeoFilter', () => ({
-  default: ({ onChange }) => <button onClick={() => onChange({ locations: [{ lat: 30.2672, lng: -97.7431, radius: 1 }] })}>Apply sample radius</button>,
+  default: ({ onChange }) => <button onClick={() => onChange({ locations: [{ lat: 34.0522, lng: -118.2437, radius: 1 }] })}>Apply sample radius</button>,
 }))
 
 function renderDemo() {
@@ -64,11 +64,11 @@ describe('interactive sample workspace', () => {
     renderDemo()
     fireEvent.click(screen.getByRole('button', { name: 'Audience Blueprint', exact: true }))
     expect(screen.getByRole('heading', { name: 'Turn audience evidence into a plan.' })).toBeInTheDocument()
-    expect(screen.getByText('Eligible candidates').previousElementSibling.textContent).toBe('58')
+    expect(screen.getByText('Eligible candidates').previousElementSibling.textContent).toBe('60')
     fireEvent.click(screen.getByRole('checkbox', { name: /only include locations with recorded/i }))
     const count = Number(screen.getByText('Eligible candidates').previousElementSibling.textContent)
     expect(count).toBeGreaterThan(0)
-    expect(count).toBeLessThan(58)
+    expect(count).toBeLessThan(60)
     fireEvent.click(screen.getByRole('button', { name: 'Review this plan' }))
     expect(screen.getByRole('combobox', { name: 'Audience' })).toHaveValue('blueprint')
     expect(screen.getByText(String(count))).toBeInTheDocument()

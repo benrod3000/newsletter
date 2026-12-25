@@ -14,7 +14,7 @@ const COMMANDS = [
     { id: 'deliverability', label: 'Deliverability', description: 'Check DNS health, bounce rates, and email reputation.', keywords: ['dns', 'spf', 'dkim', 'dmarc', 'bounce', 'spam', 'complaint', 'reputation', 'health', 'delivery'], shortcut: 'g v', action: '/dashboard/deliverability', icon: Shield },
     { id: 'widgets', label: 'Capture Forms', description: 'Embed a signup form on your website to grow your audience.', keywords: ['form', 'website', 'sign up', 'lead magnet', 'embed', 'collect', 'form on website', 'widget'], shortcut: 'g w', action: '/dashboard/widgets', icon: Globe },
     { id: 'media', label: 'Media', description: 'Files you have uploaded to give away from a capture form.', keywords: ['file', 'upload', 'pdf', 'image', 'audio', 'mp3', 'download', 'asset', 'library', 'lead magnet', 'giveaway'], shortcut: 'g m', action: '/dashboard/media', icon: Image },
-    { id: 'settings', label: 'Settings', description: 'Manage your account, automations, email provider, and team.', keywords: ['account', 'password', 'automation', 'branding', 'change', 'configure', 'team', 'provider', 'sandbox'], shortcut: 'g e', action: '/dashboard/settings', icon: Settings },
+    { id: 'settings', label: 'Settings', description: 'Manage your account, automations, email provider, and team.', keywords: ['account', 'password', 'automation', 'branding', 'change', 'configure', 'team', 'provider'], shortcut: 'g e', action: '/dashboard/settings', icon: Settings },
   ]},
   { group: 'Actions', items: [
     { id: 'new-campaign', editorOnly: true, label: 'New Broadcast', description: 'Start writing a new broadcast to send.', keywords: ['create campaign', 'write email', 'draft', 'new campaign', 'new newsletter'], shortcut: 'n c', action: 'create-campaign' },
@@ -25,8 +25,7 @@ const COMMANDS = [
     { id: 'radius-filter', label: 'Audience Atlas', description: 'Geographic targeting: open the map to plan and compare local audiences.', keywords: ['location', 'nearby', 'zip code', 'map', 'distance', 'near me', 'market comparison', 'tour planner', 'audience compare', 'audience atlas', 'atlas'], action: '/dashboard/subscribers?view=geography' },
     { id: 'media-kit', label: 'Audience Media Kit', description: 'Prepare an external-sharing audience report in Analytics.', keywords: ['artist', 'booking', 'sponsor', 'partner', 'media kit', 'press'], action: '/dashboard/analytics', editorOnly: true },
     { id: 'capture-intelligence', label: 'Capture Intelligence', description: 'Review recorded submissions and location evidence in Capture Forms.', keywords: ['form performance', 'capture intelligence', 'location source'], action: '/dashboard/widgets', editorOnly: true },
-    { id: 'sample-workspace', label: 'Explore sample workspace', description: 'Try audience intelligence with fictional data.', keywords: ['demo', 'sample', 'getting started', 'onboarding'], action: '/demo' },
-    { id: 'sandbox', label: 'Sandbox Mode', description: 'Test broadcasts without sending real emails.', keywords: ['test', 'simulate', 'fake', 'no email', 'safe mode', 'dry run'], action: '/dashboard/settings' },
+    { id: 'sample-workspace', label: 'Explore sample workspace', description: 'Practice with fictional contacts. No emails are sent.', keywords: ['demo', 'sample', 'getting started', 'onboarding', 'sandbox', 'test', 'simulate', 'fake', 'no email', 'safe mode', 'dry run'], action: '/demo' },
     { id: 'automations', label: 'Automations', description: 'Set up auto-tagging, confirm reminders, and more.', keywords: ['auto', 'automatic', 'tag', 'clean', 'remind', 'schedule'], action: '/dashboard/settings' },
   ]},
 ]

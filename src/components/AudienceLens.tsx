@@ -4,7 +4,7 @@ import { milesBetween } from '../lib/geo-count'
 
 type Contact = { id: string; latitude: number | null; longitude: number | null; status: string; coordinate_source?: string | null }
 type Snapshot = { ids: string[]; label: string; subject: string }
-const CENTER = { lat: 30.2672, lng: -97.7431 }
+const CENTER = { lat: 34.0522, lng: -118.2437 }
 const scenarios = [
   { label: 'Neighborhood event', radius: 5, subject: 'Join us in the neighborhood this weekend', description: 'Invite people near a local event, rather than emailing everyone.' },
   { label: 'Store opening', radius: 12, subject: 'Come celebrate our new store', description: 'Find a wider audience around your next store opening.' },
@@ -30,7 +30,7 @@ export function selectLensAudience(contacts: Contact[], radius: number, source: 
 
 function Radar({ contacts, radius, selected }: { contacts: Contact[]; radius: number; selected: Set<string> }) {
   const scale = 4.25
-  return <svg viewBox="0 0 300 300" role="img" aria-label="Schematic showing fictional contacts around a selected Austin radius" className="w-full max-w-[390px] mx-auto block">
+  return <svg viewBox="0 0 300 300" role="img" aria-label="Schematic showing fictional contacts around a selected Los Angeles radius" className="w-full max-w-[390px] mx-auto block">
     <rect width="300" height="300" fill="#f5f5f0"/>
     {[5, 10, 15, 20, 25, 30].map(mi => <circle key={mi} cx="150" cy="150" r={mi*scale} fill="none" stroke="#d4d4ce" strokeDasharray="2 4"/>)}
     <path d="M 150 12 V 288 M 12 150 H 288" stroke="#d4d4ce" strokeDasharray="3 4"/>
@@ -42,7 +42,7 @@ function Radar({ contacts, radius, selected }: { contacts: Contact[]; radius: nu
       return <circle key={c.id} cx={150+Math.cos(angle)*d*scale} cy={150+Math.sin(angle)*d*scale} r={selected.has(c.id) ? 2.6 : 1.8} fill={selected.has(c.id) ? '#2f7f5f' : '#a8aaa3'} opacity={selected.has(c.id) ? 1 : .65}/>
     })}
     <circle cx="150" cy="150" r="4" fill="#171717" stroke="#fff" strokeWidth="1.5"/>
-    <text x="150" y="166" fontSize="9" fontWeight="600" textAnchor="middle" fill="#171717">Austin</text>
+    <text x="150" y="166" fontSize="9" fontWeight="600" textAnchor="middle" fill="#171717">Los Angeles</text>
     <text x="150" y="10" fontSize="9" textAnchor="middle" fill="#525252">N</text>
     <text x="150" y="294" fontSize="9" textAnchor="middle" fill="#525252">30 mi reference ring</text>
   </svg>
@@ -73,7 +73,7 @@ export default function AudienceLens({ contacts, onReview }: { contacts: Contact
     <p className="text-sm text-neutral-600">{scenarios[scenario].description}</p>
     <div className="grid lg:grid-cols-2 border border-neutral-200">
       <div className="bg-[#f5f5f0] p-3 sm:p-5 border-b lg:border-b-0 lg:border-r border-neutral-200">
-        <div className="flex items-center justify-between gap-2 text-xs font-semibold"><span className="flex items-center gap-1.5"><MapPin size={14} aria-hidden="true"/> Austin, TX</span><span>Sample radius</span></div>
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold"><span className="flex items-center gap-1.5"><MapPin size={14} aria-hidden="true"/> Los Angeles, CA</span><span>Sample radius</span></div>
         <Radar contacts={contacts} radius={radius} selected={new Set(eligible.map(c => c.id))}/>
         <div className="flex flex-wrap gap-3 text-xs text-neutral-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-brutal-green"/> Eligible matches</span><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-neutral-400"/> Other mapped contacts</span></div>
         <p className="text-xs text-neutral-600 mt-2">Schematic, not a street map. All locations are fictional. No map service is used here.</p>

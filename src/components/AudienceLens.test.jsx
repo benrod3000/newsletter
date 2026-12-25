@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { selectLensAudience } from './AudienceLens'
 
 const sample = [
-  { id: 'eligible', latitude: 30.2672, longitude: -97.7431, status: 'Eligible', coordinate_source: 'ip_estimate' },
-  { id: 'optout', latitude: 30.2672, longitude: -97.7431, status: 'Unsubscribed', coordinate_source: 'ip_estimate' },
-  { id: 'device', latitude: 30.2672, longitude: -97.7431, status: 'Eligible', coordinate_source: 'browser_reported' },
-  { id: 'unknown', latitude: 30.2672, longitude: -97.7431, status: 'Eligible', coordinate_source: null },
-  { id: 'distant', latitude: 32, longitude: -97.7431, status: 'Eligible', coordinate_source: 'ip_estimate' },
+  { id: 'eligible', latitude: 34.0522, longitude: -118.2437, status: 'Eligible', coordinate_source: 'ip_estimate' },
+  { id: 'optout', latitude: 34.0522, longitude: -118.2437, status: 'Unsubscribed', coordinate_source: 'ip_estimate' },
+  { id: 'device', latitude: 34.0522, longitude: -118.2437, status: 'Eligible', coordinate_source: 'browser_reported' },
+  { id: 'unknown', latitude: 34.0522, longitude: -118.2437, status: 'Eligible', coordinate_source: null },
+  { id: 'distant', latitude: 32, longitude: -118.2437, status: 'Eligible', coordinate_source: 'ip_estimate' },
   { id: 'missing', latitude: null, longitude: null, status: 'Eligible', coordinate_source: null },
 ]
 describe('Audience Lens selection', () => {

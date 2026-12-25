@@ -29,8 +29,8 @@ const tabs = [
 const contacts = Array.from({ length: 200 }, (_, i) => ({
   id: 'sample-' + i,
   email: 'contact' + (i + 1) + '@example.com',
-  latitude: i < 180 ? 30.2672 + Math.sin(i * 2.39996) * (0.015 + (i % 30) * 0.012) : null,
-  longitude: i < 180 ? -97.7431 + Math.cos(i * 2.39996) * (0.02 + (i % 30) * 0.014) : null,
+  latitude: i < 180 ? 34.0522 + Math.sin(i * 2.39996) * (0.015 + (i % 30) * 0.012) : null,
+  longitude: i < 180 ? -118.2437 + Math.cos(i * 2.39996) * (0.02 + (i % 30) * 0.014) : null,
   status: i % 10 === 0 ? 'Unconfirmed' : i % 10 === 1 ? 'Unsubscribed' : 'Eligible',
   health_score: i % 5 === 0 ? 'cold' : 'active',
   source: i % 3 === 0 ? 'CSV import' : 'Capture form',
@@ -38,7 +38,7 @@ const contacts = Array.from({ length: 200 }, (_, i) => ({
 }))
 const eligible = contacts.filter(c => c.status === 'Eligible')
 const mapped = contacts.filter(c => c.latitude !== null)
-const initialArea = [{ lat: 30.2672, lng: -97.7431, radius: 10, city: 'Austin', state: 'TX' }]
+const initialArea = [{ lat: 34.0522, lng: -118.2437, radius: 10, city: 'Los Angeles', state: 'CA' }]
 const match = (areas) => areas.length ? mapped.filter(c => pointInAnyRadius(c.latitude, c.longitude, areas)) : contacts
 const broadcasts = [
   { name: 'Spring events', sent: 144, opens: 62, clicks: 14 },
@@ -158,7 +158,7 @@ export default function DemoPage() {
           </>}
           {tab === 'location' && <>
             <h2 className="text-xl font-semibold">Build a local audience</h2>
-            <p className="text-sm text-neutral-600">Move or resize the Austin radius, then apply it. Overlapping areas count a contact once. Locations in this example are fictional.</p>
+            <p className="text-sm text-neutral-600">Move or resize the Los Angeles radius, then apply it. Overlapping areas count a contact once. Locations in this example are fictional.</p>
             <GeoFilter atlas defaultOpen initialLocations={applied} active={applied.length > 0} subscribers={contacts} total={contacts.length} coverage={{ located: mapped.length, total: contacts.length }} inRange={preview.length ? previewMatches.length : null} emailEligibleInRange={preview.length ? previewMatches.filter(c => c.status === 'Eligible').length : null} onPreview={({ locations }) => setPreview(locations)} onChange={({ locations }) => { setApplied(locations); setReviewed(false); setSimulated(false) }} onClear={() => { setApplied([]); setReviewed(false); setSimulated(false) }}/>
             <div className="grid sm:grid-cols-2 gap-3"><Metric label="Applied selection" value={fmt(selected.length)}/><Metric label="Email-eligible in selection" value={fmt(selected.filter(c => c.status === 'Eligible').length)}/></div>
             <ContactTable rows={selected} onInspect={inspectContact}/>
