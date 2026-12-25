@@ -11,6 +11,8 @@ describe('product documentation', () => {
     render(<MemoryRouter><Quickstart /></MemoryRouter>)
     expect(screen.getByRole('link', { name: 'interactive demo' })).toHaveAttribute('href', '/demo')
     expect(screen.getByText(/fictional contacts and never sends email/i)).toBeInTheDocument()
+    expect(screen.getByText('Identity & sending')).toBeInTheDocument()
+    expect(screen.getByText('Email delivery')).toBeInTheDocument()
     const headings = screen.getAllByRole('heading').map(h => h.textContent)
     expect(headings.indexOf('Choose your audience')).toBeGreaterThan(-1)
     expect(headings.indexOf('Choose your audience')).toBeLessThan(headings.indexOf('Connect your sending account'))
