@@ -1,5 +1,5 @@
 import { formSources } from '../../lib/form-sources'
-import { downloadLink } from '../../lib/download-link'
+import { downloadLink, mayExpire } from '../../lib/download-link'
 import CaptureRetention from '../../components/CaptureRetention'
 import { useEffect, useState, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
@@ -636,6 +636,11 @@ function WorkspaceWidgets({ workspaceId, role }) {
                       className={`w-full min-h-11 px-3 py-2.5 bg-white border text-base focus:outline-2 focus:outline-brutal-green ${errors.download_url ? 'border-brutal-red' : 'border-neutral-300'}`}
                       placeholder={DOWNLOAD_FIELD_COPY[form.type].placeholder}
                     />
+                    {form.type === 'lead_magnet' && !form.asset_id && mayExpire(form.download_url) && (
+                      <p role="status" className="text-sm mt-2 font-medium">
+                        This link may expire. For an ongoing giveaway, use a lasting link or upload a file you’re comfortable sharing publicly.
+                      </p>
+                    )}
                     {errors.download_url && <p id="widget-download-error" role="alert" className="text-xs text-brutal-red mt-1">{errors.download_url}</p>}
                     <p className="text-xs text-neutral-600 mt-1">
                       {form.type === 'lead_magnet' && form.asset_id
