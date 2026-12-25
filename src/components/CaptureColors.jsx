@@ -5,6 +5,7 @@ const fields = [
   ['bg_color','Outer background'],
   ['border_color','Border'],
 ]
+const expand = value => /^#[0-9a-f]{3}$/i.test(value) ? '#' + value.slice(1).split('').map(c=>c+c).join('') : value
 const valid = value => /^#[0-9a-f]{6}$/i.test(value)
 function luminance(hex) {
   const [r,g,b] = hex.slice(1).match(/../g).map(pair=>{
@@ -14,7 +15,7 @@ function luminance(hex) {
   return 0.2126*r + 0.7152*g + 0.0722*b
 }
 export default function CaptureColors({styles, defaults, onChange}) {
-  const colors = {...defaults,...styles}
+  const colors = Object.fromEntries(fields.map(([key])=>[key,expand(styles?.[key] ?? defaults[key])]))
   function set(key,value) { onChange({...styles,[key]:value}) }
   function contrast(key,bg) {
     if (!valid(colors[key]) || !valid(bg)) return null
@@ -43,7 +44,7 @@ export default function CaptureColors({styles, defaults, onChange}) {
         <input type="text" aria-label={label+' hex'} className="min-w-0 w-full border p-2 font-mono text-base"
           value={colors[key]??''} aria-invalid={!valid(colors[key])} onChange={e=>set(key,e.target.value)} />
       </div>
-      {!valid(colors[key]) && <p className="text-sm text-brutal-red">Use six hex digits, for example #123456.</p>}
+      {!valid(colors[key]) && <p className="text-sm text-brutal-red">Use three or six hex digits, for example #123456.</p>}
       {key==='button_text_color' && contrast(key,colors.primary_color)}
       {key==='text_color' && contrast(key,'#ffffff')}
     </div>)}
