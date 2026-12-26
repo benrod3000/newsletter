@@ -38,7 +38,7 @@ function resolvePostLoginDestination() {
   return '/dashboard'
 }
 
-export default function LoginPage() {
+export default function LoginPage({ pendingChallenge = '' }) {
   const location = useLocation()
   // Handed over by signup's "account already exists" path, so the address is
   // not typed twice.
@@ -50,9 +50,9 @@ export default function LoginPage() {
   // way regardless of whether the failure came from the API or from this form.
   const [error, setError] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
-  const [totpRequired, setTotpRequired] = useState(false)
+  const [totpRequired, setTotpRequired] = useState(Boolean(pendingChallenge))
   const [totpCode, setTotpCode] = useState('')
-  const [partialToken, setPartialToken] = useState('')
+  const [partialToken, setPartialToken] = useState(pendingChallenge)
   const [turnstileToken, setTurnstileToken] = useState('')
   const [turnstileError, setTurnstileError] = useState('')
   const [showWorkspaceField, setShowWorkspaceField] = useState(false)
@@ -65,6 +65,7 @@ export default function LoginPage() {
   // Declared after the state it sets - previously these effects sat above the
   // useState calls and referenced the setters before declaration.
   useEffect(() => {
+    if (pendingChallenge) return
     const params = new URLSearchParams(window.location.hash.replace('#', ''))
     if (params.get('requires_totp') === 'true') {
       setTotpRequired(true)
@@ -84,7 +85,7 @@ export default function LoginPage() {
     if (oauthError) {
       setError({ message: OAUTH_ERROR_MESSAGES[oauthError] || OAUTH_ERROR_MESSAGES.default })
     }
-  }, [])
+  }, [pendingChallenge])
 
   const retryIn = useRetryCountdown(error?.retryAfter)
   const rateLimited = retryIn > 0
@@ -160,7 +161,7 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const API_BASE = import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app'
+      const API_BASE = pendingChallenge ? window.location.origin : (import.meta.env.VITE_API_URL || 'https://newsletter-core.vercel.app')
       const res = await fetch(`${API_BASE}/api/auth/totp/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
