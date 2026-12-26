@@ -17,8 +17,8 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-async function review() {
-  render(<SendFlow campaign={campaign} workspaceId="workspace" ownEmail="test@example.invalid" onClose={vi.fn()} onSent={vi.fn()} />)
+async function review(lists = []) {
+  render(<SendFlow lists={lists} campaign={campaign} workspaceId="workspace" ownEmail="test@example.invalid" onClose={vi.fn()} onSent={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: /looks right/i }))
   fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
   fireEvent.click(await screen.findByRole('button', { name: /i checked it/i }))
@@ -57,6 +57,34 @@ describe('broadcast final review', () => {
     expect(m.schedule).not.toHaveBeenCalled()
   })
 
+  it('shows a persistent sandbox explanation and blocks review', async () => {
+    m.test.mockRejectedValue({response:{data:{error:'Sandbox is on. No test email was sent.'}}})
+    render(<SendFlow campaign={campaign} workspaceId="workspace" ownEmail="test@example.invalid" onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', {name:/looks right/i}))
+    fireEvent.click(screen.getByRole('button', {name:'Send test'}))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sandbox is on')
+    expect(screen.getByRole('button',{name:/send a test first/i})).toBeDisabled()
+    expect(m.estimate).not.toHaveBeenCalled()
+  })
+  it('requires a new test after editing the test address', async () => {
+    render(<SendFlow campaign={campaign} workspaceId="workspace" ownEmail="test@example.invalid" onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', {name:/looks right/i}))
+    fireEvent.click(screen.getByRole('button', {name:'Send test'}))
+    await screen.findByRole('button',{name:/i checked it/i})
+    fireEvent.change(screen.getByLabelText('Test recipient email'),{target:{value:'other@example.invalid'}})
+    expect(screen.getByRole('button',{name:/send a test first/i})).toBeDisabled()
+  })
+  it('names the selected list and stops a same-size list swap', async () => {
+    const list = id => ({data:{count:10,audience:'list:'+id,filters:{list_id:id}}})
+    m.estimate.mockResolvedValueOnce(list('la')).mockResolvedValue(list('sd'))
+    await review([{id:'la',name:'Los Angeles'},{id:'sd',name:'San Diego'}])
+    expect(screen.getByText('List: Los Angeles')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button',{name:'Send to 10'}))
+    expect(await screen.findByText('List: San Diego')).toBeInTheDocument()
+    expect(m.send).not.toHaveBeenCalled()
+    expect(m.schedule).not.toHaveBeenCalled()
+  })
   it('submits only after a fresh matching estimate', async () => {
     await review()
     fireEvent.click(screen.getByRole('checkbox'))

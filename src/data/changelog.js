@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Which list did I pick?",
+          body: "I added the list name to the final review. If you change the test address, you’ll need to send another test before you can continue.",
+        },
+        {
           title: "Your first draft",
           body: "I fixed a bug that could save the subject and leave the message behind. Save Draft now keeps the subject, audience and email together on the first click.",
         },

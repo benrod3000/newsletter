@@ -21,7 +21,7 @@ export function contentFingerprint(campaign) {
 }
 
 /** Why the count is what it is, so the number is checkable rather than trusted. */
-export function describeFilters(estimate) {
+export function describeFilters(estimate, lists = []) {
   const f = estimate?.filters || {}
   const parts = []
 
@@ -31,9 +31,14 @@ export function describeFilters(estimate) {
     all: 'Everyone',
     claimed_offer: 'People who claimed an offer',
   }
-  parts.push(audienceLabels[estimate?.audience] || estimate?.audience || 'Confirmed subscribers')
-
-  if (f.list_id) parts.push('in a specific list')
+  const audience = estimate?.audience
+  const listId = f.list_id || (audience?.startsWith('list:') ? audience.slice(5) : null)
+  if (listId) {
+    const name = lists.find(list => list.id === listId)?.name
+    parts.push(name ? `List: ${name}` : `List ID: ${listId}`)
+  } else {
+    parts.push(audienceLabels[audience] || audience || 'Audience unavailable')
+  }
   if (f.country) parts.push(`in ${f.country}`)
   if (f.regions?.length) parts.push(`in ${f.regions.join(', ')}`)
   if (f.cities?.length) parts.push(`in ${f.cities.join(', ')}`)

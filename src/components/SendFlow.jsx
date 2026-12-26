@@ -39,7 +39,7 @@ const STEPS = [
  * and reopening the flow requires a fresh test, which is the safe direction to
  * fail and avoids resetting five pieces of state in an effect.
  */
-export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onSent }) {
+export default function SendFlow({ campaign, lists = [], workspaceId, ownEmail, onClose, onSent }) {
   const toast = useToast()
   const [step, setStep] = useState('preview')
   const [testEmail, setTestEmail] = useState(ownEmail || '')
@@ -51,6 +51,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
   const [estimateLoading, setEstimateLoading] = useState(false)
   const [estimateError, setEstimateError] = useState(null)
   const [sending, setSending] = useState(false)
+  const [testError, setTestError] = useState(null)
   const [reviewNotice, setReviewNotice] = useState(null)
   const [acknowledged, setAcknowledged] = useState(false)
   const [testedAddress, setTestedAddress] = useState(null)
@@ -140,6 +141,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
     testLock.current = true
     setTestedFingerprint(null)
     setReviewReceipt(null)
+    setTestError(null)
     setTestedAddress(null)
     setTesting(true)
     try {
@@ -153,10 +155,13 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
       setReviewRevision(result.revision)
       setTestedFingerprint(fingerprint)
       setTestedAddress(email)
-      toast.addToast(`Test sent to ${email}. Check it renders before continuing.`, 'success')
+      toast.addToast(`Test accepted for ${email}. Check your inbox.`, 'success')
     } catch (err) {
       const msg = err?.response?.data?.error
-      toast.addToast(typeof msg === 'object' ? msg?.message : msg || err?.message || 'Failed to send test', 'error')
+      const reason = (typeof msg === 'string' ? msg : msg?.message) || err?.message
+      const message = typeof reason === 'string' ? reason : 'Failed to send test'
+      setTestError(message)
+      toast.addToast(message, 'error')
     } finally {
       testLock.current = false
       setTesting(false)
@@ -306,7 +311,14 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                 <input
                   type="email"
                   value={testEmail}
-                  onChange={(e) => setTestEmail(e.target.value)}
+                  disabled={testing}
+                  onChange={(e) => {
+                    setTestEmail(e.target.value)
+                    setTestError(null)
+                    setReviewReceipt(null)
+                    setTestedFingerprint(null)
+                    setTestedAddress(null)
+                  }}
                   placeholder="you@example.com"
                   aria-label="Test recipient email"
                   className="flex-1 min-w-[140px] px-3 py-3 bg-brutal-bg border border-neutral-200 text-sm focus-visible:outline-2 focus:bg-brutal-yellow/10"
@@ -316,10 +328,11 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                 </Btn>
               </div>
 
+              {testError && <p role="alert" className="text-sm text-brutal-red">{testError}</p>}
               {testValid && (
                 <div className="border-3 border-brutal-green bg-brutal-green/5 p-3 flex items-start gap-2">
                   <CheckCircle size={16} className="text-brutal-green shrink-0 mt-0.5" />
-                  <p className="text-xs font-bold">Test sent. Open it and check it looks right before continuing.</p>
+                  <p className="text-xs font-bold">Test accepted for {testedAddress}. Check your inbox and review the email before continuing.</p>
                 </div>
               )}
 
@@ -366,7 +379,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
 
                   <div className="border border-neutral-200 p-3 space-y-1">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Matching</p>
-                    <p className="text-xs font-bold">{describeFilters(estimate)}</p>
+                    <p className="text-xs font-bold">{describeFilters(estimate, lists)}</p>
                   </div>
 
                   {recipientCount === 0 && (
@@ -389,7 +402,7 @@ export default function SendFlow({ campaign, workspaceId, ownEmail, onClose, onS
                 <Row label="Subject" value={campaign?.subject} />
                 <Row label="Recipients" value={recipientCount?.toLocaleString()} />
                 <Row label="Test sent to" value={testValid ? testedAddress : 'Not tested'} />
-                <Row label="Audience" value={describeFilters(estimate)} />
+                <Row label="Audience" value={describeFilters(estimate, lists)} />
               </div>
 
               <fieldset disabled={sending} className="space-y-2">
