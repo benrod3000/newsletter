@@ -25,13 +25,14 @@ def setup():
     docker("network", "create", prefix)
     docker("run", "-d", "--name", db, "--network", prefix,
            "-e", "MARIADB_RANDOM_ROOT_PASSWORD=1", "-e", "MARIADB_DATABASE=wp",
-           "-e", "MARIADB_USER=wp", "-e", "MARIADB_PASSWORD=" + password, "mariadb:11.4")
+           "-e", "MARIADB_USER=wp", "-e", "MARIADB_PASSWORD=" + password, "mariadb:11.4@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0")
     docker("run", "-d", "--name", wp, "--network", prefix,
            "-p", "127.0.0.1:8877:80", "-e", "WORDPRESS_DB_HOST=" + db,
            "-e", "WORDPRESS_DB_NAME=wp", "-e", "WORDPRESS_DB_USER=wp",
            "-e", "WORDPRESS_DB_PASSWORD=" + password,
-           "-e", "WORDPRESS_CONFIG_EXTRA=define('WP_HTTP_BLOCK_EXTERNAL',true);define('DISABLE_WP_CRON',true);",
-           "wordpress:php8.3-apache")
+           "-e", "WORDPRESS_CONFIG_EXTRA=define('WP_HTTP_BLOCK_EXTERNAL',true);define('DISABLE_WP_CRON',true);"
+                 f"define('WP_HOME','{site}');define('WP_SITEURL','{site}');",
+           "wordpress:php8.3-apache@sha256:02ef7e6591ddaf2d34d17412c4b2119a49097a125739e59ff4cac4c7866e47e8")
     for _ in range(60):
         try:
             with urllib.request.urlopen(site + "/wp-admin/install.php", timeout=3) as response:
@@ -43,6 +44,8 @@ def setup():
         raise RuntimeError("WordPress did not start")
     docker("cp", str(plugin), wp + ":/var/www/html/wp-content/plugins/veloce-forms")
     docker("exec", "-i", "-u", "www-data", wp, "php", stdin="""<?php
+$_SERVER['HTTP_HOST'] = '127.0.0.1:8877';
+$_SERVER['REQUEST_URI'] = '/wp-admin/install.php';
 define('WP_INSTALLING', true);
 require 'wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -74,6 +77,7 @@ def edit(browser):
     ready = """() => window.wp?.blocks?.getBlockType('veloce/form')
       && wp.data.select('core/editor')?.getCurrentPostId()"""
     page.wait_for_function(ready)
+    print("Editor loaded", flush=True)
     # Use Gutenberg's own block serializer, save action and REST persistence.
     post_id = page.evaluate("""async () => {
         const edit = wp.data.dispatch('core/editor');
@@ -89,6 +93,7 @@ def edit(browser):
         return wp.data.select('core/editor').getCurrentPostId();
     }""")
     assert isinstance(post_id, int)
+    print("Saved local page", post_id, flush=True)
     page.goto(site + "/wp-admin/post.php?post=" + str(post_id) + "&action=edit")
     page.wait_for_function(ready)
     page.wait_for_function("() => wp.data.select('core/block-editor').getBlocks().length === 3")
@@ -161,6 +166,8 @@ def visitors(browser, url):
         assert len(posts)==2
         print('WordPress block, shortcode and hosted fallback passed', width)
         context.close()
+
+
 try:
     setup()
     with sync_playwright() as pw:
