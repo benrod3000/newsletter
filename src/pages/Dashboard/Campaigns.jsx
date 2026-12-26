@@ -309,12 +309,13 @@ function WorkspaceBroadcasts({ workspaceId, email, role }) {
     let id = editingId
     try {
       if (id === 'new') {
-        const { data } = await campaignsAPI.create(workspaceId, { title: editSubject.slice(0, 60), subject: editSubject, audience: editAudience })
-        id = data?.campaign?.id
+        const { data } = await campaignsAPI.create(workspaceId, { title: editSubject.slice(0, 60), ...fields })
+        id = data?.id
         if (!id) throw new Error('Draft ID missing')
         setEditingId(id)
+      } else {
+        await campaignsAPI.update(workspaceId, id, fields)
       }
-      await campaignsAPI.update(workspaceId, id, fields)
       setEditCampaign(prev => ({ ...prev, ...fields, id, status: 'draft' }))
       if (!automatic) toast.addToast('Draft saved', 'success')
       if (!automatic) await loadCampaigns()
