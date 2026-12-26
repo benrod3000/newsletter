@@ -158,8 +158,24 @@ def visitors(browser, url):
             assert posts[-1]['displayed_subscription'] == (index == 0)
             assert posts[-1]['analytics_consent'] is False
             assert 'browser_latitude' not in posts[-1]
-        with context.expect_page(timeout=8000) as popup:
-            form.locator('a[href="https://example.invalid/file"]').click()
+        # The success view changes the frame's height. Wait for the parent theme
+        # to finish reflowing before clicking inside the cross-origin frame.
+        link = form.locator('a[href="https://example.invalid/file"]')
+        assert link.get_attribute('target') == '_blank'
+        element.evaluate("el => el.scrollIntoView({block:'center',behavior:'instant'})")
+        page.wait_for_function("""() => {
+            const el = document.querySelectorAll('iframe[data-veloce-form]')[1];
+            const rect = el.getBoundingClientRect();
+            const key = [rect.top,rect.height,window.scrollY].join('/');
+            window.stableFrames = key === window.frameKey ? window.stableFrames + 1 : 0;
+            window.frameKey = key;
+            return window.stableFrames >= 12;
+        }""")
+        print("Download geometry", width, element.bounding_box(), link.bounding_box(), flush=True)
+        page.on("console", lambda msg: print(msg.text[:150]) if msg.type == 'error' else None)
+        with context.expect_page(timeout=10000) as popup:
+            link.click()
+            print("Download click observed", link.evaluate("el => document.activeElement === el"), flush=True)
         popup.value.get_by_text('Synthetic file').wait_for(timeout=8000)
         page.locator('a[href$="/fixture-link"]').click()
         page.locator('input[type=email]').wait_for()
