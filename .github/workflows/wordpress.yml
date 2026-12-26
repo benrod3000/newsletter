@@ -1,0 +1,23 @@
+name: WordPress Plugin Check
+on:
+  pull_request:
+    paths:
+      - 'wordpress/veloce-forms/**'
+      - '.github/workflows/wordpress.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          php -l wordpress/veloce-forms/veloce-forms.php
+          node --check wordpress/veloce-forms/editor.js
+          node --check wordpress/veloce-forms/view.js
+      - uses: WordPress/plugin-check-action@v1
+        with:
+          build-dir: './wordpress/veloce-forms'
