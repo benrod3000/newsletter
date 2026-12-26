@@ -9,11 +9,11 @@
  * Shape:
  *   { date: 'Month D, YYYY', items: [{ title, body, list?: string[] }] }
  *
- * Write like Ben explaining a change to an artist manager over coffee.
- * Start with a real question or a specific fix. Try “Was it the Story or
- * the link in your bio?” Use “I” for a choice or fix when it helps and
- * “you” for what someone can do. Keep details like what a number counts
- * and what a demo cannot do. Skip sales copy, em dashes and invented stories.
+ * Follow September 19 and 20, 2026. Give each change its own dated entry
+ * and a descriptive headline. Explain what got in the way and what changed
+ * in a short paragraph. Add practical details as bullets when useful.
+ * Write like Ben talking to an artist manager. Skip sales copy, invented
+ * stories and em dashes. Keep the limits of what was verified clear.
  *
  * Two rules worth keeping:
  *
@@ -29,6 +29,28 @@
  * Add an entry as part of shipping, not afterwards.
  */
 export const CHANGELOG = [
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
+          title: 'One-click unsubscribe for broadcasts sent through Resend',
+          body: 'The unsubscribe link at the bottom of the email worked, but when I checked a broadcast in Gmail, the two headers that let you unsubscribe from your inbox were missing. I fixed that and sent another one to check.',
+          list: [
+            'Both headers came through in Gmail. Your email app decides whether to show the button.',
+            'The link at the bottom still takes you to a page where you can unsubscribe or just turn off tracking.',
+          ],
+        },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
+          title: 'Unsubscribe from a giveaway email without opening a second page',
+          body: 'If someone signed up for your list to get a download, their email app was given the same link you’d click in the footer. That page waits for a confirmation. The app now gets a separate link so it can process a one-click unsubscribe directly.',
+        },
+      ],
+    },
     {
       date: "December 25, 2026",
       items: [
