@@ -17,6 +17,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-node@v4
         with:
@@ -51,6 +53,10 @@ jobs:
         if: github.event_name == 'pull_request'
         timeout-minutes: 8
         run: |
+          if git diff --quiet HEAD^1 HEAD -- integrations/wordpress/ scripts/check-wordpress.py scripts/check-capture.py src/pages/WidgetForm.jsx src/pages/Dashboard/Widgets.jsx src/hooks/use-embed-height.js src/index.css .github/workflows/ci.yml; then
+            echo "No WordPress or capture changes"
+            exit 0
+          fi
           export CHROME_BIN="$(command -v google-chrome)"
           cd dist
           "$RUNNER_TEMP/browser/bin/python" ../scripts/check-wordpress.py
