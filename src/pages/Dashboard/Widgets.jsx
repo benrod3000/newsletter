@@ -1,6 +1,7 @@
 import CaptureColors from '../../components/CaptureColors'
+import WordPressInstall from '../../components/WordPressInstall'
 import { formSources } from '../../lib/form-sources'
-import { downloadLink } from '../../lib/download-link'
+import { downloadLink, mayExpire } from '../../lib/download-link'
 import CaptureRetention from '../../components/CaptureRetention'
 import { useEffect, useState, useRef } from 'react'
 import { useAuthStore } from '../../stores/authStore'
@@ -422,7 +423,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
     // follow the widget's own border colour, since it is written into the host
     // page once and never updated when the widget is restyled.
     const code = [
-      `<iframe id="veloce-${widgetId}" src="${EMBED_BASE}/${widgetId}"`,
+      `<iframe title="Signup form" id="veloce-${widgetId}" src="${EMBED_BASE}/${widgetId}"`,
       `  width="100%" height="${h}" frameborder="0" allow="geolocation"`,
       `  style="border:0; width:100%; max-width:100%; display:block"></iframe>`,
       `<script>`,
@@ -606,6 +607,11 @@ function WorkspaceWidgets({ workspaceId, role }) {
                       className={`w-full min-h-11 px-3 py-2.5 bg-white border text-base focus:outline-2 focus:outline-brutal-green ${errors.download_url ? 'border-brutal-red' : 'border-neutral-300'}`}
                       placeholder={DOWNLOAD_FIELD_COPY[form.type].placeholder}
                     />
+                    {form.type === 'lead_magnet' && !form.asset_id && mayExpire(form.download_url) && (
+                      <p role="status" className="text-sm mt-2 font-medium">
+                        This link may expire. For an ongoing giveaway, use a lasting link or upload a file you’re comfortable sharing publicly.
+                      </p>
+                    )}
                     {errors.download_url && <p id="widget-download-error" role="alert" className="text-xs text-brutal-red mt-1">{errors.download_url}</p>}
                     <p className="text-xs text-neutral-600 mt-1">
                       {form.type === 'lead_magnet' && form.asset_id
@@ -996,7 +1002,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                   {/* Embed code panel (inline expand) */}
                   {showEmbed === w.id && (
                     <div className="border-t-3 border-brutal-fg bg-brutal-surface p-6 space-y-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap gap-2 items-center justify-between">
                         <p className="text-xs font-bold uppercase tracking-wider">Embed Code</p>
                         <div className="flex gap-2">
                           <button
@@ -1017,11 +1023,12 @@ function WorkspaceWidgets({ workspaceId, role }) {
                           </button>
                         </div>
                       </div>
+                      <WordPressInstall url={w.is_active === false ? null : EMBED_BASE + '/' + encodeURIComponent(w.id)} />
                       <pre className="bg-brutal-fg text-brutal-yellow p-4 text-xs font-mono overflow-x-auto whitespace-pre select-all">
 {buildEmbedCode(w.id, w.size, Object.keys(w.fields || { email: {} }).length)}
                       </pre>
                       <p className="text-[10px] font-bold text-brutal-muted uppercase">
-                        Paste this anywhere on your site. The frame resizes itself to fit the form.
+                        Automatic resizing requires the script. Check the published page after saving.
                       </p>
                       {w.collect_location !== false && <p className="text-[10px] font-bold text-brutal-green uppercase">
                         Approximate location is collected from IP. Sharing device location is optional.
