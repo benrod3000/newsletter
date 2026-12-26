@@ -33,6 +33,18 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Still waiting for the download email?",
+          body: "If the form has a file link for you, tap “Didn’t get the email?” to open it without signing up again. I also added a heads-up in Capture Forms for links that look like they might expire.",
+        },
+        {
+          title: "I already filled that in.",
+          body: "Sometimes your browser filled in a signup form and Veloce missed the change. I fixed that. If your connection drops, you can also retry with the same answers without starting a second request.",
+        },
+        {
+          title: "Did WordPress cut off your form?",
+          body: "Open Embed in Capture Forms and pick your WordPress setup. I added a checklist for testing the page after you save it. If WordPress strips out the code, you can grab the form link there and put it on a button.",
+        },
+        {
           title: "Can you read the button?",
           body: "I added a quick fix for hard-to-read text in Capture Forms. You can reset one color without losing the others and preview what people see if they miss a field or can’t get their download.",
         },
