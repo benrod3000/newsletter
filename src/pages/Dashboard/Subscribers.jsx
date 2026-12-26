@@ -1449,11 +1449,11 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
                     <td className="p-3 text-right hidden sm:table-cell" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => setConfirmRemoveId(s.id)}
-                        disabled={removingId === s.id || s.suppressed}
-                        title={s.suppressed ? 'Protected to preserve opt-out history' : undefined}
+                        disabled={removingId === s.id || s.suppressed !== false || s.consent_email_marketing !== true}
+                        title={s.suppressed !== false || s.consent_email_marketing !== true ? 'Protected to preserve opt-outs and missing email permission' : undefined}
                         className="text-xs font-medium text-neutral-600 hover:text-brutal-red disabled:opacity-50"
                       >
-                        {s.suppressed ? 'Protected' : removingId === s.id ? 'Removing...' : 'Remove'}
+                        {s.suppressed !== false || s.consent_email_marketing !== true ? 'Protected' : removingId === s.id ? 'Removing...' : 'Remove'}
                       </button>
                     </td>
                   </tr>
@@ -1509,7 +1509,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       <ConfirmModal
         open={confirmBulkRemove}
         title={`Delete ${selectedIds.size} contact${selectedIds.size === 1 ? '' : 's'}`}
-        message="This removes eligible contacts, their notes, tags and list memberships. Suppressed contacts stay protected. Form submissions and campaign history can still contain email addresses. You can’t undo this."
+        message="This removes eligible contacts, their notes, tags and list memberships. Suppressed contacts and contacts without email permission stay on file. Form submissions and campaign history can still contain email addresses. You can’t undo this."
         confirmLabel={`Delete ${selectedIds.size}`}
         danger
         onConfirm={bulkRemove}
