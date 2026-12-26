@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 26, 2026',
       items: [
         {
+          title: 'GitHub sign-in is for existing accounts',
+          body: 'GitHub is no longer an option for creating a new Veloce account. If you already signed up using GitHub, you can still sign in. New customers can create an account with email or Google.',
+        },
+        {
           title: 'One-click unsubscribe for broadcasts sent through Resend',
           body: 'The unsubscribe link at the bottom of the email worked, but when I checked a broadcast in Gmail, the two headers that let you unsubscribe from your inbox were missing. I fixed that and sent another one to check.',
           list: [
