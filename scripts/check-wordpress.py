@@ -15,6 +15,7 @@ plugin = (Path(__file__).resolve().parents[1] / "integrations/wordpress/veloce-f
 prefix = "veloce-" + uuid.uuid4().hex[:12]
 db, wp = prefix + "-db", prefix + "-wp"
 password = secrets.token_urlsafe(32)
+db_password = secrets.token_urlsafe(32)
 
 
 def docker(*args, stdin=None, check=True):
@@ -25,11 +26,11 @@ def setup():
     docker("network", "create", prefix)
     docker("run", "-d", "--name", db, "--network", prefix,
            "-e", "MARIADB_RANDOM_ROOT_PASSWORD=1", "-e", "MARIADB_DATABASE=wp",
-           "-e", "MARIADB_USER=wp", "-e", "MARIADB_PASSWORD=" + password, "mariadb:11.4@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0")
+           "-e", "MARIADB_USER=wp", "-e", "MARIADB_PASSWORD=" + db_password, "mariadb:11.4@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0")
     docker("run", "-d", "--name", wp, "--network", prefix,
            "-p", "127.0.0.1:8877:80", "-e", "WORDPRESS_DB_HOST=" + db,
            "-e", "WORDPRESS_DB_NAME=wp", "-e", "WORDPRESS_DB_USER=wp",
-           "-e", "WORDPRESS_DB_PASSWORD=" + password,
+           "-e", "WORDPRESS_DB_PASSWORD=" + db_password,
            "-e", "WORDPRESS_CONFIG_EXTRA=define('WP_HTTP_BLOCK_EXTERNAL',true);define('DISABLE_WP_CRON',true);"
                  f"define('WP_HOME','{site}');define('WP_SITEURL','{site}');",
            "wordpress:php8.3-apache@sha256:02ef7e6591ddaf2d34d17412c4b2119a49097a125739e59ff4cac4c7866e47e8")
@@ -43,14 +44,14 @@ def setup():
     else:
         raise RuntimeError("WordPress did not start")
     docker("cp", str(plugin), wp + ":/var/www/html/wp-content/plugins/veloce-forms")
-    docker("exec", "-i", "-u", "www-data", wp, "php", stdin="""<?php
+    docker("exec", "-i", "-u", "www-data", "-e", "TEST_LOGIN=" + password, wp, "php", stdin="""<?php
 $_SERVER['HTTP_HOST'] = '127.0.0.1:8877';
 $_SERVER['REQUEST_URI'] = '/wp-admin/install.php';
 define('WP_INSTALLING', true);
 require 'wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 add_filter('pre_wp_mail', '__return_true');
-wp_install('Veloce CI', 'editorfixture', 'editor@example.invalid', false, '', getenv('WORDPRESS_DB_PASSWORD'));
+wp_install('Veloce CI', 'editorfixture', 'editor@example.invalid', false, '', getenv('TEST_LOGIN'));
 echo 'WordPress ' . get_bloginfo('version') . ' / PHP ' . PHP_VERSION . PHP_EOL;
 """)
     docker("exec", "-i", "-u", "www-data", wp, "php", stdin="""<?php
@@ -110,7 +111,7 @@ def edit(browser):
 def visitors(browser, url):
     for width in (375, 1280):
         context = browser.new_context(viewport={'width':width,'height':820}, service_workers='block')
-        posts = []
+        posts, hosted = [], []
         def intercept(route):
             req = route.request
             u = urlparse(req.url)
@@ -118,6 +119,7 @@ def visitors(browser, url):
                 return route.continue_()
             if u.hostname == 'newsletter.brod3000.com':
                 if u.path.startswith('/w/fixture-'):
+                    hosted.append(u.path)
                     return route.fulfill(path='index.html')
                 if u.path.startswith('/assets/') and Path(u.path[1:]).is_file():
                     return route.fulfill(path=u.path[1:])
@@ -171,15 +173,19 @@ def visitors(browser, url):
             window.frameKey = key;
             return window.stableFrames >= 12;
         }""")
-        print("Download geometry", width, element.bounding_box(), link.bounding_box(), flush=True)
-        page.on("console", lambda msg: print(msg.text[:150]) if msg.type == 'error' else None)
         with context.expect_page(timeout=10000) as popup:
             link.click()
-            print("Download click observed", link.evaluate("el => document.activeElement === el"), flush=True)
         popup.value.get_by_text('Synthetic file').wait_for(timeout=8000)
+        assert sorted(hosted) == ['/w/fixture-classic', '/w/fixture-inline'], hosted
         page.locator('a[href$="/fixture-link"]').click()
         page.locator('input[type=email]').wait_for()
-        assert len(posts)==2
+        assert hosted[-1] == '/w/fixture-link' and len(hosted) == 3
+        assert len(posts) == 2
+        page.locator('input[type=email]').fill('link-only@example.invalid')
+        page.get_by_text('Join list', exact=True).click()
+        page.get_by_text('Signup received', exact=True).wait_for()
+        assert len(posts) == 3 and posts[-1]['email'] == 'link-only@example.invalid'
+        assert posts[-1]['displayed_subscription'] and not posts[-1]['analytics_consent']
         print('WordPress block, shortcode and hosted fallback passed', width)
         context.close()
 
