@@ -10,7 +10,7 @@ vi.mock('../../components/useCommandAction',()=>({useCommandAction:()=>({action:
 vi.mock('../../components/EmailEditor',()=>({default:({readOnly,onSave})=><button disabled={readOnly} onClick={onSave}>Save Draft</button>}))
 const sent={id:'sent',title:'Past broadcast',subject:'Past subject',status:'sent',audience:'confirmed',editor_html:'<p>Past</p>'}
 const scheduled={id:'scheduled',title:'Upcoming broadcast',subject:'Upcoming subject',status:'scheduled',audience:'confirmed',scheduled_for:'2027-01-01T10:00:00Z'}
-beforeEach(()=>{vi.resetAllMocks();m.list.mockResolvedValue({data:{campaigns:[sent,scheduled]}});m.create.mockResolvedValue({data:{campaign:{id:'new-id',status:'draft'}}});m.update.mockResolvedValue({data:{status:'draft'}})})
+beforeEach(()=>{vi.resetAllMocks();m.list.mockResolvedValue({data:{campaigns:[sent,scheduled]}});m.create.mockResolvedValue({data:{id:'new-id',status:'draft'}});m.update.mockResolvedValue({data:{status:'draft'}})})
 afterEach(cleanup)
 function page(){render(<MemoryRouter><CampaignsPage/></MemoryRouter>)}
 describe('broadcast draft workflow',()=>{
@@ -37,7 +37,13 @@ describe('broadcast draft workflow',()=>{
     fireEvent.click(screen.getByRole('button',{name:'New broadcast'}))
     fireEvent.change(screen.getByLabelText('Subject Line'),{target:{value:'My draft'}})
     fireEvent.click(await screen.findByRole('button',{name:'Save Draft'}))
-    await waitFor(()=>expect(m.update).toHaveBeenCalledWith('workspace','new-id',expect.objectContaining({subject:'My draft'})))
+    await waitFor(()=>expect(m.create).toHaveBeenCalledWith('workspace',{title:'My draft',subject:'My draft',audience:'confirmed',editor_html:''}))
+    await waitFor(()=>expect(m.toast).toHaveBeenCalledWith('Draft saved','success'))
+    expect(m.update).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Subject Line'),{target:{value:'Revised'}})
+    fireEvent.click(screen.getByRole('button',{name:'Save Draft'}))
+    await waitFor(()=>expect(m.update).toHaveBeenCalledWith('workspace','new-id',expect.objectContaining({subject:'Revised'})))
+    expect(m.create).toHaveBeenCalledTimes(1)
     await waitFor(()=>expect(screen.getByRole('button',{name:'Save Draft'})).toBeEnabled())
     expect(screen.getByLabelText('Subject Line')).not.toHaveAttribute('readonly')
   })
