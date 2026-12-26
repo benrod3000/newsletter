@@ -34,7 +34,24 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('workspace settings', () => {
+  it('blocks tests until refresh confirms live mode for the saved provider', async () => {
+    m.providerStatus.mockRejectedValueOnce(new Error('Offline'))
+    render(<SettingsPage/>)
+    const test = await screen.findByRole('button', {name:'Test Provider'})
+    await screen.findByText(/Refresh status to confirm sandbox/)
+    expect(test).toBeDisabled()
+    for (const status of [{provider:'sendgrid'}, {provider:'sendgrid',sandbox_mode:true}, {provider:'resend',sandbox_mode:false}, {provider:'sendgrid',sandbox_mode:false}]) {
+      m.providerStatus.mockResolvedValue({data:status})
+      const refresh = screen.getByRole('button',{name:/Refresh status/i})
+      fireEvent.click(refresh)
+      expect(test).toBeDisabled()
+      await waitFor(() => expect(refresh).toBeEnabled())
+      expect(test.disabled).toBe(status.provider !== 'sendgrid' || status.sandbox_mode !== false)
+    }
+    expect(m.testProvider).not.toHaveBeenCalled()
+  })
   it('does not test saved credentials while unsaved changes are visible',async()=>{
+    m.providerStatus.mockResolvedValue({data:{provider:'sendgrid',sandbox_mode:false}})
     render(<SettingsPage/>)
     fireEvent.change(await screen.findByDisplayValue('Workspace A'),{target:{value:'New sender'}})
     const test=screen.getByRole('button',{name:'Test Provider'})

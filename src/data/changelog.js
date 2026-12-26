@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Is sandbox mode off?",
+          body: "I made Test Provider wait for an answer. If the check fails, hit Refresh status in Settings before trying again.",
+        },
+        {
           title: "Still waiting for the download email?",
           body: "If the form has a file link for you, tap “Didn’t get the email?” to open it without signing up again. I also added a heads-up in Capture Forms for links that look like they might expire.",
         },

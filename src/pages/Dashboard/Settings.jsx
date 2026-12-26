@@ -410,8 +410,11 @@ function WorkspaceSettings({ workspaceId, role }) {
     }
   }
 
+  const testModeVerified = !providerStatusLoading && providerStatus?.sandbox_mode === false &&
+    providerStatus.provider === baseline.current?.email_provider
+
   async function testProvider() {
-    if (providerStatus?.sandbox_mode === true) return
+    if (!testModeVerified) return
     if (!canManage || !brandingLoaded || saveLock.current || testSending || Object.keys(buildBrandingPatch(branding, baseline.current)).length) return
     saveLock.current = true
     setTestSending(true)
@@ -759,12 +762,13 @@ function WorkspaceSettings({ workspaceId, role }) {
                 variant="secondary"
                 size="lg"
                 onClick={testProvider}
-                disabled={providerStatus?.sandbox_mode === true || testSending || pendingChanges > 0}
+                disabled={!testModeVerified || testSending || pendingChanges > 0}
                 loading={testSending}
               >
                 {testSending ? 'Testing...' : 'Test Provider'}
               </Btn>
             </div>
+            {!testModeVerified && !providerStatusLoading && providerStatus?.sandbox_mode !== true && <p role="status">Refresh status to confirm sandbox mode is off before sending a test.</p>}
             {providerTestResult && !pendingChanges && <p role="status" className="text-sm text-neutral-600">{providerTestResult}</p>}
           </section>
         </fieldset>
