@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Your first draft",
+          body: "I fixed a bug that could save the subject and leave the message behind. Save Draft now keeps the subject, audience and email together on the first click.",
+        },
+        {
           title: "Why can’t I remove this contact?",
           body: "If someone opted out or didn’t give you permission to email them, I keep that record so a later CSV import can’t sign them up by mistake.",
         },

@@ -16,6 +16,7 @@ def check(browser, width, role):
     auth = {"state":{"workspaceId":ws,"email":"owner@example.invalid","role":role,
                      "workspaceName":"Test","token":"fixture"},"version":0}
     page.add_init_script("localStorage.setItem('auth-storage'," + json.dumps(json.dumps(auth)) + ")")
+    drafts = []
     rows, writes, exports, errors = [], [], [], []
     page.on("pageerror", lambda exc: errors.append(str(exc)[:140]))
 
@@ -36,6 +37,10 @@ def check(browser, width, role):
         search = parse_qs(u.query).get("search", [""])[0]
         if req.method != "GET":
             writes.append(p)
+            if p.endswith("/campaigns") and req.method == "POST":
+                drafts.append({**req.post_data_json, "id":"33333333-3333-4333-8333-333333333333",
+                               "status":"draft","sent_count":0,"created_at":"2026-12-25T12:00:00Z"})
+                return route.fulfill(status=201,headers=cors,json=drafts[-1])
             if not p.endswith("/subscribers/import"):
                 return route.abort()
             payload = req.post_data_json
@@ -46,6 +51,8 @@ def check(browser, width, role):
                 return route.fulfill(status=500,headers=cors,json={"processed":1,"error":"Partial import fixture"})
             rows.append({"id":"b","email":"bob@example.invalid","confirmed":False})
             data = {"processed":1,"existing":1}
+        elif p.endswith("/campaigns"):
+            data = {"campaigns":drafts,"total":len(drafts)}
         elif p.endswith("/analytics"):
             data = {"data":{"total_subscribers":len(rows),"reachable_email_subscribers":0,"campaigns_sent":0}}
         elif p.endswith("/provider-status"):
@@ -115,6 +122,27 @@ def check(browser, width, role):
         expect(heading).to_be_in_viewport()
         fits()
         assert len(writes)==2 and not errors, errors
+        page.goto(base)
+        guide.get_by_role("link",name="Open broadcasts").click()
+        page.get_by_role("button",name="New broadcast",exact=True).click()
+        subject = page.get_by_placeholder("Enter a subject line")
+        subject.fill("Los Angeles dates")
+        message = page.locator(".ProseMirror:visible")
+        message.fill("The first show is on Friday.")
+        expect(page.get_by_text("Unsaved changes",exact=True)).to_be_visible()
+        assert len(writes)==2
+        page.get_by_role("button",name="Save Draft",exact=True).click()
+        expect(page.get_by_text("Saved",exact=True)).to_be_visible()
+        assert len(drafts)==1 and drafts[0]["audience"]=="confirmed"
+        assert "The first show is on Friday." in drafts[0]["editor_html"]
+        fits()
+        page.reload()
+        page.get_by_role("button",name="Edit",exact=True).first.click()
+        expect(subject).to_have_value("Los Angeles dates")
+        expect(message).to_contain_text("The first show is on Friday.")
+        fits()
+        assert len(writes)==3 and writes[-1].endswith("/campaigns") and not errors, (writes,errors)
+        print("First broadcast persisted and reopened without sending",width)
         print("First-run checks passed",width)
     except Exception:
         print(width, role, page.url, errors, page.locator("body").inner_text()[:1050])
