@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: "December 25, 2026",
       items: [
         {
+          title: "Why can’t I remove this contact?",
+          body: "If someone opted out or didn’t give you permission to email them, I keep that record so a later CSV import can’t sign them up by mistake.",
+        },
+        {
           title: "Is sandbox mode off?",
           body: "I made Test Provider wait for an answer. If the check fails, hit Refresh status in Settings before trying again.",
         },

@@ -328,11 +328,11 @@ export default function SubscriberDetailPanel({ subscriber, onClose, onRemove, o
         <div className="border-t border-neutral-200 p-6 space-y-3 bg-white">
           <button
             onClick={() => onRemove(subscriber.id)}
-            disabled={subscriber.suppressed}
-            title={subscriber.suppressed ? 'Protected to preserve opt-out history' : undefined}
+            disabled={subscriber.suppressed !== false || subscriber.consent_email_marketing !== true}
+            title={subscriber.suppressed !== false || subscriber.consent_email_marketing !== true ? 'Protected to preserve opt-outs and missing email permission' : undefined}
             className="w-full px-4 py-3 border border-neutral-200 bg-brutal-red text-white font-bold text-xs uppercase tracking-wider hover:opacity-80 disabled:opacity-50"
           >
-            {subscriber.suppressed ? 'Protected contact' : 'Remove Subscriber'}
+            {subscriber.suppressed !== false || subscriber.consent_email_marketing !== true ? 'Protected contact' : 'Remove Subscriber'}
           </button>
           <button
             onClick={onClose}
