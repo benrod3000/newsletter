@@ -47,6 +47,13 @@ jobs:
           cd dist
           "$RUNNER_TEMP/browser/bin/python" ../scripts/check-capture.py
           "$RUNNER_TEMP/browser/bin/python" ../scripts/check-first-run.py
+      - name: Rehearse a WordPress installation on a disposable local site
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 8
+        run: |
+          export CHROME_BIN="$(command -v google-chrome)"
+          cd dist
+          "$RUNNER_TEMP/browser/bin/python" ../scripts/check-wordpress.py
       - uses: actions/upload-artifact@v4
         with:
           name: capture-layouts
