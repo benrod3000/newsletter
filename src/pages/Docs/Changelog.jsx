@@ -13,7 +13,7 @@ export default function Changelog() {
 
       <div className="space-y-10">
         {entries.map((entry) => (
-          <div key={entry.date}>
+          <div key={`${entry.date}-${entry.items[0].title}`}>
             <h2 className="font-heading text-xl uppercase tracking-wide text-brutal-green">{entry.date}</h2>
             <div className="mt-3 space-y-4">
               {entry.items.map((item, i) => (
