@@ -128,3 +128,77 @@ with sync_playwright() as pw:
         check(browser,width,"owner")
         check(browser,width,"viewer")
     browser.close()
+
+
+# Build a separate fixture outside dist. Never add the mock to the public SPA.
+def check_rejoin():
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as out:
+        subprocess.run(["node", "--input-type=module", "-e", """
+          import { build } from 'vite'
+          await build({ configFile:false, root:'scripts/rejoin', esbuild:{jsx:'automatic'},
+            build:{outDir:process.argv[1],emptyOutDir:true} })
+        """, out], cwd=Path(__file__).resolve().parents[1], check=True)
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ["CHROME_BIN"],args=["--no-sandbox"])
+            for width in [320,375,1280]:
+                page = browser.new_page(viewport={"width":width,"height":800}, service_workers="block")
+                page.set_default_timeout(5000)
+                errors = []
+                page.on("pageerror", lambda exc: errors.append(str(exc)))
+                def serve(route):
+                    u = urlparse(route.request.url)
+                    file = Path(out) / (u.path.lstrip("/") or "index.html")
+                    if u.hostname == "rejoin.test" and route.request.method == "GET" and file.is_file() and Path(out) in file.resolve().parents:
+                        return route.fulfill(path=str(file))
+                    errors.append("unexpected request")
+                    route.abort()
+                page.route("**/*", serve)
+                def start(mode):
+                    page.goto("about:blank")
+                    page.goto("https://rejoin.test/#" + mode)
+                    expect(page.get_by_role("heading")).to_be_visible()
+                    assert page.evaluate("window.actions") == []
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                def button(name):
+                    return page.get_by_role("button", name=name, exact=True)
+                def approve():
+                    page.get_by_role("checkbox").check()
+                    button("Confirm email subscription").click()
+                start("request")
+                page.get_by_label("Email address").fill("invalid")
+                button("Send confirmation link").click()
+                assert page.evaluate("window.actions") == []
+                page.get_by_label("Email address").fill("person@example.invalid")
+                button("Send confirmation link").click()
+                expect(page.get_by_text("Check your inbox")).to_be_visible()
+                assert "person@example.invalid" not in page.locator("body").inner_text()
+                assert page.evaluate("window.actions") == ["requested"]
+                start("review")
+                button("Confirm email subscription").click()
+                button("Keep me unsubscribed").click()
+                expect(page.get_by_text("No changes made")).to_be_visible()
+                assert page.evaluate("window.actions") == []
+                start("invalid")
+                approve()
+                button("Request a new link").click()
+                expect(page.get_by_label("Email address")).to_have_value("")
+                start("error")
+                approve()
+                expect(page.get_by_role("alert")).to_be_visible()
+                start("slow")
+                approve()
+                expect(button("Please wait…")).to_be_disabled()
+                page.locator("form").evaluate("form => form.requestSubmit()")
+                assert page.evaluate("window.actions") == [{"accepted":True,"version":"email-rejoin-v1"}]
+                page.evaluate("window.finish('confirmed')")
+                expect(page.get_by_text("You’re back on the list")).to_be_visible()
+                assert not errors, errors
+                page.screenshot(path=f"../capture-rejoin-{width}.png", full_page=True)
+                print("Isolated rejoin flow passed", width)
+                page.close()
+            browser.close()
+
+
+check_rejoin()
