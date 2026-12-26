@@ -347,6 +347,7 @@ function WorkspaceBroadcasts({ workspaceId, email, role }) {
         <SendFlow
           key={sendFlowCampaign.id}
           campaign={sendFlowCampaign}
+          lists={lists}
           workspaceId={workspaceId}
           ownEmail={email}
           onClose={() => setSendFlowCampaign(null)}
