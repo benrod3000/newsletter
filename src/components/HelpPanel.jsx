@@ -4,13 +4,13 @@ import { HelpCircle, ArrowRight } from 'lucide-react'
 
 const PAGE_HELP = {
   '/dashboard': {
-    title: 'Audience Command Center',
-    what: 'Review audience coverage, email eligibility and workspace activity. Collect, explore and present your audience evidence.',
+    title: 'Overview',
+    what: 'See how many contacts you can email and how many have a saved location. Open Contacts to see who qualifies.',
     actions: [
       { label: 'View your contacts', path: '/dashboard/subscribers' },
       { label: 'Create a broadcast', path: '/dashboard/campaigns' },
     ],
-    next: 'Start by adding contacts or embedding a capture form on your site.',
+    next: 'For a show announcement, start in Contacts and narrow the audience by location. Check the eligible count before drafting in Broadcasts.',
   },
   '/dashboard/subscribers': {
     title: 'Contacts',

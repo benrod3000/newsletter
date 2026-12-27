@@ -117,7 +117,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
 
   useEffect(() => {
     if (!workspaceId) return
-    document.title = 'Audience Command Center · Veloce'
+    document.title = 'Overview · Veloce'
     let cancelled = false
 
     async function loadOverview() {

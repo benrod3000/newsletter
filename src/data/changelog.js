@@ -33,12 +33,16 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
-          title: 'Give the fans who clicked first dibs',
-          body: 'I put the choice right on the first screen of the LA demo. At 25 miles, you can preview the presale for all 144 eligible fans or check “Only fans who clicked” to start with 36.',
-        },
-        {
           title: 'A quiet month doesn’t mean you’re starting over',
           body: 'If you took a break between shows, the dashboard could walk you through setup all over again. Now a new workspace starts with a signup form or CSV import. Once you have contacts, the dashboard points out any issues with email eligibility or delivery setup.',
+        },
+        {
+          title: 'A shorter menu for your workspace',
+          body: 'I renamed Command Center to Overview. Capture Forms now sits with Contacts and Lists under Audience. You’ll find Broadcasts and Media together under Publishing, and Analytics and Deliverability under Reports. Your saved links still work.',
+        },
+        {
+          title: 'Give the fans who clicked first dibs',
+          body: 'I put the choice right on the first screen of the LA demo. At 25 miles, you can preview the presale for all 144 eligible fans or check “Only fans who clicked” to start with 36.',
         },
         {
           title: 'Who’s close enough for a second LA show?',

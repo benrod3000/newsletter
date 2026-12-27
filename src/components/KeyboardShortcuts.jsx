@@ -15,7 +15,7 @@ const SHORTCUTS = [
   {
     group: 'Navigation',
     items: [
-      { keys: ['G', 'D'], label: 'Go to Command Center' },
+      { keys: ['G', 'D'], label: 'Go to Overview' },
       { keys: ['G', 'C'], label: 'Go to Broadcasts' },
       { keys: ['G', 'S'], label: 'Go to Contacts' },
       { keys: ['G', 'L'], label: 'Go to Lists' },
