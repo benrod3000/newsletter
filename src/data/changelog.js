@@ -33,6 +33,14 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'When a fan asks you to delete everything',
+          body: 'Taking someone off a mailing list is like crossing their name off a guest list. The box office still has the receipts. I took the permanent delete button out of the old admin screen while those requests need a separate review.',
+          list: [
+            'If someone asks to unsubscribe and have their records erased, handle the unsubscribe and keep the erasure request open for review.',
+            'The individual download in the old admin screen covers the contact and linked campaign events. If Veloce can’t confirm the audit entry, the download stops.',
+          ],
+        },
+        {
           title: 'Keep old tabs working after an update',
           body: 'Say you leave the docs open overnight. In the morning, you click Changelog and the page gets stuck looking for a file from yesterday. Now Veloce can tell when that file is gone and reload the tab once to get the latest version.',
         },
