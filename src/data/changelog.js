@@ -30,6 +30,15 @@
  */
 export const CHANGELOG = [
     {
+      date: 'December 27, 2026',
+      items: [
+        {
+          title: 'Keep old tabs working after an update',
+          body: 'Say you leave the docs open overnight. In the morning, you click Changelog and the page gets stuck looking for a file from yesterday. Now Veloce can tell when that file is gone and reload the tab once to get the latest version.',
+        },
+      ],
+    },
+    {
       date: 'December 26, 2026',
       items: [
         {

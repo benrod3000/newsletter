@@ -12,7 +12,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|samples/|[^/]+\\.(?:m?js|css|svg|png|ico|txt|xml|html)$).*)",
       "destination": "/index.html"
     }
   ],
