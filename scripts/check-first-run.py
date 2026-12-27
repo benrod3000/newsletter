@@ -18,7 +18,7 @@ def check(browser, width, role):
     page.add_init_script("localStorage.setItem('auth-storage'," + json.dumps(json.dumps(auth)) + ")")
     drafts, lists, batches = [], [], []
     area = "34.0522,-118.2437,25"
-    local = [{"id":f"local-{i}","email":f"fan{i}@example.invalid","confirmed":i<386} for i in range(501)]
+    local = [{"id":f"55555555-5555-4555-8555-{i:012d}","email":f"fan{i}@example.invalid","confirmed":i<386} for i in range(501)]
     rows, writes, exports, errors = [], [], [], []
     page.on("pageerror", lambda exc: errors.append(str(exc)[:140]))
 
@@ -40,19 +40,21 @@ def check(browser, width, role):
         if req.method != "GET":
             writes.append(p)
             if p.endswith("/campaigns") and req.method == "POST":
-                drafts.append({**req.post_data_json, "id":"33333333-3333-4333-8333-333333333333",
+                drafts.append({**req.post_data_json, "id":f"33333333-3333-4333-8333-{len(drafts)+1:012d}",
                                "status":"draft","sent_count":0,"created_at":"2026-12-25T12:00:00Z"})
                 return route.fulfill(status=201,headers=cors,json=drafts[-1])
             if p.endswith("/subscriber-lists") and req.method == "POST":
                 lists.append({"id":f"44444444-4444-4444-8444-{len(lists)+1:012d}",
                               "workspace_id":ws,"name":req.post_data_json["name"]})
-                return route.fulfill(status=201,headers=cors,json={"list":lists[-1]})
+                return route.fulfill(status=201,headers=cors,json=lists[-1])
             if lists and p.endswith("/subscriber-lists/"+lists[-1]["id"]+"/members"):
                 ids = req.post_data_json["subscriber_ids"]
                 batches.append(ids)
                 partial = len(lists)==1 and len(batches)==2
-                return route.fulfill(headers=cors,json={"ok":True,"partial":partial,
-                    "added":0 if partial else len(ids)})
+                if partial:
+                    return route.fulfill(status=500,headers=cors,json={
+                        "error":"Failed to add members","added":0,"partial":False})
+                return route.fulfill(headers=cors,json={"ok":True,"added":len(ids)})
             if not p.endswith("/subscribers/import"):
                 return route.abort()
             payload = req.post_data_json
