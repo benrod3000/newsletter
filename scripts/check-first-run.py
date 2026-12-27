@@ -85,7 +85,7 @@ def check(browser, width, role):
         elif p.endswith("/campaigns"):
             data = {"campaigns":drafts,"total":len(drafts)}
         elif p.endswith("/analytics"):
-            data = {"data":{"total_subscribers":len(rows),"reachable_email_subscribers":0,"campaigns_sent":0}}
+            data = {"data":{"total_subscribers":len(rows),"located_subscribers":0,"reachable_email_subscribers":0,"campaigns_sent":0}}
         elif p.endswith("/provider-status"):
             data = {"data":{"configured":False,"key_valid":None,"missing_fields":["Sender Email"]}}
         elif p.endswith("/branding"):
@@ -105,6 +105,8 @@ def check(browser, width, role):
             data = {"subscribers":matched[offset:offset+limit], "total":len(matched)}
             if params.get("areas")==[area] and params.get("include_email_reach")==["1"]:
                 data["email_eligible"] = 386
+        if p.endswith(("/subscribers", "/subscribers/geo-summary")) and parse_qs(u.query).get("coordinate_source")==["missing"]:
+            data["coordinate_source"]="missing"
         return route.fulfill(json=data,headers=cors)
 
     page.route("**/*", handle)
@@ -256,6 +258,12 @@ def check(browser, width, role):
         expect(guide.get_by_role("link",name="Review eligibility")).to_be_visible()
         expect(guide.get_by_text("Getting started",exact=True)).to_have_count(0)
         fits()
+        expect(page.get_by_text("2 contacts are missing coordinates",exact=False)).to_be_visible()
+        page.get_by_role("link",name="Review location gaps",exact=True).click()
+        expect(page.locator("#coordinate-source")).to_have_value("missing")
+        expect(page.get_by_text("alice@example.invalid",exact=True).first).to_be_visible()
+        fits()
+        page.goto(base)
         guide.get_by_role("link",name="Review sending setup").click()
         heading = page.get_by_role("heading",name="Email delivery",exact=True)
         expect(heading).to_be_in_viewport()
