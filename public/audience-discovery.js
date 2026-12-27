@@ -4,7 +4,7 @@ const fields=[['email','Email (required)'],['status','Subscription status'],['ci
 let parsed=null,report=null,version=0
 function showError(message){el('error').textContent=message;el('error').hidden=false;el('error').scrollIntoView({block:'center'})}
 function hideError(){el('error').hidden=true;el('error').textContent=''}
-function resetResults(){report=null;el('results').hidden=true;for(const id of ['metrics','statuses','markets','steps'])el(id).replaceChildren();for(const id of ['summary','results-title','report-type','takeaway'])el(id).textContent=''}
+function resetResults(){report=null;el('results').hidden=true;el('cleanup').hidden=true;for(const id of ['metrics','statuses','markets','steps','row-examples'])el(id).replaceChildren();for(const id of ['summary','results-title','report-type','takeaway'])el(id).textContent=''}
 function clear(){version++;parsed=null;resetResults();el('mapping').hidden=true;el('fields').replaceChildren();el('csv-file').value='';el('status').textContent='';hideError()}
 function load(text){
   parsed=parseCsv(text)
@@ -49,7 +49,26 @@ function stat(parent,label,n,total){
   if(total>0){const p=node('progress');p.max=total;p.value=n;p.setAttribute('aria-label',label);row.append(p)}
   el(parent).append(row)
 }
+function showExamples(r){
+  const refs=r.examples
+  const pairs=rows=>rows.map(([a,b])=>a+' and '+b).join(', ')
+  function add(label,detail){
+    const li=node('li')
+    li.append(node('strong',label+' '),document.createTextNode(detail))
+    el('row-examples').append(li)
+    el('cleanup').hidden=false
+  }
+  if(r.restrictedConflicts) add('Keep restrictions in place.',
+    'Compare rows '+pairs(refs.restricted)+'. Each pair includes an opt-out, suppression or bounce. Don’t keep only the subscribed copy.')
+  if(r.statuses.conflict>r.restrictedConflicts) add('Check conflicting status labels.',
+    'Compare rows '+pairs(refs.conflicts)+'. Verify permission against the original signup records.')
+  if(refs.duplicates.length) add('Repeated email addresses.',
+    'Compare rows '+pairs(refs.duplicates)+'. Each pair counts as one address.')
+  if(refs.missing.length) add('Missing email.', 'Check row numbers '+refs.missing.join(', ')+'.')
+  if(refs.invalid.length) add('Invalid email format.', 'Check row numbers '+refs.invalid.join(', ')+'.')
+}
 function render(r,sample){
+  showExamples(r)
   el('report-type').textContent=sample?'FICTIONAL SAMPLE · LOS ANGELES':'YOUR PRIVATE CSV REPORT'
   const top=r.markets[0]
   const tied=top && r.markets[1]?.count===top.count
@@ -73,11 +92,11 @@ function render(r,sample){
   if(!r.markets.length)el('markets').append(node('p','No locality group has at least three distinct addresses, or no city column was selected.'))
   for(const m of r.markets)stat('markets',m.label,m.count,r.total)
   const steps=[]
-  if(r.duplicates)steps.push('Review repeated addresses and reconcile conflicting source records before importing.')
-  if(r.missingEmail+r.invalid)steps.push('Correct or exclude rows with missing or malformed email addresses.')
+  if(r.missingEmail+r.invalid)steps.push('Correct missing or malformed addresses in your original CSV, then run the check again.')
   if(r.statuses.unknown+r.statuses.conflict+r.statuses.pending)steps.push('Review permission and confirmation evidence separately; do not infer marketing consent.')
-  if(r.statuses.negative)steps.push('Preserve opt-out, suppression and bounce restrictions.')
-  if(r.located<r.total)steps.push('Review geographic coverage. Optional, disclosed location collection can help with future records.')
+  if(r.statuses.negative || r.restrictedConflicts)steps.push('Preserve opt-out, suppression and bounce restrictions.')
+  if(r.located<r.total)steps.push((r.total-r.located).toLocaleString()+' of '+r.total.toLocaleString()+
+    ' distinct addresses lack a usable coordinate pair. Check both latitude and longitude columns before planning a radius. City names alone won’t place contacts on a map.')
   steps.push('Validate your data independently before sending. Geographic labels do not verify a home address.')
   for(const s of steps)el('steps').append(node('li',s))
   el('results').hidden=false

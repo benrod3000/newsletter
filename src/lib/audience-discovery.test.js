@@ -18,6 +18,30 @@ describe('private CSV analysis', () => {
     expect(report.markets).toEqual([])
     expect(discoveryReport(report)).not.toMatch(/@example\.com|Austin|Dallas/)
   })
+  it('counts blank records and treats quoted line breaks as one spreadsheet row', () => {
+    const r=analyzeAudience(parseCsv('email,status,notes\r\n\r\nA@example.com,active,"one\ntwo"\r\nbad,pending,a\r\n,active,b\r\na@example.com,unsubscribed,c'))
+    expect(r.examples).toEqual({missing:[5],invalid:[4],duplicates:[[3,6]],restricted:[[6,3]],conflicts:[]})
+    expect(r.restrictedConflicts).toBe(1)
+    expect(r.statuses.conflict).toBe(1)
+    expect(discoveryReport(r)).toContain('Conflicts including a restriction: 1')
+    expect(discoveryReport(r)).not.toMatch(/example\.com|one|two|Rows? 6|6 and 3|examples/)
+  })
+  it.each(['unsubscribed','bounced','suppressed'])('preserves a %s warning regardless of duplicate order', status => {
+    for(const values of [[status,'active','pending'],['pending','active',status]]){
+      const r=analyzeAudience(parseCsv('email,status\n'+values.map(v=>'a@example.com,'+v).join('\n')))
+      expect(r.restrictedConflicts).toBe(1)
+      expect(r.examples.restricted[0][0]).toBe(values.indexOf(status)+2)
+      expect(r.examples.conflicts).toEqual([])
+      expect(r.statuses.positive).toBe(0)
+    }
+  })
+  it('limits row hints without truncating counts or exposing contact values',()=>{
+    const r=analyzeAudience(parseCsv('email,status\n'+Array.from({length:8},(_,i)=>'test@example.com,'+(i?'active':'pending')).join('\n')))
+    expect(r.duplicates).toBe(7)
+    expect(r.examples.duplicates).toEqual([[2,3],[2,4],[2,5]])
+    expect(r.examples.conflicts).toEqual([[2,3]])
+    expect(JSON.stringify(r)).not.toContain('test@example.com')
+  })
   it('rejects malformed files, invalid row widths, and ambiguous auto-mapping', () => {
     expect(()=>parseCsv('email,city\n"broken,Austin')).toThrow()
     expect(()=>parseCsv('email,city\na@example.com')).toThrow()

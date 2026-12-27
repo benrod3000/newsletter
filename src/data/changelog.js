@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 26, 2026',
       items: [
         {
+          title: 'Which rows in my CSV need a second look?',
+          body: 'A duplicate count only got me halfway there. The private CSV check now points to rows you can compare in your spreadsheet. If an address appears as both subscribed and unsubscribed, the report flags the opt-out. The download still contains totals only.',
+        },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
           title: 'Which city should I look at first?',
           body: 'I moved the private CSV check up to the homepage introduction. Pick a file or open the sample report to see which city shows up most often. The guide walks through an LA presale and how to compare signups from a merch table and an Instagram bio.',
         },
