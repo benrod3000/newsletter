@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 26, 2026',
       items: [
         {
+          title: 'Keep old tabs working after an update',
+          body: 'An open tab can ask for a file from the previous version. It was getting a whole HTML page instead of a missing-file response. Asset requests now stay out of the page fallback, so the existing one-time reload can pick up the current version.',
+        },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
           title: 'Which city should I look at first?',
           body: 'I moved the private CSV check up to the homepage introduction. Pick a file or open the sample report to see which city shows up most often. The guide walks through an LA presale and how to compare signups from a merch table and an Instagram bio.',
         },

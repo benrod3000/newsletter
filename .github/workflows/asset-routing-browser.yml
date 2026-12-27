@@ -1,0 +1,43 @@
+name: Asset routing browser
+on:
+  pull_request:
+    paths:
+      - 'vercel.json'
+      - 'src/lib/chunk-error.js'
+      - 'src/components/ErrorBoundary.jsx'
+      - 'src/App.jsx'
+      - 'scripts/asset-routing-browser.mjs'
+      - '.github/workflows/asset-routing-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build two releases without live credentials
+        env:
+          VITE_API_URL: https://preview-api-unconfigured.invalid
+        run: |
+          VITE_SENTRY_RELEASE=fixture-a npm run build -- --outDir "$RUNNER_TEMP/veloce-a"
+          VITE_SENTRY_RELEASE=fixture-b npm run build -- --outDir "$RUNNER_TEMP/veloce-b"
+      - name: Install isolated browser runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/veloce-browser" --ignore-scripts --no-save playwright-core@1.56.1
+          "$RUNNER_TEMP/veloce-browser/node_modules/.bin/playwright-core" install --with-deps "${{ matrix.engine }}"
+      - name: Verify an old tab across the two releases
+        env:
+          ROUTING_BROWSER: ${{ matrix.engine }}
+        run: |
+          NODE_PATH="$RUNNER_TEMP/veloce-browser/node_modules" node scripts/asset-routing-browser.mjs "$RUNNER_TEMP/veloce-a" "$RUNNER_TEMP/veloce-b"
