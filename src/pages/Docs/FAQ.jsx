@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 
 const faqs = [
+  { q: 'Why does my list have 180 contacts when the broadcast shows 144?', a: 'In the LA demo, 180 people are inside the circle. Of those, 36 don’t qualify for email. They can stay on the list while the broadcast targets the 144 eligible contacts.' },
+  { q: 'Will a new signup join my saved list automatically?', a: 'Saving the results of a radius search creates a list of those matches. A fan who signs up tomorrow can appear when you run the filter again. Add them to the list if you want them included. Check the list again before a scheduled broadcast starts.' },
   { q: 'How much does Veloce cost?', a: 'Veloce is free to start. You connect your own email provider and are responsible for its sending charges, limits and account requirements. Check your provider for its current pricing.' },
   { q: 'Which email providers can I connect?', a: 'Resend, SendGrid and Amazon SES. Verify your sender and use credentials restricted to sending. Test your provider configuration before sending a broadcast.' },
   { q: 'Can I import my existing contacts?', a: 'Yes. Open Contacts and import a CSV. Only import addresses you have permission to contact. Review consent and confirmation status before sending.' },
@@ -11,7 +13,7 @@ const faqs = [
   { q: 'Is a form submission permission to send marketing email?', a: 'Not necessarily. Collecting feedback, delivering a download or registering someone for an event is different from obtaining marketing consent. Review the form settings and recorded permission.' },
   { q: 'Can I send SMS messages?', a: 'Not currently. SMS sending is disabled. RCS is not available.' },
   { q: 'What happens when someone unsubscribes?', a: 'Suppression and consent are checked before dispatch. Suppressed addresses are excluded from eligible email audiences. A separate deletion request should be handled through the contact data controls.' },
-  { q: 'Why do some analytics say Not measured?', a: 'A metric may be unavailable, or there may be no sends or loads to measure it against. A zero count is different from a missing count. Automated opens and clicks can affect recorded rates.' },
+  { q: 'Why do some analytics say Not measured?', a: 'Imagine you sell out a show but the door scanner breaks. You can’t use the scan report to say nobody came. In Veloce, “Not measured” means there isn’t a usable figure. Zero means the report recorded none. Automated opens and clicks can affect recorded rates.' },
   { q: 'Can I export my data?', a: 'You can export contact records as CSV. Review the available export fields and protect downloaded personal information.' },
   { q: 'Does Veloce guarantee compliance?', a: 'No software alone guarantees legal compliance. Veloce provides consent tracking, suppression and contact data controls. Workspace operators remain responsible for lawful data collection, use and retention.' },
 ]

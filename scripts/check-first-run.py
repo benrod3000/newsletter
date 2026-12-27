@@ -29,7 +29,7 @@ def check(browser, width, role):
         if u.hostname == "preview.test":
             if p.startswith("/assets/") and Path(p[1:]).is_file():
                 return route.fulfill(path=p[1:])
-            if p.startswith("/dashboard"):
+            if p.startswith("/dashboard") or p in ("/docs", "/demo", "/docs/changelog", "/docs/quickstart"):
                 return route.fulfill(path="index.html")
         if u.hostname != "preview-api-unconfigured.invalid":
             return route.abort()
@@ -106,6 +106,30 @@ def check(browser, width, role):
             assert not writes and not exports and not errors, errors
             print("Viewer checks passed",width)
             return
+        page.goto("https://preview.test/docs/changelog")
+        search_box = page.get_by_role("searchbox", name="Search updates")
+        search_box.fill("bandwidth")
+        page.get_by_role("combobox",name="Month").select_option(label="September 2026")
+        expect(page.get_by_role("heading",name="See how much bandwidth your giveaways are using")).to_be_visible()
+        fits()
+        page.get_by_role("button",name="Clear filters").click()
+        expect(search_box).to_have_value("")
+        expect(page.get_by_role("heading",name="December 26, 2026",exact=True)).to_have_count(1)
+        fits()
+        page.goto("https://preview.test/docs/quickstart")
+        expect(page.get_by_text("LA second night",exact=True).first).to_be_visible()
+        fits()
+        page.goto("https://preview.test/docs")
+        page.get_by_role("link",name="Try the 25-mile example").click()
+        expect(page.get_by_text("144 of 200",exact=True)).to_be_visible()
+        fits()
+        page.get_by_role("button",name="Review this audience").click()
+        expect(page.get_by_label("Subject",exact=True)).to_have_value("We added a second night in LA")
+        expect(page.get_by_text("144",exact=True)).to_be_visible()
+        expect(page.get_by_text("Use code SECONDLA",exact=False)).to_be_visible()
+        fits()
+        assert not writes and not errors, (writes,errors)
+        print("Changelog, quickstart and presale demo passed",width)
         page.goto(base)
         guide = page.get_by_role("region",name="Workspace start guide")
         expect(guide).to_be_visible()

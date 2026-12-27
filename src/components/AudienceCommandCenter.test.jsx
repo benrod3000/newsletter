@@ -8,6 +8,10 @@ describe('audience command center',()=>{
     expect(commandCenterEvidence({total_subscribers:0,reachable_email_subscribers:0,located_subscribers:0})).toEqual({total:0,reach:{part:0,total:0,missing:0,percent:null},location:{part:0,total:0,missing:0,percent:null}})
     expect(commandCenterEvidence({total_subscribers:10,reachable_email_subscribers:11,located_subscribers:null})).toEqual({total:10,reach:null,location:null})
   })
+  it('offers the sample presale instead of an empty map for a new workspace',()=>{
+    render(<MemoryRouter><AudienceCommandCenter stats={{total_subscribers:0}} provider={null} role="owner"/></MemoryRouter>)
+    expect(screen.getByRole('link',{name:'Try the LA presale demo'})).toHaveAttribute('href','/demo')
+  })
   it('links directly to workspace geography and source-specific contact filters',()=>{
     render(<MemoryRouter><AudienceCommandCenter stats={{total_subscribers:100,reachable_email_subscribers:80,located_subscribers:90}} provider={null} role="owner"/></MemoryRouter>)
     expect(screen.getByText('80.0% of contacts')).toBeInTheDocument()

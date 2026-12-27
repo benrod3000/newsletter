@@ -33,6 +33,28 @@ export const CHANGELOG = [
       date: 'December 26, 2026',
       items: [
         {
+          title: 'Find an update without scrolling through months of notes',
+          body: 'I kept seeing the same date over and over. Each day now has one heading. Search for a word like “presale” or pick a month to find an older change.',
+        },
+        {
+          title: 'Why can I email 144 of my 200 contacts?',
+          body: 'The quickstart walks through a second night in LA, from drawing the circle to testing the ticket link. It also explains what happens if a fan signs up after you save the list.',
+        },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
+          title: 'Try a Los Angeles presale before adding contacts',
+          body: 'I wanted to see who could get a presale code without importing a single contact. The demo starts with 200 fictional contacts and a 25-mile radius around downtown LA. Change the radius and review the email for the fans who qualify. You can try it from an empty dashboard, too.',
+        },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
           title: 'Pending contacts stay off list emails',
           body: 'I saved five contacts from the map. Two were eligible for email, but the broadcast showed three. It was counting someone who hadn’t confirmed their email yet. They still belong on the list. Now the broadcast checks for confirmation and email permission before it counts or queues anyone on that list.',
         },

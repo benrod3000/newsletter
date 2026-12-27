@@ -3,12 +3,12 @@ import { ArrowRight, MapPin, Target, ShieldCheck } from 'lucide-react'
 import { milesBetween } from '../lib/geo-count'
 
 type Contact = { id: string; latitude: number | null; longitude: number | null; status: string; coordinate_source?: string | null }
-type Snapshot = { ids: string[]; label: string; subject: string }
+type Snapshot = { ids: string[]; label: string; subject: string; message: string }
 const CENTER = { lat: 34.0522, lng: -118.2437 }
 const scenarios = [
-  { label: 'Neighborhood event', radius: 5, subject: 'Join us in the neighborhood this weekend', description: 'Invite people near a local event, rather than emailing everyone.' },
-  { label: 'Store opening', radius: 12, subject: 'Come celebrate our new store', description: 'Find a wider audience around your next store opening.' },
-  { label: 'Regional launch', radius: 25, subject: 'Something new is coming to your area', description: 'Reach a regional audience with the same permission safeguards.' },
+  { label: 'LA presale', radius: 25, subject: 'We added a second night in LA', message: 'You get first dibs. Use code SECONDLA at 10 a.m. Friday for tickets to our second Los Angeles show.', description: 'Who gets the presale code?' },
+  { label: 'Neighborhood event', radius: 5, subject: 'Join us in the neighborhood this weekend', message: 'Bring a friend to our neighborhood block party this Saturday at noon.', description: 'Who’s nearby for the block party?' },
+  { label: 'Store opening', radius: 12, subject: 'Come celebrate our new store', message: 'Our Los Angeles shop opens Saturday at 10 a.m. Come by for coffee and a first look.', description: 'Who can you invite to opening day?' },
 ]
 const sources = [
   { value: 'all', label: 'All mapped locations' },
@@ -64,13 +64,12 @@ export default function AudienceLens({ contacts, onReview }: { contacts: Contact
   return <section className="space-y-5" aria-label="Audience Lens">
     <div className="space-y-2">
       <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brutal-green"><Target size={16} aria-hidden="true"/> Audience Lens</p>
-      <h2 className="text-2xl sm:text-3xl font-heading tracking-tight">Find the right people. Not just more people.</h2>
-      <p className="text-sm text-neutral-600">Choose a campaign, adjust its radius and watch the audience change. Every result is calculated from the same 200 fictional contacts.</p>
+      <h2 className="text-2xl sm:text-3xl font-heading tracking-tight">{scenarios[scenario].description}</h2>
+      <p className="text-sm text-neutral-600"><strong className="text-brutal-green">{eligible.length} of {contacts.length}</strong> sample contacts are eligible for email within {radius} {radius === 1 ? 'mile' : 'miles'} of downtown Los Angeles with these filters.</p>
     </div>
     <div className="grid sm:grid-cols-3 gap-2" aria-label="Sample campaign scenarios">
       {scenarios.map((item, i) => <button key={item.label} type="button" aria-pressed={scenario===i} onClick={() => { setScenario(i); setRadius(item.radius) }} className={`text-left border p-3 text-sm font-medium focus-visible:outline-2 ${scenario===i ? 'border-brutal-fg bg-brutal-yellow' : 'border-neutral-200 bg-white hover:bg-neutral-50'}`}>{item.label}<span className="block text-xs font-normal mt-1">{item.radius} mi preset</span></button>)}
     </div>
-    <p className="text-sm text-neutral-600">{scenarios[scenario].description}</p>
     <div className="grid lg:grid-cols-2 border border-neutral-200">
       <div className="bg-[#f5f5f0] p-3 sm:p-5 border-b lg:border-b-0 lg:border-r border-neutral-200">
         <div className="flex items-center justify-between gap-2 text-xs font-semibold"><span className="flex items-center gap-1.5"><MapPin size={14} aria-hidden="true"/> Los Angeles, CA</span><span>Sample radius</span></div>
@@ -91,7 +90,7 @@ export default function AudienceLens({ contacts, onReview }: { contacts: Contact
     </div>
     <div className="border border-neutral-200 bg-white p-4 flex flex-wrap items-center gap-4">
       <div className="flex-1 min-w-[180px]"><p className="flex items-center gap-1.5 text-xs text-neutral-600"><ShieldCheck size={14} aria-hidden="true"/> Permission-aware audience</p><p className="text-3xl font-semibold tabular-nums">{eligible.length} <span className="text-base font-medium">eligible contacts</span></p><p className="text-xs text-neutral-600">No delivery or attendance prediction.</p></div>
-      <button type="button" disabled={!eligible.length} onClick={()=>onReview({ids:eligible.map(c=>c.id),label:scenarios[scenario].label+' · '+radius+' mi · '+(sources.find(s=>s.value===source)?.label||source),subject:scenarios[scenario].subject})} className="bg-brutal-yellow border border-brutal-fg px-4 py-3 text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50 focus-visible:outline-2">Review this audience <ArrowRight size={16} aria-hidden="true"/></button>
+      <button type="button" disabled={!eligible.length} onClick={()=>onReview({ids:eligible.map(c=>c.id),label:scenarios[scenario].label+' · '+radius+' mi · '+(sources.find(s=>s.value===source)?.label||source),subject:scenarios[scenario].subject,message:scenarios[scenario].message})} className="bg-brutal-yellow border border-brutal-fg px-4 py-3 text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50 focus-visible:outline-2">Review this audience <ArrowRight size={16} aria-hidden="true"/></button>
     </div>
   </section>
 }
