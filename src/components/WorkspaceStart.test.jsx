@@ -43,3 +43,27 @@ it('never recommends a live test in sandbox',()=>{
   expect(guide.steps[2].detail).toContain('Sandbox')
   expect(guide.steps[3].detail).not.toContain('Send a test')
 })
+
+it('does not restart onboarding because a reporting period was quiet',()=>{
+  const stats={total_subscribers:250,reachable_email_subscribers:198,campaigns_sent:0,period:{truncated:false}}
+  for(const role of ['owner','editor','viewer']){
+    expect(startEvidence(stats,{configured:true,key_valid:true},role)).toBeNull()
+    expect(startEvidence(stats,null,role)).toBeNull()
+  }
+})
+
+it('shows only the relevant checks after contacts arrive',()=>{
+  const view=(eligible,provider,role='owner')=><MemoryRouter><WorkspaceStart
+    stats={{total_subscribers:15,reachable_email_subscribers:eligible}}
+    provider={provider} role={role}/></MemoryRouter>
+  const {rerender}=render(view(0,{configured:true,key_valid:true}))
+  expect(screen.getByRole('link',{name:'Review eligibility'})).toHaveAttribute('href','/dashboard/subscribers')
+  expect(screen.queryByText('Getting started')).toBeNull()
+  expect(screen.queryByText('Review sending setup')).toBeNull()
+  expect(screen.queryByRole('link',{name:/Explore sample/})).toBeNull()
+  rerender(view(5,{configured:false},'editor'))
+  expect(screen.getByRole('link',{name:'Read provider guide'})).toHaveAttribute('href','/docs/setup')
+  expect(screen.queryByText('Review eligibility')).toBeNull()
+  rerender(view(0,{configured:false},'viewer'))
+  expect(screen.queryByRole('region')).toBeNull()
+})

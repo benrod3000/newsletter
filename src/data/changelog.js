@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'A quiet month doesn’t mean you’re starting over',
+          body: 'If you took a break between shows, the dashboard could walk you through setup all over again. Now a new workspace starts with a signup form or CSV import. Once you have contacts, the dashboard points out any issues with email eligibility or delivery setup.',
+        },
+        {
           title: 'A shorter menu for your workspace',
           body: 'I renamed Command Center to Overview. Capture Forms now sits with Contacts and Lists under Audience. You’ll find Broadcasts and Media together under Publishing, and Analytics and Deliverability under Reports. Your saved links still work.',
         },

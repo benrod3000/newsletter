@@ -227,6 +227,10 @@ def check(browser, width, role):
         assert download.value.path().read_text().splitlines() == ["email","alice@example.invalid"]
         fits()
         page.goto(base)
+        expect(guide.get_by_role("heading",name="No contacts qualify for email yet.")).to_be_visible()
+        expect(guide.get_by_role("link",name="Review eligibility")).to_be_visible()
+        expect(guide.get_by_text("Getting started",exact=True)).to_have_count(0)
+        fits()
         guide.get_by_role("link",name="Review sending setup").click()
         heading = page.get_by_role("heading",name="Email delivery",exact=True)
         expect(heading).to_be_in_viewport()
