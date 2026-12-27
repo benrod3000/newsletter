@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'One place to start with an empty list',
+          body: 'I was pointing you to the same demo twice before you’d added a single contact. Now you can start with a signup form, import a CSV or try the LA example in Getting started. Once you have a contact on file, the audience overview and shortcuts show up.',
+        },
+        {
           title: 'How many signups came through a tagged link?',
           body: 'Say you put the same signup form in your Instagram Story and on a sign at the merch table. You get 40 submissions, but only 30 carry a tag Veloce recognizes. Capture Forms now shows that gap and separates missing tags from unfamiliar ones.',
           list: ['Choose Instagram Story and copy the link. Then choose QR code and copy that link for the sign. If someone texts the Story link to a friend, it still counts under Instagram Story.'],
