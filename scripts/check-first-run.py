@@ -86,9 +86,9 @@ def check(browser, width, role):
         elif p.endswith("/widgets/analytics"):
             days = int(parse_qs(u.query).get("days",["30"])[0])
             data = {"period":{"days":days},"widgets":[{"id":"tour","impressions":100,"submissions":40,
-                "conversionRatePercent":40,"linkSources":{"instagram-story":30,"qr":10},
+                "conversionRatePercent":40,"linkSources":{"instagram-story":30,"untagged":10},
                 "contactBreakdown":{"instagram-story":{"new":22,"existing":7,"unknown":1},
-                    "qr":{"new":8,"existing":2,"unknown":0}}}]}
+                    "untagged":{"new":8,"existing":2,"unknown":0}}}]}
         elif p.endswith("/widgets"):
             data = {"widgets":[{"id":"tour","name":"Tour signup","type":"newsletter"}]}
         elif p.endswith("/analytics") and "days" in parse_qs(u.query):
@@ -158,6 +158,12 @@ def check(browser, width, role):
         expect(page.locator("#form-report-days")).to_have_value("14")
         outcomes = page.locator('dl[aria-label="Contact outcomes"]')
         expect(outcomes.get_by_text("30",exact=True)).to_be_visible()
+        expect(page.get_by_text("30 of 40 submissions with a recognized link tag")).to_be_visible()
+        tip = page.get_by_text("QR code for the merch table", exact=False)
+        if role == "owner":
+            expect(tip).to_be_visible()
+        else:
+            expect(tip).to_have_count(0)
         expect(outcomes.get_by_text("9",exact=True)).to_be_visible()
         expect(outcomes.get_by_text("1",exact=True)).to_be_visible()
         page.locator("#form-report-days").select_option("7")

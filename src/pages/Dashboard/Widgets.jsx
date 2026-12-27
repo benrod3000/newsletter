@@ -1002,7 +1002,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                     </div>
                   </div>
 
-                  <FormPerformance row={currentReport?.rows.find(row => row.id === w.id)} />
+                  <FormPerformance canCopy={canEdit && w.is_active !== false} row={currentReport?.rows.find(row => row.id === w.id)} />
                   {canEdit && <div className="border-t border-neutral-200 px-4 py-2 flex justify-end"><button type="button" disabled={removingId !== null} onClick={()=>setConfirmDelete(w)} className="min-h-11 text-sm text-neutral-600 underline underline-offset-2 hover:text-brutal-red disabled:opacity-50">{removingId===w.id?'Deleting…':'Delete form'}</button></div>}
                   {(role === "owner" || role === "editor") && <div className="border-t border-neutral-200 px-4 py-2"><button type="button" aria-expanded={intelligenceId === w.id} onClick={()=>setIntelligenceId(prev=>prev===w.id?null:w.id)} className="min-h-10 text-sm font-semibold text-brutal-green underline underline-offset-2">{intelligenceId===w.id?"Hide signup details":"See where your signups came from"}</button></div>}
                   {(role === "owner" || role === "editor") && intelligenceId===w.id && <CaptureIntelligence key={JSON.stringify([workspaceId,w.id,reportDays,reportVersion])} workspaceId={workspaceId} widgetId={w.id} days={reportDays} widgetName={w.name}/>}
@@ -1072,29 +1072,45 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
 
 // Validate the whole breakdown before using it as a summary. Older responses and
 // truncated or inconsistent reports must not look like measured zeroes.
-function formOutcomeSummary(row) {
+function linkReport(row) {
+  const sources = row?.linkSources
+  if (!Number.isSafeInteger(row?.submissions) || row.submissions <= 0 ||
+      !sources || typeof sources !== 'object' || Array.isArray(sources)) return null
+  const entries = Object.entries(sources)
+  let tagged = 0
+  let untagged = 0
+  let other = 0
+  for (const [key, count] of entries) {
+    if (!Number.isSafeInteger(count) || count < 0) return null
+    if (Object.hasOwn(formSources, key)) tagged += count
+    else if (key === 'untagged') untagged += count
+    else other += count
+  }
+  if (tagged + untagged + other !== row.submissions) return null
+  return { entries, tagged, untagged, other }
+}
+
+function formOutcomeSummary(row, entries) {
   const isCount = value => Number.isSafeInteger(value) && value >= 0
-  if (!isCount(row?.submissions) || !row.linkSources || !row.contactBreakdown) return null
-  const entries = Object.entries(row.linkSources)
+  if (!row.contactBreakdown || typeof row.contactBreakdown !== 'object' || Array.isArray(row.contactBreakdown)) return null
   const sum = { new: 0, existing: 0, unknown: 0 }
-  let total = 0
   for (const [key, count] of entries) {
     const outcome = row.contactBreakdown[key]
-    if (!isCount(count) || !outcome || !Object.hasOwn(row.contactBreakdown, key) ||
+    if (!outcome || !Object.hasOwn(row.contactBreakdown, key) ||
         ![outcome.new, outcome.existing, outcome.unknown].every(isCount) ||
         outcome.new + outcome.existing + outcome.unknown !== count) return null
-    total += count
     sum.new += outcome.new
     sum.existing += outcome.existing
     sum.unknown += outcome.unknown
   }
-  return total === row.submissions && Number.isSafeInteger(total) && Object.keys(row.contactBreakdown).length === entries.length ? sum : null
+  return Object.keys(row.contactBreakdown).length === entries.length ? sum : null
 }
 
-function FormPerformance({ row }) {
+function FormPerformance({ row, canCopy }) {
   const formatCount = (value) => Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString() : 'Unavailable'
   const rate = row?.conversionRatePercent
-  const outcomes = formOutcomeSummary(row)
+  const links = linkReport(row)
+  const outcomes = links && formOutcomeSummary(row, links.entries)
   const values = [
     ['Recorded loads', formatCount(row?.impressions)],
     ['Recorded submissions', formatCount(row?.submissions)],
@@ -1119,17 +1135,25 @@ function FormPerformance({ row }) {
             <div><dt className="text-xs text-neutral-600">Unknown outcomes</dt><dd className="font-semibold">{formatCount(outcomes.unknown)}</dd></div>
           </dl>
           <p className="text-xs text-neutral-600 mt-2">New records are submissions that created a contact. Existing includes repeats. These counts do not measure email consent.</p>
-        </> : <p className="text-xs text-neutral-600">Contact outcomes unavailable. Check submissions by link for available details.</p>}
+        </> : <p className="text-xs text-neutral-600">Contact outcomes unavailable.</p>}
       </div>
     )}
     {row?.submissions > 0 && (
+      <>
+      {links && (
+        <div className="px-4 pb-3 text-sm space-y-1">
+          <p className="font-medium tabular-nums">{formatCount(links.tagged)} of {formatCount(row.submissions)} submissions with a recognized link tag</p>
+          <p className="text-xs text-neutral-600">{formatCount(links.untagged)} untagged · {formatCount(links.other)} unrecognized. A forwarded link keeps its tag, so the label can’t tell you where someone clicked.</p>
+          {canCopy && links.untagged > 0 && <p className="text-xs text-neutral-600">Next time, choose Instagram Story for your story and QR code for the merch table. Use <strong>Copy link</strong> after each choice.</p>}
+        </div>
+      )}
       <details className="px-4 pb-4 text-sm">
         <summary className="cursor-pointer font-medium">Submissions by link</summary>
-        {row.linkSources ? <>
+        {links ? <>
           <dl className="mt-2 space-y-1">
-            {Object.entries(row.linkSources).sort(([left], [right]) => (row.contactBreakdown?.[right]?.new ?? 0) - (row.contactBreakdown?.[left]?.new ?? 0) || row.linkSources[right] - row.linkSources[left]).map(([key,count]) => (
+            {links.entries.sort(([left, a], [right, b]) => (outcomes ? row.contactBreakdown[right].new - row.contactBreakdown[left].new : 0) || b - a).map(([key,count]) => (
               <div key={key} className="border-t border-neutral-200 py-2">
-                <dt className="font-medium">{formSources[key] || 'Untagged'}</dt>
+                <dt className="font-medium">{Object.hasOwn(formSources, key) ? formSources[key] : key === 'untagged' ? 'Untagged' : 'Unrecognized tag'}</dt>
                 <dd className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums text-neutral-600">
                   <span>{count.toLocaleString()} total</span>
                   <ContactOutcome counts={row.contactBreakdown?.[key]} total={count} />
@@ -1142,6 +1166,7 @@ function FormPerformance({ row }) {
           <a href="/dashboard/subscribers?view=geography" className="inline-flex items-center min-h-11 text-sm underline text-brutal-green">Explore all contacts in Audience Atlas</a>
         </> : <p>Link breakdown unavailable.</p>}
       </details>
+      </>
     )}
     </>
   )

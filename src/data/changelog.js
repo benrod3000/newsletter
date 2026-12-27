@@ -33,6 +33,11 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'How many signups came through a tagged link?',
+          body: 'Say you put the same signup form in your Instagram Story and on a sign at the merch table. You get 40 submissions, but only 30 carry a tag Veloce recognizes. Capture Forms now shows that gap and separates missing tags from unfamiliar ones.',
+          list: ['Choose Instagram Story and copy the link. Then choose QR code and copy that link for the sign. If someone texts the Story link to a friend, it still counts under Instagram Story.'],
+        },
+        {
           title: 'Did anyone actually click on Monday at 6pm?',
           body: 'Monday had the most clicks. Six in the evening was the busiest hour. Put those two numbers next to each other and I’d assume Monday at six was the big one. It could’ve been Tuesday. Email activity now shows the day and hour that led together, including ties.',
           list: ['Pick an hour to compare weekdays without tapping a tiny bar. Repeat clicks and automated activity can count, so use this to see what happened, not to pick a guaranteed send time.'],
