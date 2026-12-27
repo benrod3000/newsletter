@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'How many fans clicked twice?',
+          body: 'The LA demo shows 41 clicks across three emails. Two fans clicked on two different emails, so that adds up to 39 people. Open Analytics and follow one fan into Audience Passport to see which emails they clicked.',
+        },
+        {
           title: 'When a fan asks you to delete everything',
           body: 'Taking someone off a mailing list is like crossing their name off a guest list. The box office still has the receipts. I took the permanent delete button out of the old admin screen while those requests need a separate review.',
           list: [
