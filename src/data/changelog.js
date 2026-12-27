@@ -33,6 +33,11 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'How many contacts are behind those clicks?',
+          body: 'Say a presale email gets 12 clicks. Three are repeats and one has no contact ID. That leaves eight linked records to check. In Analytics, open a broadcast under Top broadcasts and choose Review click audience to see how many still match the original address and pass the permission checks.',
+          list: ['Owners and editors can run the review. Automated clicks can count, and the review won’t create a list or send an email.'],
+        },
+        {
           title: 'Who’s missing from the map?',
           body: 'If 180 of your 200 contacts have coordinates, the other 20 won’t show up in a radius search, even if you draw a bigger circle. Overview now shows that gap and takes you straight to the contacts to review. You’ll also see any invalid coordinates there.',
         },
