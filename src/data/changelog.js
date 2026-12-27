@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'Who’s missing from the map?',
+          body: 'If 180 of your 200 contacts have coordinates, the other 20 won’t show up in a radius search, even if you draw a bigger circle. Overview now shows that gap and takes you straight to the contacts to review. You’ll also see any invalid coordinates there.',
+        },
+        {
           title: 'A quiet month doesn’t mean you’re starting over',
           body: 'If you took a break between shows, the dashboard could walk you through setup all over again. Now a new workspace starts with a signup form or CSV import. Once you have contacts, the dashboard points out any issues with email eligibility or delivery setup.',
         },
