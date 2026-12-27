@@ -98,6 +98,14 @@ try {
     await page.locator('#sample-history:focus').waitFor()
     assert.equal(await page.getByText('Opened and clicked', { exact: true }).count(), 2)
     await checkWidth('fan history')
+    if (await sections.isVisible()) await sections.selectOption('analytics')
+    else await button('Analytics').click()
+    await button('Review presale for 12 eligible fans').waitFor()
+    await page.getByRole('radio', { name: '25 miles' }).check()
+    await button('Review presale for 36 eligible fans').click()
+    await page.locator('#sample-review:focus').waitFor()
+    assert.equal(await count.innerText(), '36')
+    await checkWidth('presale')
     await page.close()
   }
 } finally {

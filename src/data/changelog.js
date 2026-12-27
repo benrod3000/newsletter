@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'Who’s close enough for a second LA show?',
+          body: 'In the demo, 39 fans clicked an email. Twelve have a saved location within 10 miles of downtown LA. Widen the circle to 25 miles and you get 36. The other three have no location on file, so I left them out of the presale preview.',
+        },
+        {
           title: 'How many fans clicked twice?',
           body: 'The LA demo shows 41 clicks across three emails. Two fans clicked on two different emails, so that adds up to 39 people. Open Analytics and follow one fan into Audience Passport to see which emails they clicked.',
         },
