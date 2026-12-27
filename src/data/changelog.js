@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'Give the fans who clicked first dibs',
+          body: 'I put the choice right on the first screen of the LA demo. At 25 miles, you can preview the presale for all 144 eligible fans or check “Only fans who clicked” to start with 36.',
+        },
+        {
           title: 'Who’s close enough for a second LA show?',
           body: 'In the demo, 39 fans clicked an email. Twelve have a saved location within 10 miles of downtown LA. Widen the circle to 25 miles and you get 36. The other three have no location on file, so I left them out of the presale preview.',
         },

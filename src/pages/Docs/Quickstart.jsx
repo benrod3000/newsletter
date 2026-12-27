@@ -11,6 +11,7 @@ export default function Quickstart() {
       </header>
       <Step number={1} title="Create your workspace">
         <p><Link to="/signup" className="text-brutal-green underline">Create an account</Link> or explore the <Link to="/demo" className="text-brutal-green underline">interactive demo</Link> first. The demo uses fictional contacts and never sends email. You can try it without connecting a provider.</p>
+        <p>Try a presale rehearsal in Audience Lens. At 25 miles, 144 fans qualify. Check <strong>Only fans who clicked</strong>, then choose <strong>Review this audience</strong>. You should see 36 sample recipients. A click is a clue about interest. It never gives you permission to email someone.</p>
       </Step>
       <Step number={2} title="Build an audience with permission">
         <p>Already have a list? Choose <strong>Import CSV</strong> in <strong>Getting started</strong> or open <strong>Contacts</strong>. Pick your file to preview it in your browser. Check for repeated addresses, invalid emails and columns Veloce will skip before you import.</p>

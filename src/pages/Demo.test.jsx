@@ -273,3 +273,17 @@ it('keeps unknown locations out of presale review and requires a new test after 
   fireEvent.change(screen.getByRole('combobox', { name: 'Audience' }), { target: { value: 'all' } })
   expect(screen.getByRole('textbox', { name: 'Subject' })).toHaveValue('')
 })
+
+it('narrows the LA presale by recorded clicks and carries the selection to review', () => {
+  renderDemo()
+  const filter = screen.getByLabelText('Only fans who clicked')
+  expect(filter).not.toBeChecked()
+  fireEvent.click(filter)
+  expect(screen.getByText('eligible contacts').parentElement).toHaveTextContent('36 eligible contacts')
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+  expect(screen.getByText('eligible contacts').parentElement).toHaveTextContent('12 eligible contacts')
+  fireEvent.click(screen.getByRole('button', { name: 'Review this audience' }))
+  expect(screen.getByRole('option', { name: /LA presale · clicked · 10 mi/ }).selected).toBe(true)
+  expect(screen.getByText('12')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Simulate broadcast' })).toBeDisabled()
+})

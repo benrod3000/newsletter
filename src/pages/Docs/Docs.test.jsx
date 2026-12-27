@@ -33,6 +33,7 @@ describe('product documentation', () => {
     expect(screen.getByText('See what your Instagram bio brings in')).toBeVisible()
     expect(screen.getByText('180 are inside the circle.')).toBeInTheDocument()
     expect(screen.getByText('144 qualify for email.')).toBeInTheDocument()
+    expect(screen.getByText(/The two groups of 36 are different/)).toBeInTheDocument()
     expect(screen.getByText(/guest list you printed on Monday/)).toBeInTheDocument()
   })
   it('distinguishes location coverage and marketing permission', () => {

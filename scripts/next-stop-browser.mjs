@@ -24,6 +24,12 @@ try {
       assert.ok(overflow <= 1)
     }
     await page.goto(origin + '/demo')
+    await page.getByLabel('Only fans who clicked').check()
+    await checkWidth('presale filter')
+    await button('Review this audience').click()
+    await page.locator('#sample-review:focus').waitFor()
+    await page.getByText('36', { exact: true }).waitFor()
+    await checkWidth('filtered audience')
     await open()
     const placement = page.getByLabel('Product page placement')
     await placement.selectOption({ label: 'Below add to cart' })

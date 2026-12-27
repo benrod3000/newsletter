@@ -33,8 +33,9 @@ export default function DocsIntro() {
         <ol className="space-y-2 text-sm leading-relaxed list-decimal pl-5">
           <li><strong>180 are inside the circle.</strong> The other 20 have no coordinates. You don’t know how far away they are.</li>
           <li><strong>144 qualify for email.</strong> The other 36 are inside the circle but don’t meet the email requirements.</li>
-          <li><strong>Review this audience</strong> opens the sample presale for those 144. To compare, go back to Audience Lens and try five miles.</li>
+          <li><strong>Review this audience</strong> opens the sample presale for those 144. For a smaller first round, check <strong>Only fans who clicked</strong> before reviewing. You’ll get 36 recipients.</li>
         </ol>
+        <p className="text-sm leading-relaxed">The two groups of 36 are different. One group can’t receive the email. The other is part of the 144 who can, like fans on the guest list who also raised their hands. Analytics shows 39 fans who clicked across all locations, including three without a saved location.</p>
         <Link to="/demo" className="inline-block text-sm font-semibold text-brutal-green underline underline-offset-4">Try the 25-mile example</Link>
       </section>
       <div className="grid sm:grid-cols-2 gap-3">
