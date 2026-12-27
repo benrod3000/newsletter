@@ -46,7 +46,7 @@ export default function AudiencePassport({contacts, selectedId, onSelect, onExpl
         <div className="space-y-2"><h4 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck size={16} aria-hidden="true"/> Permission evidence</h4><p className="text-sm text-neutral-600">{allowed?'This sample contact meets email eligibility rules.':selected.status==='Unsubscribed'?'This sample contact opted out and is excluded from email targeting.':'This sample contact is not confirmed and is excluded from the confirmed email audience.'}</p><dl><Field label="Acquisition" value={selected.source}/><Field label="Email eligibility" value={allowed?'Eligible':'Not eligible'}/></dl></div>
         <div className="space-y-2"><h4 className="flex items-center gap-2 text-sm font-semibold"><MapPin size={16} aria-hidden="true"/> Location evidence</h4><dl><Field label="Saved coordinate source" value={coordinateLabel(selected)}/><Field label="Saved coordinates" value={hasCoordinates(selected)?selected.latitude!.toFixed(3)+', '+selected.longitude!.toFixed(3):'Not recorded'}/><Field label="Verified home address" value="Not established"/><Field label="Raw network IP" value="Not included in this sample"/></dl></div>
         {selected.history && <div className="space-y-2">
-          <h4 className="text-sm font-semibold">Sample broadcast history</h4>
+          <h4 id="sample-history" tabIndex={-1} className="text-sm font-semibold scroll-mt-6">Sample broadcast history</h4>
           {selected.history.length ? <dl>{selected.history.map(event =>
             <Field key={event.name} label={event.date + ' · ' + event.name}
               value={event.clicked ? 'Opened and clicked' : event.opened ? 'Open recorded' : 'Sent only'} />

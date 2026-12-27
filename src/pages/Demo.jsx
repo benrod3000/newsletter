@@ -191,7 +191,10 @@ export default function DemoPage() {
             <section className="border border-neutral-200 bg-white p-4 space-y-2">
               <h3 className="font-semibold">{sum('clicks')} clicks from {clickers.length} different fans</h3>
               <p className="text-sm text-neutral-600">{repeat.length} fans clicked more than one email. A fan who clicked the tour announcement and the presale email counts once in your audience.</p>
-              {repeat.length > 0 && <button type="button" className="text-sm font-semibold text-brutal-green underline" onClick={() => inspectContact(repeat[0].id)}>See one fan’s click history</button>}
+              {repeat.length > 0 && <button type="button" className="text-sm font-semibold text-brutal-green underline" onClick={() => {
+                inspectContact(repeat[0].id)
+                requestAnimationFrame(() => document.getElementById('sample-history')?.focus())
+              }}>See one fan’s click history</button>}
             </section>
             <div className="space-y-4">{broadcasts.map(c => <div key={c.name} className="border border-neutral-200 p-4 space-y-2"><h3 className="font-medium">{c.date} · {c.name}</h3><p className="text-xs text-neutral-600">{c.sent} sent · {c.opens} opens · {c.clicks} clicks</p><progress className="w-full accent-brutal-green" max={c.sent} value={c.opens} aria-label={c.name + ' open rate'}/><p className="text-xs text-neutral-600">{pct(c.opens,c.sent)} opens · {pct(c.clicks,c.sent)} clicks</p></div>)}</div>
             <p className="text-xs text-neutral-600">Recorded engagement is not proof of human attention. Automated opens and clicks can influence these metrics.</p>
