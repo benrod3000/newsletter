@@ -871,8 +871,17 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
                 <>
                   <p className="font-bold">File preview · {preview.unique.toLocaleString()} unique email {preview.unique === 1 ? 'address' : 'addresses'}</p>
                   <p>Checked on this device. Existing contacts stay unchanged when you import.</p>
-                  {preview.duplicates > 0 && <p>Repeated email rows: {preview.duplicates.toLocaleString()}</p>}
-                  {preview.invalid > 0 && <p>Missing or invalid email: {preview.invalid.toLocaleString()}. These records won’t upload. Check record numbers {preview.invalidRows.join(', ')}{preview.invalid > 5 ? ' and more' : ''} (header is record 1).</p>}
+                  {preview.restricted > 0 && (
+                    <div className="border-l-4 border-brutal-yellow pl-3 space-y-1">
+                      <p className="font-semibold">Check email restrictions before sending</p>
+                      <p>{preview.restricted.toLocaleString()} {preview.restricted === 1 ? 'row shows' : 'rows show'} an opt-out, delivery restriction or missing permission. Check {preview.restrictionRows.length === 1 ? 'row' : 'rows'} {preview.restrictionRows.join(', ')}{preview.restricted > 3 ? ' and more' : ''}.</p>
+                      {preview.restrictedPairs.length > 0 && <p>Restrictions differ for the same address. Compare rows {preview.restrictedPairs.map(pair => pair.join(' and ')).join(', ')}. Keep the restriction in place.</p>}
+                      <p>Importing won’t update existing contacts. Check their permissions in Contacts before your next broadcast.</p>
+                    </div>
+                  )}
+                  {preview.duplicates > 0 && <p>Repeated email rows: {preview.duplicates.toLocaleString()}. Compare {preview.duplicateRows.map(pair => pair.join(' and ')).join(', ')}{preview.duplicates > 3 ? ' and more' : ''}.</p>}
+                  {preview.invalid > 0 && <p>Missing or invalid email: {preview.invalid.toLocaleString()}. These records won’t upload. Check rows {preview.invalidRows.join(', ')}{preview.invalid > 5 ? ' and more' : ''}.</p>}
+                  {(preview.invalid > 0 || preview.duplicates > 0 || preview.restricted > 0) && <p className="text-xs text-neutral-600">Count the header as row 1 and include blank rows. A line break inside a quoted cell stays in the same row.</p>}
                   {preview.ignored.length > 0 && (
                     <p>Ignored columns: {preview.ignored.slice(0, 6).join(', ')}{preview.ignored.length > 6 ? ' and more' : ''}. Marketing permission is off for this file. Importing won’t apply opt-outs to existing contacts.</p>
                   )}
