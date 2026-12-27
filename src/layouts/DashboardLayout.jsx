@@ -12,21 +12,21 @@ const KeyboardShortcuts = lazy(() => import('../components/KeyboardShortcuts'))
 const HelpPanel = lazy(() => import('../components/HelpPanel'))
 
 const navGroups = [
-  { label: null, items: [{ path: '/dashboard', label: 'Command Center', icon: LayoutDashboard }] },
+  { label: null, items: [{ path: '/dashboard', label: 'Overview', icon: LayoutDashboard }] },
   { label: 'Audience', items: [
     { path: '/dashboard/subscribers', label: 'Contacts', icon: Users },
     { path: '/dashboard/lists', label: 'Lists', icon: PieChart },
-  ] },
-  { label: 'Acquisition', items: [
     { path: '/dashboard/widgets', label: 'Capture Forms', icon: Globe },
+  ] },
+  { label: 'Publishing', items: [
+    { path: '/dashboard/campaigns', label: 'Broadcasts', icon: Send },
     { path: '/dashboard/media', label: 'Media', icon: Image },
   ] },
-  { label: 'Messaging', items: [{ path: '/dashboard/campaigns', label: 'Broadcasts', icon: Send }] },
-  { label: 'Reporting', items: [
+  { label: 'Reports', items: [
     { path: '/dashboard/analytics', label: 'Analytics', icon: BarChart3 },
     { path: '/dashboard/deliverability', label: 'Deliverability', icon: Shield },
   ] },
-  { label: 'Workspace', items: [{ path: '/dashboard/settings', label: 'Settings', icon: Settings }] },
+  { label: null, items: [{ path: '/dashboard/settings', label: 'Settings', icon: Settings }] },
 ]
 
 export default function DashboardLayout() {
@@ -90,7 +90,7 @@ export default function DashboardLayout() {
     <>
       <nav aria-label="Dashboard navigation" className="flex-1 p-3 space-y-3 overflow-y-auto">
         {navGroups.map((group) => (
-          <div key={group.label || 'overview'} className="space-y-1">
+          <div key={group.items[0].path} className={group.label ? 'space-y-1' : 'space-y-1 last:border-t last:border-neutral-200 last:pt-3'}>
             {group.label && expanded && (
               <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-600">
                 {group.label}

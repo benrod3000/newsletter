@@ -6,7 +6,7 @@ import { useAuthStore } from '../stores/authStore'
 
 const COMMANDS = [
   { group: 'Navigate', items: [
-    { id: 'dashboard', label: 'Command Center', description: 'Review audience coverage, email eligibility and recent workspace activity.', keywords: ['home', 'overview', 'stats', 'numbers'], shortcut: 'g d', action: '/dashboard', icon: LayoutDashboard },
+    { id: 'dashboard', label: 'Overview', description: 'Review audience coverage, email eligibility and recent workspace activity.', keywords: ['home', 'dashboard', 'command center', 'audience command center', 'stats', 'numbers'], shortcut: 'g d', action: '/dashboard', icon: LayoutDashboard },
     { id: 'campaigns', label: 'Broadcasts', description: 'Create and send broadcasts to your audience.', keywords: ['send', 'email', 'newsletter', 'write', 'broadcast', 'message', 'campaign'], shortcut: 'g c', action: '/dashboard/campaigns', icon: Send },
     { id: 'subscribers', label: 'Contacts', description: 'View and manage your audience. See who opened and clicked.', keywords: ['people', 'who', 'list', 'audience', 'subscribers', 'where are', 'import', 'add person', 'email list', 'contacts'], shortcut: 'g s', action: '/dashboard/subscribers', icon: Users },
     { id: 'lists', label: 'Lists', description: 'Groups you put contacts into, for targeted sends.', keywords: ['group', 'segment', 'filter', 'organize', 'list'], shortcut: 'g l', action: '/dashboard/lists', icon: PieChart },

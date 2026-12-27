@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'A shorter menu for your workspace',
+          body: 'I renamed Command Center to Overview. Capture Forms now sits with Contacts and Lists under Audience. You’ll find Broadcasts and Media together under Publishing, and Analytics and Deliverability under Reports. Your saved links still work.',
+        },
+        {
           title: 'Give the fans who clicked first dibs',
           body: 'I put the choice right on the first screen of the LA demo. At 25 miles, you can preview the presale for all 144 eligible fans or check “Only fans who clicked” to start with 36.',
         },

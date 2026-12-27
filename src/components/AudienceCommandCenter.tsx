@@ -24,7 +24,7 @@ export default function AudienceCommandCenter({stats, provider, role}: {stats:St
     { icon: Target, title: 'Where are your fans?', detail: 'Set a radius around a venue and see how many fans you can email nearby.', to:'/dashboard/subscribers?view=geography', label:'Open Audience Atlas' },
     { icon: FileText, title: 'Share your numbers', detail: canEdit?'Put together a report or a media kit for a promoter.':'See audience totals and open a printable report.', to:'/dashboard/analytics', label:'Open Audience Passport' },
   ]
-  return <section aria-label="Audience Command Center" className="space-y-4">
+  return <section aria-label="Audience overview" className="space-y-4">
     <div className="border border-neutral-200 bg-white">
       <div className="px-4 sm:px-6 pt-5 pb-4 flex flex-wrap justify-between items-start gap-4">
         <div className="space-y-1"><p className="text-xs font-semibold text-brutal-green uppercase tracking-widest">Audience intelligence</p><h2 className="font-heading uppercase text-3xl leading-tight">Know who you can reach.</h2><p className="text-sm text-neutral-600">These are today’s contact counts. For opens and clicks, head to Analytics.</p></div>
