@@ -340,6 +340,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
   }
 
   function toggleSelect(id) {
+    setSavedAudience(null)
     setSelectedIds((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
@@ -349,6 +350,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
   }
 
   function selectAll() {
+    setSavedAudience(null)
     if (selectedIds.size === subscribers.length) {
       setSelectedIds(new Set())
     } else {
@@ -449,9 +451,14 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
 
   async function createListFromSelection(name) {
     setNewListPromptOpen(false)
+    if (!canEdit || loading || error || bulkMoving || !selectedIds.size) return
+    const ids = Array.from(selectedIds)
+    if (!ids.every(id => subscribers.some(contact => contact.id === id))) return
+    setSavedAudience(null)
     setBulkMoving(true)
     try {
-      await createListWithMembers(name, Array.from(selectedIds))
+      const saved = await createListWithMembers(name, ids)
+      if (saved && saved.added === ids.length) setSavedAudience({ ...saved, filterKey, fromSelection: true })
     } catch {
       toast.addToast('Failed to create the list.', 'error')
     } finally {
@@ -944,6 +951,9 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
           )}
           {importResult && (
             <div className="border border-brutal-fg p-3 bg-brutal-bg text-sm">
+              {!importResult.error && importResult.processed + importResult.existing > 0 && (
+                <p className="mb-2">The import didn’t create a list. To draft for a group, select contacts below and choose <strong>Add to List</strong>, then <strong>+ New list from selection</strong>. You’ll review email eligibility before sending.</p>
+              )}
               {importResult.error && <p role="alert" className="mb-2 font-bold">{importResult.error}</p>}
               <span className="font-bold">New contacts: {importResult.processed.toLocaleString()}</span>
               {importResult.existing > 0 && (
@@ -1109,8 +1119,8 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
         onExport={() => setConfirmExport(true)}
       />}
 
-      {canEdit && filterActive && !loading && !error && !bulkMoving && savedAudience?.filterKey === filterKey &&
-        savedAudience.added === total && <ListDraftAction workspaceId={workspaceId} list={savedAudience} />}
+      {canEdit && !loading && !error && !bulkMoving && selectedIds.size === 0 && savedAudience?.filterKey === filterKey &&
+        (savedAudience.fromSelection || (filterActive && savedAudience.added === total)) && <ListDraftAction workspaceId={workspaceId} list={savedAudience} />}
 
       {/* Save the current filter values under a name, for re-use. */}
       {filterActive && (
@@ -1195,8 +1205,8 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       )}
 
       {/* Bulk action bar */}
-      {selectedIds.size > 0 && (
-        <div className="sticky top-[57px] z-30 border border-neutral-200 bg-neutral-100 p-4 flex items-center gap-4 flex-wrap">
+      {canEdit && selectedIds.size > 0 && (
+        <div className="sm:sticky sm:top-[57px] z-30 border border-neutral-200 bg-neutral-100 p-3 flex items-center gap-2 sm:gap-4 flex-wrap">
           <span className="text-sm font-bold uppercase tracking-wider">
             {selectedIds.size} selected
           </span>
@@ -1217,7 +1227,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
               {bulkMoving ? 'Adding...' : 'Add to List'}
             </button>
             {showListPicker && (
-              <div className="absolute top-full right-0 mt-1 border border-neutral-200 bg-white shadow-lg z-40 min-w-[180px]">
+              <div className="sm:absolute sm:top-full sm:right-0 mt-1 border border-neutral-200 bg-white shadow-lg z-40 min-w-[180px] max-w-full sm:max-w-none break-words">
                 <div className="border-b-2 border-brutal-fg bg-brutal-yellow px-3 py-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider">Select List</span>
                 </div>
@@ -1380,15 +1390,16 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
           <div className="overflow-x-auto"><table className="w-full text-sm border-collapse">
             <thead>
               <tr className="border-b border-neutral-200 bg-brutal-bg">
-                <th className="w-10 p-3 hidden md:table-cell">
+                {canEdit && <th className="w-12 p-2">
                   <input
                     type="checkbox"
                     checked={selectedIds.size === subscribers.length && subscribers.length > 0}
                     onChange={selectAll}
                     aria-label={selectedIds.size === subscribers.length && subscribers.length > 0 ? 'Deselect all contacts on this page' : 'Select all contacts on this page'}
-                    className="w-4 h-4 accent-brutal-fg cursor-pointer"
+                    disabled={bulkMoving || bulkRemoving || bulkTagging}
+                    className="block size-6 accent-brutal-fg cursor-pointer"
                   />
-                </th>
+                </th>}
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider"><span className="sm:hidden">Contact</span><span className="hidden sm:inline">Email</span></th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden sm:table-cell">Name</th>
                 <th className="text-left p-3 font-bold text-xs uppercase tracking-wider hidden sm:table-cell">Status</th>
@@ -1404,15 +1415,16 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
                 const name = [s.first_name, s.last_name].filter(Boolean).join(' ')
                 return (
                   <tr key={s.id} className="border-t border-neutral-200 hover:bg-neutral-50 cursor-pointer transition" onClick={() => setSelectedSubscriber(s)}>
-                    <td className="p-3 hidden md:table-cell" onClick={(e) => e.stopPropagation()}>
+                    {canEdit && <td className="p-2" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={selectedIds.has(s.id)}
                         onChange={() => toggleSelect(s.id)}
                         aria-label={`Select ${s.email}`}
-                        className="w-4 h-4 accent-brutal-fg cursor-pointer"
+                        disabled={bulkMoving || bulkRemoving || bulkTagging}
+                        className="block size-6 accent-brutal-fg cursor-pointer"
                       />
-                    </td>
+                    </td>}
                     <td className="p-3 font-medium min-w-0" title={s.email}>
                       <button type="button" className="w-full text-left break-all hover:underline focus-visible:outline-2" onClick={(e) => { e.stopPropagation(); setSelectedSubscriber(s) }}>
                         {name && <span className="block sm:hidden font-semibold break-words">{name}</span>}
