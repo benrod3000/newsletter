@@ -38,6 +38,8 @@ const { contacts, eligible, broadcasts, clickers, repeat } = createDemoAudience(
 const mapped = contacts.filter(c => c.latitude !== null)
 const initialArea = [{ lat: 34.0522, lng: -118.2437, radius: 10, city: 'Los Angeles', state: 'CA' }]
 const match = (areas) => areas.length ? mapped.filter(c => pointInAnyRadius(c.latitude, c.longitude, areas)) : contacts
+const presaleSubject = 'A second night in Los Angeles'
+const locatedClickers = clickers.filter(c => c.latitude !== null && c.longitude !== null)
 const fmt = n => n.toLocaleString('en-US')
 const pct = (a, b) => b > 0 ? (100 * a / b).toFixed(1) + '%' : 'Not measured'
 
@@ -76,6 +78,7 @@ export default function DemoPage() {
   const [size, setSize] = useState('medium')
   const [mobile, setMobile] = useState(false)
   const [subject, setSubject] = useState('See you this weekend')
+  const [clickRadius, setClickRadius] = useState(10)
   const [audienceMode, setAudienceMode] = useState('all')
   const [lensSnapshot, setLensSnapshot] = useState(null)
   const [blueprintSnapshot, setBlueprintSnapshot] = useState(null)
@@ -89,7 +92,11 @@ export default function DemoPage() {
   const [simulated, setSimulated] = useState(false)
   const selected = match(applied)
   const previewMatches = match(preview)
-  const recipients = audienceMode === 'drop' ? (drop?.count ?? 0) : (audienceMode === 'blueprint' ? contacts.filter(c => blueprintSnapshot?.ids.includes(c.id)) : audienceMode === 'tour' ? tourContacts.filter(c => tourSnapshot?.ids.includes(c.id)) : audienceMode === 'lens' ? contacts.filter(c => lensSnapshot?.ids.includes(c.id)) : audienceMode === 'local' ? (applied.length ? selected : []) : contacts).filter(c => c.status === 'Eligible').length
+  const clickArea = [{ ...initialArea[0], radius: clickRadius }]
+  const nearby = locatedClickers.filter(c => pointInAnyRadius(c.latitude, c.longitude, clickArea))
+  const clickAudience = nearby.filter(c => c.status === 'Eligible')
+  const clickLabel = `Within ${clickRadius} mi of downtown LA · clicked an email`
+  const recipients = audienceMode === 'clicks' ? clickAudience.length : audienceMode === 'drop' ? (drop?.count ?? 0) : (audienceMode === 'blueprint' ? contacts.filter(c => blueprintSnapshot?.ids.includes(c.id)) : audienceMode === 'tour' ? tourContacts.filter(c => tourSnapshot?.ids.includes(c.id)) : audienceMode === 'lens' ? contacts.filter(c => lensSnapshot?.ids.includes(c.id)) : audienceMode === 'local' ? (applied.length ? selected : []) : contacts).filter(c => c.status === 'Eligible').length
   const testValid = reviewedSubject === subject && subject.trim().length > 0
   const sum = key => broadcasts.reduce((n, c) => n + c[key], 0)
 
@@ -177,9 +184,9 @@ export default function DemoPage() {
             <h2 id="sample-review" tabIndex={-1} className="text-xl font-semibold scroll-mt-24">Review before sending</h2>
             <p className="text-sm text-neutral-600">This simulation uses local sample counts. It never contacts an email provider.</p>
             <label className="block text-sm space-y-1">Subject<input className="block w-full border border-neutral-300 px-3 py-2" value={subject} onChange={e => { setSubject(e.target.value); setReviewedSubject(null); setReviewed(false); setSimulated(false) }}/></label>
-            <label className="block text-sm space-y-1">Audience<select className="block w-full border border-neutral-300 px-3 py-2" value={audienceMode} onChange={e => { if (e.target.value === 'drop') setSubject(drop?.subject ?? ''); else if (e.target.value === 'lens') setSubject(lensSnapshot?.subject ?? ''); else if (audienceMode === 'drop' || audienceMode === 'lens') setSubject(''); setAudienceMode(e.target.value); setReviewedSubject(null); setReviewed(false); setSimulated(false) }}><option value="all">All confirmed email-eligible contacts</option><option value="local" disabled={!applied.length}>Applied geographic selection</option>{lensSnapshot && <option value="lens">{lensSnapshot.label}</option>}{blueprintSnapshot && <option value="blueprint">{blueprintSnapshot.label}</option>}{(drop || audienceMode === 'drop') && <option value="drop" disabled={!drop}>{drop?.label ?? 'Choose stops again in Next Stop'}</option>}{tourSnapshot && <option value="tour">{tourSnapshot.label}</option>}</select></label>
+            <label className="block text-sm space-y-1">Audience<select className="block w-full border border-neutral-300 px-3 py-2" value={audienceMode} onChange={e => { if (e.target.value === 'clicks') setSubject(presaleSubject); else if (e.target.value === 'drop') setSubject(drop?.subject ?? ''); else if (e.target.value === 'lens') setSubject(lensSnapshot?.subject ?? ''); else if (audienceMode === 'clicks' || audienceMode === 'drop' || audienceMode === 'lens') setSubject(''); setAudienceMode(e.target.value); setReviewedSubject(null); setReviewed(false); setSimulated(false) }}><option value="all">All confirmed email-eligible contacts</option><option value="local" disabled={!applied.length}>Applied geographic selection</option><option value="clicks">{clickLabel}</option>{lensSnapshot && <option value="lens">{lensSnapshot.label}</option>}{blueprintSnapshot && <option value="blueprint">{blueprintSnapshot.label}</option>}{(drop || audienceMode === 'drop') && <option value="drop" disabled={!drop}>{drop?.label ?? 'Choose stops again in Next Stop'}</option>}{tourSnapshot && <option value="tour">{tourSnapshot.label}</option>}</select></label>
             <Metric label="Eligible sample recipients" value={fmt(recipients)}/>
-            <div className="border border-neutral-200 p-4 space-y-3"><p className="text-sm font-medium">Subject: {subject || 'Not set'}</p><p className="text-sm text-neutral-600">{audienceMode === 'drop' ? (drop ? 'Join us for a Westbound tee pop-up in your chosen city.' : 'Return to Next Stop to review your changes.') : audienceMode === 'lens' ? lensSnapshot?.message : 'Join us this weekend for our community event.'}</p><button type="button" disabled={!subject.trim() || (audienceMode === 'drop' && !drop)} onClick={() => { setReviewedSubject(subject); setReviewed(false); setSimulated(false) }} className="border border-neutral-300 px-3 py-2 text-sm font-medium disabled:opacity-50">Simulate test email</button>{testValid && <p role="status" className="text-sm text-brutal-green">Sample test complete. No email was sent.</p>}</div>
+            <div className="border border-neutral-200 p-4 space-y-3"><p className="text-sm font-medium">Subject: {subject || 'Not set'}</p><p className="text-sm text-neutral-600">{audienceMode === 'clicks' ? 'We added a second LA show. Your presale opens Friday at 10 AM Pacific.' : audienceMode === 'drop' ? (drop ? 'Join us for a Westbound tee pop-up in your chosen city.' : 'Return to Next Stop to review your changes.') : audienceMode === 'lens' ? lensSnapshot?.message : 'Join us this weekend for our community event.'}</p><button type="button" disabled={!subject.trim() || (audienceMode === 'drop' && !drop)} onClick={() => { setReviewedSubject(subject); setReviewed(false); setSimulated(false) }} className="border border-neutral-300 px-3 py-2 text-sm font-medium disabled:opacity-50">Simulate test email</button>{testValid && <p role="status" className="text-sm text-brutal-green">Sample test complete. No email was sent.</p>}</div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={!testValid} checked={reviewed} onChange={e => { setReviewed(e.target.checked); setSimulated(false) }}/> I reviewed the sample test and recipients.</label>
             <button disabled={!testValid || !reviewed || recipients === 0 || simulated} onClick={() => setSimulated(true)} className="bg-brutal-yellow border border-brutal-fg px-4 py-2 text-sm font-semibold disabled:opacity-50">Simulate broadcast</button>
             {simulated && <p role="status" className="text-sm text-brutal-green">Simulation complete for {fmt(recipients)} sample recipients. No messages sent.</p>}
@@ -195,6 +202,33 @@ export default function DemoPage() {
                 inspectContact(repeat[0].id)
                 requestAnimationFrame(() => document.getElementById('sample-history')?.focus())
               }}>See one fan’s click history</button>}
+            </section>
+            <section className="space-y-3 border border-neutral-200 bg-white p-4">
+              <h3 className="font-semibold">Who’s close enough for a second LA show?</h3>
+              <p className="text-sm text-neutral-600">Compare saved locations for the {clickers.length} fans who clicked. Some locations are estimates. This example leaves your Atlas selection alone.</p>
+              <fieldset className="flex gap-2">
+                <legend className="text-sm font-medium mb-2">Distance from downtown LA</legend>
+                {[10, 25].map(miles => <label key={miles} className="inline-flex min-h-11 items-center gap-2 border border-neutral-300 px-3 text-sm cursor-pointer">
+                  <input type="radio" name="click-radius" checked={clickRadius === miles} onChange={() => {
+                    setClickRadius(miles)
+                    if (audienceMode === 'clicks') {
+                      setReviewedSubject(null)
+                      setReviewed(false)
+                      setSimulated(false)
+                    }
+                  }} />{miles} miles
+                </label>)}
+              </fieldset>
+              <p aria-live="polite" className="text-sm tabular-nums">{nearby.length} inside · {locatedClickers.length - nearby.length} outside · {clickers.length - locatedClickers.length} without a location</p>
+              <button type="button" disabled={!clickAudience.length} className="bg-brutal-yellow border border-brutal-fg px-4 py-2 text-sm font-semibold disabled:opacity-50" onClick={() => {
+                setAudienceMode('clicks')
+                setSubject(presaleSubject)
+                setReviewedSubject(null)
+                setReviewed(false)
+                setSimulated(false)
+                setTab('broadcast')
+                requestAnimationFrame(() => document.getElementById('sample-review')?.focus())
+              }}>Review presale for {clickAudience.length} eligible fans</button>
             </section>
             <div className="space-y-4">{broadcasts.map(c => <div key={c.name} className="border border-neutral-200 p-4 space-y-2"><h3 className="font-medium">{c.date} · {c.name}</h3><p className="text-xs text-neutral-600">{c.sent} sent · {c.opens} opens · {c.clicks} clicks</p><progress className="w-full accent-brutal-green" max={c.sent} value={c.opens} aria-label={c.name + ' open rate'}/><p className="text-xs text-neutral-600">{pct(c.opens,c.sent)} opens · {pct(c.clicks,c.sent)} clicks</p></div>)}</div>
             <p className="text-xs text-neutral-600">Recorded engagement is not proof of human attention. Automated opens and clicks can influence these metrics.</p>
