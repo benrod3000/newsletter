@@ -4,12 +4,14 @@ import AudienceReceipt from './AudienceReceipt'
 afterEach(cleanup)
 const props={total:72,loading:false,failed:false,areas:[{city:'Austin',state:'TX',radius:10}],sourceLabel:'IP-derived estimate',otherFilters:true,canEdit:true,busy:false,onCreateList:vi.fn(),onExport:vi.fn()}
 describe('applied audience receipt',()=>{
- it('reports the applied selection, not email eligibility, and delegates actions',()=>{
+ it('keeps the applied selection actionable when email reach is unavailable',()=>{
   render(<AudienceReceipt {...props}/>)
   expect(screen.getByText('72')).toBeInTheDocument()
   expect(screen.getByText('Austin, TX · 10 mi')).toBeInTheDocument()
   expect(screen.getByText('Location source: IP-derived estimate')).toBeInTheDocument()
-  expect(screen.getByText(/not the map draft/)).toBeInTheDocument()
+  expect(screen.getByText(/reflect your applied filters/)).toBeInTheDocument()
+  expect(screen.getByText('Eligible for email')).toBeInTheDocument()
+  expect(screen.getByText('Unavailable')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button',{name:'Create list from these'}))
   fireEvent.click(screen.getByRole('button',{name:'Export these 72'}))
   expect(props.onCreateList).toHaveBeenCalledOnce()

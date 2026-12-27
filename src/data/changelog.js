@@ -33,6 +33,24 @@ export const CHANGELOG = [
       date: 'December 26, 2026',
       items: [
         {
+          title: 'Pending contacts stay off list emails',
+          body: 'I saved five contacts from the map. Two were eligible for email, but the broadcast showed three. It was counting someone who hadn’t confirmed their email yet. They still belong on the list. Now the broadcast checks for confirmation and email permission before it counts or queues anyone on that list.',
+        },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
+          title: 'Write a broadcast from a saved list',
+          body: 'I could draw a circle around Los Angeles, save everyone inside it to a list, then open a new broadcast and have to pick that list all over again. Now I can click “Write a broadcast” right after saving the list. I can see how many contacts match the map filters and how many are eligible for email. The draft opens with that list selected. If Veloce can’t verify the list, the editor stays closed.',
+        },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
           title: 'One-click unsubscribe for broadcasts sent through Resend',
           body: 'The unsubscribe link at the bottom of the email worked, but when I checked a broadcast in Gmail, the two headers that let you unsubscribe from your inbox were missing. I fixed that and sent another one to check.',
           list: [

@@ -17,8 +17,8 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-async function review(lists = []) {
-  render(<SendFlow lists={lists} campaign={campaign} workspaceId="workspace" ownEmail="test@example.invalid" onClose={vi.fn()} onSent={vi.fn()} />)
+async function review(lists = [], draft = campaign) {
+  render(<SendFlow lists={lists} campaign={draft} workspaceId="workspace" ownEmail="test@example.invalid" onClose={vi.fn()} onSent={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: /looks right/i }))
   fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
   fireEvent.click(await screen.findByRole('button', { name: /i checked it/i }))
@@ -77,11 +77,30 @@ describe('broadcast final review', () => {
   it('names the selected list and stops a same-size list swap', async () => {
     const list = id => ({data:{count:10,audience:'list:'+id,filters:{list_id:id}}})
     m.estimate.mockResolvedValueOnce(list('la')).mockResolvedValue(list('sd'))
-    await review([{id:'la',name:'Los Angeles'},{id:'sd',name:'San Diego'}])
+    await review([{id:'la',name:'Los Angeles'},{id:'sd',name:'San Diego'}], {...campaign, audience:'list:la'})
     expect(screen.getByText('List: Los Angeles')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button',{name:'Send to 10'}))
-    expect(await screen.findByText('List: San Diego')).toBeInTheDocument()
+    expect(await screen.findByText(/recipient list doesn’t match/)).toBeInTheDocument()
+    expect(screen.queryByText('List: San Diego')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', {name:/continue/i})).toBeDisabled()
+    expect(m.send).not.toHaveBeenCalled()
+    expect(m.schedule).not.toHaveBeenCalled()
+  })
+  it.each([
+    ['confirmed', null],
+    ['list:sd', 'sd'],
+    ['list:la', 'sd'],
+    ['list:la', null],
+  ])('blocks the first estimate if %s and list ID %s do not verify the saved list', async (audience, list_id) => {
+    m.estimate.mockResolvedValue({data:{count:10,audience,filters:{list_id}}})
+    render(<SendFlow campaign={{...campaign, audience:'list:la'}} workspaceId="workspace"
+      ownEmail="test@example.invalid" onClose={vi.fn()} onSent={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /looks right/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
+    fireEvent.click(await screen.findByRole('button', { name: /i checked it/i }))
+    expect(await screen.findByText(/recipient list doesn’t match/)).toBeInTheDocument()
+    expect(screen.getByRole('button', {name:/continue/i})).toBeDisabled()
     expect(m.send).not.toHaveBeenCalled()
     expect(m.schedule).not.toHaveBeenCalled()
   })
@@ -93,6 +112,21 @@ describe('broadcast final review', () => {
     expect(m.estimate).toHaveBeenCalledTimes(2)
     expect(m.test).toHaveBeenCalledWith('workspace', 'draft', 'test@example.invalid', 'revision-1')
     expect(m.send).toHaveBeenCalledWith('workspace', 'draft', 'receipt-1')
+  })
+
+  it('explains scheduled list changes and blocks scheduling if the list changes during review', async () => {
+    const estimateFor = id => ({data:{count:10,audience:'list:'+id,filters:{list_id:id}}})
+    m.estimate.mockResolvedValueOnce(estimateFor('la')).mockResolvedValue(estimateFor('sd'))
+    await review([{id:'la', name:'Los Angeles'}], {...campaign, audience:'list:la'})
+    expect(screen.queryByText(/checks list membership/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', {name:/schedule/i}))
+    expect(screen.getByText(/checks list membership/)).toHaveTextContent(/eligible contacts added before then/i)
+    fireEvent.change(screen.getByLabelText(/Start no earlier than/i), {target:{value:'2099-01-01T12:00'}})
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', {name:'Schedule'}))
+    expect(await screen.findByText(/recipient list doesn’t match/)).toBeInTheDocument()
+    expect(m.schedule).not.toHaveBeenCalled()
+    expect(m.send).not.toHaveBeenCalled()
   })
 
   it('describes the selected scheduled time as earliest eligibility, not guaranteed delivery', async () => {

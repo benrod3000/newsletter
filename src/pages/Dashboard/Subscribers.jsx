@@ -11,6 +11,7 @@ import { useCommandAction } from '../../components/useCommandAction'
 import { relativeTime } from '../../lib/time'
 import GeoFilter from '../../components/GeoFilter'
 import AudienceCompare from '../../components/AudienceCompare'
+import ListDraftAction from '../../components/ListDraftAction'
 import AudienceReceipt from '../../components/AudienceReceipt'
 import { validateContactPage, collectMatchingContactIds, populateNewList } from '../../lib/filtered-contact-ids'
 import ContactPagination from '../../components/ContactPagination'
@@ -88,6 +89,8 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
   const [showListPicker, setShowListPicker] = useState(false)
   const [bulkMoving, setBulkMoving] = useState(false)
   const [newListPromptOpen, setNewListPromptOpen] = useState(false)
+  const [emailReach, setEmailReach] = useState(null)
+  const [savedAudience, setSavedAudience] = useState(null)
   const [filterListPromptOpen, setFilterListPromptOpen] = useState(false)
   const [confirmExport, setConfirmExport] = useState(false)
   const [subscriberLists, setSubscriberLists] = useState([])
@@ -283,11 +286,13 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       // and the API fell back to its 10-mile default: pick 25 miles and you
       // silently got 10. See activeFilterParams().
       const params = { ...activeFilterParams(), limit: perPage, offset: (page - 1) * perPage }
+      if (params.areas) params.include_email_reach = 1
       const { data } = await subscribersAPI.list(workspaceId, params)
       if (seq !== loadSeq.current) return // A newer request has already answered.
       if (!sourceResponseMatches(coordinateSource, data)) throw new Error('Location source filter unavailable')
       validateContactPage(data, params.offset, params.limit)
       setSubscribers(data.subscribers)
+      setEmailReach(params.areas ? data.email_eligible : null)
       setTotal(data.total)
     } catch (err) {
       if (seq !== loadSeq.current) return
@@ -382,6 +387,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
   async function createListFromFilter(name) {
     setFilterListPromptOpen(false)
     if (!canEdit || loading || error || !filterActive || !total || bulkMoving) return
+    setSavedAudience(null)
     setBulkMoving(true)
     try {
       const ids = await fetchAllMatchingIds()
@@ -389,7 +395,8 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
         toast.addToast('No contacts match this filter.', 'error')
         return
       }
-      await createListWithMembers(name, ids)
+      const saved = await createListWithMembers(name, ids)
+      if (saved) setSavedAudience({ ...saved, filterKey })
     } catch {
       toast.addToast('Could not verify the full selection. Refresh your filters and try again (maximum 25,000 contacts).', 'error')
     } finally {
@@ -437,6 +444,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
     }
     setSelectedIds(new Set())
     toast.addToast(`Created "${name}" with ${added} contact${added === 1 ? '' : 's'}.`, 'success')
+    return { id: list.id, name: list.name || name, added }
   }
 
   async function createListFromSelection(name) {
@@ -1080,6 +1088,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       */}
       {filterActive && <AudienceReceipt
         total={total}
+        emailReach={emailReach}
         loading={loading}
         failed={Boolean(error)}
         areas={geoFilter?.locations ?? []}
@@ -1090,6 +1099,9 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
         onCreateList={() => setFilterListPromptOpen(true)}
         onExport={() => setConfirmExport(true)}
       />}
+
+      {canEdit && filterActive && !loading && !error && !bulkMoving && savedAudience?.filterKey === filterKey &&
+        savedAudience.added === total && <ListDraftAction workspaceId={workspaceId} list={savedAudience} />}
 
       {/* Save the current filter values under a name, for re-use. */}
       {filterActive && (

@@ -1,6 +1,6 @@
 import DeliveryReview from './Campaigns/DeliveryReview'
 import { useEffect, useState, useRef, useCallback, lazy, Suspense } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { CalendarDays, ChevronLeft, ChevronRight, FileText, Plus, Smartphone } from 'lucide-react'
 import { useAuthStore } from '../../stores/authStore'
 import { campaignsAPI, listsAPI, getAuthToken } from '../../lib/api'
@@ -20,13 +20,67 @@ import { smsSegments, estimateSmsCost, withoutNonGsm, MAX_SMS_SEGMENTS } from '.
 
 export default function CampaignsPage() {
   const { workspaceId, email, role } = useAuthStore()
-  return <WorkspaceBroadcasts key={JSON.stringify([workspaceId, email])} workspaceId={workspaceId} email={email} role={role} />
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [request] = useState(() => location.state?.draftList)
+  const props = { workspaceId, email, role }
+  const key = JSON.stringify([workspaceId, email])
+
+  // Consume the shortcut once. Refreshing a saved draft must not start another.
+  useEffect(() => {
+    if (request && location.state?.draftList) {
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [request, location.state, location.pathname, navigate])
+
+  if (!request) return <WorkspaceBroadcasts key={key} {...props} />
+  if (!workspaceId || request.workspaceId !== workspaceId || !['owner', 'editor'].includes(role) ||
+      typeof request.id !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(request.id)) {
+    return <ListUnavailable />
+  }
+  return <ListDraft key={key} {...props} listId={request.id} />
 }
 
-function WorkspaceBroadcasts({ workspaceId, email, role }) {
+function ListUnavailable({ retry }) {
+  return (
+    <div role="alert" className="space-y-3 border border-neutral-200 p-5">
+      <p>We couldn’t verify this list. No broadcast was started.</p>
+      <div className="flex flex-wrap gap-4">
+        {retry && <button type="button" onClick={retry} className="underline">Try again</button>}
+        <Link to="/dashboard/subscribers" className="underline">Back to contacts</Link>
+      </div>
+    </div>
+  )
+}
+
+function ListDraft({ listId, ...props }) {
+  const { workspaceId } = props
+  const [attempt, setAttempt] = useState(0)
+  const [verified, setVerified] = useState(null)
+  useEffect(() => {
+    let current = true
+    async function verify() {
+      try {
+        const { data } = await listsAPI.list(workspaceId)
+        const matches = data.lists.filter(list => list.id === listId && list.workspace_id === workspaceId)
+        if (current) setVerified(matches.length === 1 && matches[0].name?.trim() ? data.lists : false)
+      } catch {
+        if (current) setVerified(false)
+      }
+    }
+    verify()
+    return () => { current = false }
+  }, [workspaceId, listId, attempt])
+
+  if (verified === null) return <p role="status">Checking your list…</p>
+  if (!verified) return <ListUnavailable retry={() => { setVerified(null); setAttempt(n => n + 1) }} />
+  return <WorkspaceBroadcasts {...props} initialLists={verified} initialAudience={`list:${listId}`} />
+}
+
+function WorkspaceBroadcasts({ workspaceId, email, role, initialLists, initialAudience }) {
   const toast = useToast()
   const [campaigns, setCampaigns] = useState([])
-  const [lists, setLists] = useState([])
+  const [lists, setLists] = useState(initialLists ?? [])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [busyId, setBusyId] = useState(null)
@@ -34,11 +88,11 @@ function WorkspaceBroadcasts({ workspaceId, email, role }) {
   const [viewMode, setViewMode] = useState('cards')
   const [calendarMonth, setCalendarMonth] = useState(new Date().getMonth())
   const [calendarYear, setCalendarYear] = useState(new Date().getFullYear())
-  const [editingId, setEditingId] = useState(null)
-  const [editCampaign, setEditCampaign] = useState(null)
+  const [editingId, setEditingId] = useState(initialAudience ? 'new' : null)
+  const [editCampaign, setEditCampaign] = useState(initialAudience ? { name: '', title: '', subject: '', audience: initialAudience, status: 'draft' } : null)
   const [editContent, setEditContent] = useState('')
   const [editSubject, setEditSubject] = useState('')
-  const [editAudience, setEditAudience] = useState('confirmed')
+  const [editAudience, setEditAudience] = useState(initialAudience ?? 'confirmed')
   const [listsError, setListsError] = useState(null)
   const [autosaving, setAutosaving] = useState(false)
   // The indicator was driven purely by "is a request in flight", so a failed
@@ -126,7 +180,7 @@ function WorkspaceBroadcasts({ workspaceId, email, role }) {
   }, [action?.timestamp])
 
   useEffect(() => {
-    if (workspaceId) { loadCampaigns(); loadLists() }
+    if (workspaceId) { loadCampaigns(); if (!initialLists) loadLists() }
     document.title = 'Broadcasts | Veloce'
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId])
