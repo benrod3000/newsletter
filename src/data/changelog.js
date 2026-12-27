@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'Skim a busy day in the changelog',
+          body: 'I wrote 16 updates in one day. That’s a lot of scrolling if you just want to know what changed in Contacts. On days with five or more updates, you’ll see the headlines first. Open one or read the whole day. Search still shows the full text of every match.',
+        },
+        {
           title: 'Write to the contacts you picked',
           body: 'Say you imported 200 contacts and want to write to six of them. Check those six in Contacts, choose Add to List, then + New list from selection. You can do this on your phone, too.',
           list: ['Once all six are saved, choose Write a broadcast. The draft opens with that list selected. Check who qualifies for email before you send.'],
