@@ -68,6 +68,9 @@ def check(browser, width, role):
                 return route.fulfill(status=500,headers=cors,json={"processed":1,"error":"Partial import fixture"})
             rows.append({"id":"b","email":"bob@example.invalid","confirmed":False})
             data = {"processed":1,"existing":1}
+        elif p.endswith("/click-audience"):
+            data = {"campaign_id":"tour-email","as_of":"2026-12-27T15:00:00Z","events":12,
+                    "unlinked_events":1,"linked_ids":8,"matched":6}
         elif p.endswith("/widgets/analytics"):
             days = int(parse_qs(u.query).get("days",["30"])[0])
             data = {"period":{"days":days},"widgets":[{"id":"tour","impressions":100,"submissions":40,
@@ -78,7 +81,7 @@ def check(browser, width, role):
             data = {"widgets":[{"id":"tour","name":"Tour signup","type":"newsletter"}]}
         elif p.endswith("/analytics") and "days" in parse_qs(u.query):
             days = int(parse_qs(u.query)["days"][0])
-            data = {"data":{"period":{"days":days},"subscriber_growth":[],"top_campaigns":[],
+            data = {"data":{"period":{"days":days},"subscriber_growth":[],"top_campaigns":[{"id":"tour-email","name":"LA presale","sent":100,"open_rate":20,"click_rate":9}],
                 "total_subscribers":len(rows),"reachable_email_subscribers":0,"campaigns_sent":0}}
         elif p.endswith("/subscriber-lists"):
             data = {"lists":lists}
@@ -114,6 +117,18 @@ def check(browser, width, role):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,page.url)
     try:
         page.goto(base+"/analytics")
+        page.get_by_role("cell",name="LA presale",exact=True).get_by_role("button").click()
+        dialog = page.get_by_role("dialog",name="LA presale")
+        expect(dialog).to_be_visible()
+        review = dialog.get_by_role("button",name="Review click audience")
+        if role == "owner":
+            review.click()
+            expect(dialog.get_by_text("6 of 8 linked contact IDs passed the checks.")).to_be_visible()
+            expect(dialog.get_by_text("Repeat clicks on linked IDs").locator("..").locator("dd")).to_have_text("3")
+            assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
+        else:
+            expect(review).to_have_count(0)
+        dialog.get_by_role("button",name="Close campaign details").click()
         expect(page.get_by_role("link",name="Review form performance")).to_have_attribute("href","/dashboard/widgets?days=14")
         page.get_by_role("link",name="Review form performance").click()
         expect(page.locator("#form-report-days")).to_have_value("14")

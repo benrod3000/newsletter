@@ -1,3 +1,4 @@
+import ClickAudience from '../../components/ClickAudience'
 import EmailActivity from './EmailActivity'
 import AudiencePassport from '../../components/WorkspaceAudiencePassport'
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
@@ -265,7 +266,7 @@ function CampaignPerformance({ campaigns, onFocus, focusedId, avgOpen, avgClick 
   )
 }
 
-function CampaignDetailModal({ campaign, workspaceId, onClose }) {
+function CampaignDetailModal({ campaign, workspaceId, role, onClose }) {
   const panelRef = useRef(null)
   const restoreFocusTo = useRef(null)
 
@@ -359,6 +360,9 @@ function CampaignDetailModal({ campaign, workspaceId, onClose }) {
               <div className="h-full bg-brutal-yellow transition-all" style={{ width: `${Math.min(clickRate ?? 0, 100)}%` }} />
             </div>
           </div>
+          {(role === 'owner' || role === 'editor') && (
+            <ClickAudience key={campaign.id} workspaceId={workspaceId} campaignId={campaign.id} />
+          )}
           <CampaignTimeline campaignId={campaign.id} workspaceId={workspaceId} />
         </div>
       </div>
@@ -776,7 +780,7 @@ function WorkspaceAnalytics({ workspaceId, role }) {
 
           {/* Campaign Detail Modal */}
           {detailCampaign && (
-            <ErrorBoundary><CampaignDetailModal campaign={detailCampaign} workspaceId={workspaceId} onClose={() => setDetailCampaign(null)} /></ErrorBoundary>
+            <ErrorBoundary><CampaignDetailModal role={role} campaign={detailCampaign} workspaceId={workspaceId} onClose={() => setDetailCampaign(null)} /></ErrorBoundary>
           )}
 
           {/* Top Campaigns Table */}
