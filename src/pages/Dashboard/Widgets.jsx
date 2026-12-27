@@ -4,6 +4,7 @@ import { formSources } from '../../lib/form-sources'
 import { downloadLink, mayExpire } from '../../lib/download-link'
 import CaptureRetention from '../../components/CaptureRetention'
 import { useEffect, useState, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../../stores/authStore'
 import { widgetsAPI, listsAPI } from '../../lib/api'
 import { EmptyState, LoadingState } from '../../components/ux'
@@ -122,7 +123,15 @@ const DOWNLOAD_FIELD_COPY = {
 
 export default function WidgetsPage() {
   const { workspaceId, email, role } = useAuthStore()
-  return <WorkspaceWidgets key={JSON.stringify([workspaceId, email, role])} workspaceId={workspaceId} role={role} />
+  const [params, setParams] = useSearchParams()
+  const values = params.getAll('days')
+  const reportDays = values.length === 1 && ['7', '14', '30', '90'].includes(values[0]) ? Number(values[0]) : 30
+  function setReportDays(days) {
+    const next = new URLSearchParams(params)
+    next.set('days', String(days))
+    setParams(next)
+  }
+  return <WorkspaceWidgets key={JSON.stringify([workspaceId, email, role])} workspaceId={workspaceId} role={role} reportDays={reportDays} setReportDays={setReportDays} />
 }
 
 const BUILDER_STAGES = ['Setup', 'Fields', 'Design', 'Review']
@@ -133,12 +142,11 @@ function BuilderProgress({ step }) {
   </ol>
 }
 
-function WorkspaceWidgets({ workspaceId, role }) {
+function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
   const canEdit = role === 'owner' || role === 'editor'
   const writeLock = useRef(false)
   const toast = useToast()
   const [widgets, setWidgets] = useState([])
-  const [reportDays, setReportDays] = useState(30)
   const [reportVersion, setReportVersion] = useState(0)
   const [report, setReport] = useState(null)
   const reportKey = `${reportDays}:${reportVersion}`
@@ -941,7 +949,7 @@ function WorkspaceWidgets({ workspaceId, role }) {
                   <div className="flex items-center gap-2">
                     <label htmlFor="form-report-days" className="text-xs text-neutral-600">Date range</label>
                     <select id="form-report-days" value={reportDays} onChange={e => setReportDays(Number(e.target.value))} className="border border-neutral-200 bg-white px-2 py-1.5 text-sm">
-                      {[7, 30, 90].map(days => <option key={days} value={days}>Last {days} days</option>)}
+                      {[7, 14, 30, 90].map(days => <option key={days} value={days}>Last {days} days</option>)}
                     </select>
                     <button type="button" onClick={() => setReportVersion(v => v + 1)} className="text-xs font-medium text-brutal-green underline">Refresh</button>
                   </div>
@@ -1062,9 +1070,31 @@ function WorkspaceWidgets({ workspaceId, role }) {
   )
 }
 
+// Validate the whole breakdown before using it as a summary. Older responses and
+// truncated or inconsistent reports must not look like measured zeroes.
+function formOutcomeSummary(row) {
+  const isCount = value => Number.isSafeInteger(value) && value >= 0
+  if (!isCount(row?.submissions) || !row.linkSources || !row.contactBreakdown) return null
+  const entries = Object.entries(row.linkSources)
+  const sum = { new: 0, existing: 0, unknown: 0 }
+  let total = 0
+  for (const [key, count] of entries) {
+    const outcome = row.contactBreakdown[key]
+    if (!isCount(count) || !outcome || !Object.hasOwn(row.contactBreakdown, key) ||
+        ![outcome.new, outcome.existing, outcome.unknown].every(isCount) ||
+        outcome.new + outcome.existing + outcome.unknown !== count) return null
+    total += count
+    sum.new += outcome.new
+    sum.existing += outcome.existing
+    sum.unknown += outcome.unknown
+  }
+  return total === row.submissions && Number.isSafeInteger(total) && Object.keys(row.contactBreakdown).length === entries.length ? sum : null
+}
+
 function FormPerformance({ row }) {
   const formatCount = (value) => Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString() : 'Unavailable'
   const rate = row?.conversionRatePercent
+  const outcomes = formOutcomeSummary(row)
   const values = [
     ['Recorded loads', formatCount(row?.impressions)],
     ['Recorded submissions', formatCount(row?.submissions)],
@@ -1080,6 +1110,18 @@ function FormPerformance({ row }) {
         </div>
       ))}
     </dl>
+    {row?.submissions > 0 && (
+      <div className="border-t border-neutral-200 px-4 py-3 text-sm">
+        {outcomes ? <>
+          <dl aria-label="Contact outcomes" className="grid grid-cols-3 gap-2 tabular-nums">
+            <div><dt className="text-xs text-neutral-600">New records</dt><dd className="font-semibold text-brutal-green">{formatCount(outcomes.new)}</dd></div>
+            <div><dt className="text-xs text-neutral-600">Existing contacts</dt><dd className="font-semibold">{formatCount(outcomes.existing)}</dd></div>
+            <div><dt className="text-xs text-neutral-600">Unknown outcomes</dt><dd className="font-semibold">{formatCount(outcomes.unknown)}</dd></div>
+          </dl>
+          <p className="text-xs text-neutral-600 mt-2">New records are submissions that created a contact. Existing includes repeats. These counts do not measure email consent.</p>
+        </> : <p className="text-xs text-neutral-600">Contact outcomes unavailable. Check submissions by link for available details.</p>}
+      </div>
+    )}
     {row?.submissions > 0 && (
       <details className="px-4 pb-4 text-sm">
         <summary className="cursor-pointer font-medium">Submissions by link</summary>

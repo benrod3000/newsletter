@@ -41,6 +41,13 @@ export const CHANGELOG = [
           body: 'I renamed Command Center to Overview. Capture Forms now sits with Contacts and Lists under Audience. You’ll find Broadcasts and Media together under Publishing, and Analytics and Deliverability under Reports. Your saved links still work.',
         },
         {
+          title: 'See which signup links brought in new contacts',
+          body: 'Say your tour signup form recorded 40 submissions. Thirty created contact records, nine came from existing contacts and one outcome is unknown. Open Analytics and select Review form performance to carry the same date range into Capture Forms. Each form shows those outcomes before you open its link breakdown.',
+          list: [
+            'Repeat submissions are counted separately from new records. Neither count tells you how many people agreed to receive email.',
+          ],
+        },
+        {
           title: 'Give the fans who clicked first dibs',
           body: 'I put the choice right on the first screen of the LA demo. At 25 miles, you can preview the presale for all 144 eligible fans or check “Only fans who clicked” to start with 36.',
         },

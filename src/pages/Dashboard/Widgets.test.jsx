@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import WidgetsPage from './Widgets'
+import { MemoryRouter } from 'react-router-dom'
+import { within } from '@testing-library/react'
+
+function renderWidgets(url = '/dashboard/widgets') {
+  return render(<MemoryRouter initialEntries={[url]}><WidgetsPage /></MemoryRouter>)
+}
 
 const m = vi.hoisted(() => ({
   session: { workspaceId: 'a', email: 'owner@example.invalid', role: 'owner' },
@@ -35,7 +41,7 @@ async function startForm() {
 
 describe('capture form safety', () => {
   it('presents human goals without adding steps or altering form presets', async () => {
-    render(<WidgetsPage />)
+    renderWidgets()
     await startForm()
     expect(screen.getByText('Give people a reason to stay connected.')).toBeInTheDocument()
     const giveaway = screen.getByRole('button', {name:/give something away/i})
@@ -50,7 +56,7 @@ describe('capture form safety', () => {
     expect(m.create).not.toHaveBeenCalled()
   })
   it('validates the editable name rather than a generated public URL', async () => {
-    render(<WidgetsPage />)
+    renderWidgets()
     await screen.findByRole('button', { name: /new form/i })
     fireEvent.click(screen.getByRole('button', { name: /new form/i }))
     fireEvent.click(screen.getByRole('button', { name: /next: permission/i }))
@@ -67,14 +73,14 @@ describe('capture form safety', () => {
   it('does not offer form mutations to viewers', async () => {
     m.session={...m.session,role:'viewer'}
     m.widgets.mockResolvedValue({data:{widgets:[{id:'w',name:'Read-only form',slug:'read-only',type:'newsletter'}]}})
-    render(<WidgetsPage />)
+    renderWidgets()
     expect(await screen.findByText('Read-only form')).toBeInTheDocument()
     expect(screen.queryByRole('button',{name:/new form/i})).not.toBeInTheDocument()
     expect(screen.queryByRole('button',{name:'Edit'})).not.toBeInTheDocument()
     expect(screen.queryByRole('button',{name:'Delete form'})).not.toBeInTheDocument()
   })
   it('preserves draft values when going back from step two', async () => {
-    render(<WidgetsPage />)
+    renderWidgets()
     await startForm()
     fireEvent.change(screen.getByPlaceholderText('https://example.com/my-guide.pdf'), { target: { value: 'https://example.invalid/guide.pdf' } })
     fireEvent.click(screen.getByRole('button', { name: /next: permission/i }))
@@ -87,7 +93,7 @@ describe('capture form safety', () => {
   })
 
   it('requires design and review before publishing', async () => {
-    render(<WidgetsPage />)
+    renderWidgets()
     await startForm()
     fireEvent.change(screen.getByPlaceholderText('https://example.com/my-guide.pdf'), { target: { value: 'https://example.invalid/guide.pdf' } })
     fireEvent.click(screen.getByRole('button', { name: /next: permission/i }))
@@ -102,7 +108,7 @@ describe('capture form safety', () => {
   })
 
   it('clears a file URL when changing to a coupon', async () => {
-    render(<WidgetsPage />)
+    renderWidgets()
     await startForm()
     fireEvent.change(screen.getByPlaceholderText('https://example.com/my-guide.pdf'), { target: { value: 'https://example.invalid/guide.pdf' } })
     fireEvent.click(screen.getByRole('button', { name: /coupon code/i }))
@@ -110,10 +116,10 @@ describe('capture form safety', () => {
   })
 
   it('discards unsaved forms on workspace switch', async () => {
-    const view = render(<WidgetsPage />)
+    const view = renderWidgets()
     await startForm()
     m.session = { ...m.session, workspaceId: 'b' }
-    view.rerender(<WidgetsPage />)
+    view.rerender(<MemoryRouter initialEntries={['/dashboard/widgets']}><WidgetsPage /></MemoryRouter>)
     await screen.findByRole('button', { name: /new form/i })
     expect(screen.queryByDisplayValue('Draft name')).not.toBeInTheDocument()
   })
@@ -121,7 +127,7 @@ describe('capture form safety', () => {
   it('submits only once and freezes edits while saving', async () => {
     let finish
     m.create.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
-    render(<WidgetsPage />)
+    renderWidgets()
     await startForm()
     fireEvent.change(screen.getByPlaceholderText('https://example.com/my-guide.pdf'), { target: { value: 'https://example.invalid/guide.pdf' } })
     fireEvent.click(screen.getByRole('button', { name: /next: permission/i }))
@@ -143,7 +149,7 @@ describe('per-form reporting', () => {
   it('shows a measured zero rather than an unavailable conversion', async () => {
     m.widgets.mockResolvedValue({ data: { widgets: [widget] } })
     m.analytics.mockImplementation((_workspace, days) => Promise.resolve({ data: { period: { days }, widgets: [{ id: widget.id, impressions: 20, submissions: 0, conversionRatePercent: 0 }] } }))
-    render(<WidgetsPage />)
+    renderWidgets()
     expect(await screen.findByText('0.0%')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Date range'), { target: { value: '7' } })
     await waitFor(() => expect(m.analytics).toHaveBeenCalledWith('a', 7))
@@ -151,7 +157,7 @@ describe('per-form reporting', () => {
   it('rejects all-time data for a selected reporting window', async () => {
     m.widgets.mockResolvedValue({ data: { widgets: [widget] } })
     m.analytics.mockResolvedValue({ data: { widgets: [{ id: widget.id, impressions: 20, submissions: 10, conversionRatePercent: 50 }] } })
-    render(<WidgetsPage />)
+    renderWidgets()
     expect(await screen.findByText('Performance is unavailable. Form editing remains available.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
     expect(screen.queryByText('50.0%')).not.toBeInTheDocument()
@@ -161,7 +167,7 @@ describe('per-form reporting', () => {
 describe('Retained form data', () => {
   it.each(['viewer', 'editor'])('keeps the preview hidden from %s', async role => {
     m.session = { ...m.session, role }
-    render(<WidgetsPage />)
+    renderWidgets()
     await screen.findByRole('heading', { name: 'Capture Forms' })
     expect(screen.queryByText('Preview retained form data')).toBeNull()
     expect(m.retention).not.toHaveBeenCalled()
@@ -172,7 +178,7 @@ describe('Retained form data', () => {
       network: 27, browser: 27, location: 27, undated: 2 }
     m.retention.mockResolvedValueOnce({ data }).mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce({ data: { ...data, days: 180, total: 0, detached: 0, network: 0, browser: 0, location: 0 } })
-    render(<WidgetsPage />)
+    renderWidgets()
     fireEvent.click(await screen.findByText('Preview retained form data'))
     expect(m.retention).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: '90 days' }))
@@ -197,7 +203,7 @@ describe('sharing a public capture form', () => {
   async function share(writeText) {
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     m.widgets.mockResolvedValue({ data: { widgets: [widget] } })
-    render(<WidgetsPage />)
+    renderWidgets()
     fireEvent.click(await screen.findByRole('button', { name: 'Copy link' }))
   }
   it('copies the public ID link without a workspace or visitor identifier', async () => {
@@ -222,7 +228,7 @@ it('copies a labeled link and displays submission counts independently of loads'
     m.analytics.mockImplementation((_ws, days) => Promise.resolve({data:{period:{days},widgets:[
       {id:'tour',submissions:9,impressions:10,linkSources:{'instagram-story':7,untagged:2},contactBreakdown:{'instagram-story':{new:5,existing:2,unknown:0,cities:[{name:'Los Angeles, CA, US',count:5}]},untagged:{new:0,existing:0,unknown:2}}}
     ]}}))
-    render(<WidgetsPage />)
+    renderWidgets()
     fireEvent.change(await screen.findByLabelText('Link placement'), { target: { value: 'instagram-story' } })
     fireEvent.click(screen.getByRole('button',{name:'Copy link'}))
     await screen.findByText('Public form link copied.')
@@ -235,4 +241,50 @@ it('copies a labeled link and displays submission counts independently of loads'
     expect(screen.getByText('2 existing')).toBeInTheDocument()
     expect(screen.getByText('Instagram Story',{selector:'dt'}).parentElement).toHaveTextContent('7')
   } finally { vi.unstubAllGlobals() }
+})
+
+describe('acquisition report handoff', () => {
+  const widget = { id: 'tour', name: 'Tour signup', type: 'newsletter' }
+  const row = {
+    id: widget.id, impressions: 100, submissions: 40, conversionRatePercent: 40,
+    linkSources: { 'instagram-story': 30, qr: 10 },
+    contactBreakdown: {
+      'instagram-story': { new: 22, existing: 7, unknown: 1 },
+      qr: { new: 8, existing: 2, unknown: 0 },
+    },
+  }
+  function setReport(result = row) {
+    m.widgets.mockResolvedValue({ data: { widgets: [widget] } })
+    m.analytics.mockImplementation((_workspace, days) => Promise.resolve({ data: { period: { days }, widgets: [result] } }))
+  }
+  it('opens the 14-day report from Analytics and counts known outcomes without inferring consent', async () => {
+    setReport()
+    renderWidgets('/dashboard/widgets?days=14')
+    expect(await screen.findByLabelText('Date range')).toHaveValue('14')
+    const summary = await screen.findByLabelText('Contact outcomes')
+    expect(within(summary).getByText('30')).toBeVisible()
+    expect(within(summary).getByText('9')).toBeVisible()
+    expect(within(summary).getByText('1')).toBeVisible()
+    expect(m.analytics).toHaveBeenCalledWith('a', 14)
+    expect(screen.getByText(/These counts do not measure email consent/)).toBeVisible()
+    fireEvent.change(screen.getByLabelText('Date range'), { target: { value: '7' } })
+    await waitFor(() => expect(m.analytics).toHaveBeenCalledWith('a', 7))
+  })
+  it.each(['?days=14&days=7','?days=15','?days=014','?days='])('defaults to 30 days for invalid or ambiguous range %s', async query => {
+    setReport()
+    renderWidgets('/dashboard/widgets'+query)
+    expect(await screen.findByLabelText('Date range')).toHaveValue('30')
+    expect(m.analytics).toHaveBeenCalledWith('a',30)
+  })
+  it.each([
+    { ...row, linkSources: null },
+    { ...row, submissions: 41 },
+    { ...row, contactBreakdown: { ...row.contactBreakdown, qr: { new: 8, existing: 1, unknown: 0 } } },
+    { ...row, contactBreakdown: { ...row.contactBreakdown, qr: { new: 8, existing: 2, unknown: -1 } } },
+  ])('does not show a confident summary for incomplete reports', async result => {
+    setReport(result)
+    renderWidgets()
+    expect(await screen.findByText(/Contact outcomes unavailable/)).toBeVisible()
+    expect(screen.queryByLabelText('Contact outcomes')).toBeNull()
+  })
 })

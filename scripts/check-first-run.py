@@ -68,6 +68,18 @@ def check(browser, width, role):
                 return route.fulfill(status=500,headers=cors,json={"processed":1,"error":"Partial import fixture"})
             rows.append({"id":"b","email":"bob@example.invalid","confirmed":False})
             data = {"processed":1,"existing":1}
+        elif p.endswith("/widgets/analytics"):
+            days = int(parse_qs(u.query).get("days",["30"])[0])
+            data = {"period":{"days":days},"widgets":[{"id":"tour","impressions":100,"submissions":40,
+                "conversionRatePercent":40,"linkSources":{"instagram-story":30,"qr":10},
+                "contactBreakdown":{"instagram-story":{"new":22,"existing":7,"unknown":1},
+                    "qr":{"new":8,"existing":2,"unknown":0}}}]}
+        elif p.endswith("/widgets"):
+            data = {"widgets":[{"id":"tour","name":"Tour signup","type":"newsletter"}]}
+        elif p.endswith("/analytics") and "days" in parse_qs(u.query):
+            days = int(parse_qs(u.query)["days"][0])
+            data = {"data":{"period":{"days":days},"subscriber_growth":[],"top_campaigns":[],
+                "total_subscribers":len(rows),"reachable_email_subscribers":0,"campaigns_sent":0}}
         elif p.endswith("/subscriber-lists"):
             data = {"lists":lists}
         elif p.endswith("/campaigns"):
@@ -99,6 +111,19 @@ def check(browser, width, role):
     def fits():
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,page.url)
     try:
+        page.goto(base+"/analytics")
+        expect(page.get_by_role("link",name="Review form performance")).to_have_attribute("href","/dashboard/widgets?days=14")
+        page.get_by_role("link",name="Review form performance").click()
+        expect(page.locator("#form-report-days")).to_have_value("14")
+        outcomes = page.locator('dl[aria-label="Contact outcomes"]')
+        expect(outcomes.get_by_text("30",exact=True)).to_be_visible()
+        expect(outcomes.get_by_text("9",exact=True)).to_be_visible()
+        expect(outcomes.get_by_text("1",exact=True)).to_be_visible()
+        page.locator("#form-report-days").select_option("7")
+        expect(page.locator("#form-report-days")).to_have_value("7")
+        expect(outcomes).to_be_visible()
+        fits()
+        assert not writes and not errors, errors
         if role == "viewer":
             page.goto(base+"/subscribers?import=csv")
             expect(page.get_by_placeholder("Search by email or name...")).to_be_visible()
