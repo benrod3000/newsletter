@@ -78,7 +78,7 @@ export default function ClickAudience({workspaceId, campaignId}: {workspaceId: s
                 placeholder="LA presale follow-up" value={name} disabled={saveState === 'saving'}
                 onChange={event => setName(event.target.value)} />
             </label>
-            <p className="text-xs text-neutral-600">Save within 10 minutes. We’ll check the same contacts and permissions again. Later clicks won’t update this list.</p>
+            <p className="text-xs text-neutral-600">Save within 10 minutes. We’ll check the same contacts and permissions again. Later clicks won’t add anyone. Changing an address or withdrawing tracking or email permission removes that contact from this list.</p>
             <button type="button" onClick={save} disabled={!name.trim() || saveState === 'saving'}
               className="min-h-11 border border-brutal-fg px-3 font-semibold disabled:opacity-50">
               {saveState === 'saving' ? 'Saving…' : `Save ${row.matched.toLocaleString()} to a new list`}

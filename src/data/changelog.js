@@ -35,7 +35,7 @@ export const CHANGELOG = [
         {
           title: 'Save the presale crowd as a list',
           body: 'Say six contacts from your LA presale email passed the click review. Give the list a name and save it within ten minutes. I check the addresses and permissions again before saving. If someone drops out and someone else takes their place, you’ll need a fresh review even if the count is still six.',
-          list: ['Later clicks won’t add people to the list. Saving sends no email.'],
+          list: ['Later clicks won’t add anyone. If a fan turns off tracking, they leave this list. They can still get ordinary emails they signed up for. Saving sends no email.'],
         },
         {
           title: 'How many contacts are behind those clicks?',
