@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 26, 2026',
       items: [
         {
+          title: 'Which city should I look at first?',
+          body: 'I moved the private CSV check up to the homepage introduction. Pick a file or open the sample report to see which city shows up most often. The guide walks through an LA presale and how to compare signups from a merch table and an Instagram bio.',
+        },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
           title: 'Find an update without scrolling through months of notes',
           body: 'I kept seeing the same date over and over. Each day now has one heading. Search for a word like “presale” or pick a month to find an older change.',
         },

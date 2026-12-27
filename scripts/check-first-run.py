@@ -27,6 +27,9 @@ def check(browser, width, role):
         u = urlparse(req.url)
         p = u.path
         if u.hostname == "preview.test":
+            if p in ("/audience-discovery.html", "/audience-discovery.css",
+                     "/audience-discovery.js", "/audience-discovery-core.js"):
+                return route.fulfill(path=p[1:])
             if p.startswith("/assets/") and Path(p[1:]).is_file():
                 return route.fulfill(path=p[1:])
             if p.startswith("/dashboard") or p in ("/docs", "/demo", "/docs/changelog", "/docs/quickstart"):
@@ -119,6 +122,35 @@ def check(browser, width, role):
         page.goto("https://preview.test/docs/quickstart")
         expect(page.get_by_text("LA second night",exact=True).first).to_be_visible()
         fits()
+        page.goto("https://preview.test/docs")
+        page.get_by_role("link",name="private CSV analyzer").click()
+        sample = page.get_by_role("button",name="See an LA sample report")
+        expect(sample).to_be_visible()
+        requests = []
+        def record_request(request):
+            requests.append(urlparse(request.url).path)
+        page.on("request", record_request)
+        sample.click()
+        heading = page.locator("#results-title")
+        expect(heading).to_have_text("Los Angeles, CA, US appears on 90 of 200 distinct addresses")
+        expect(heading).to_be_focused()
+        fits()
+        page.locator("#clear-results").click()
+        expect(heading).to_be_empty()
+        expect(page.locator("#results")).to_be_hidden()
+        page.locator("#csv-file").set_input_files({"name":"synthetic.csv","mimeType":"text/csv",
+            "buffer":b"email,city\na@example.invalid,Denver\nb@example.invalid,Denver\nc@example.invalid,Denver\na@example.invalid,Denver"})
+        expect(page.locator("#mapping")).to_be_visible()
+        expect(page.locator("#results")).to_be_hidden()
+        page.get_by_role("button",name="Analyze locally").click()
+        expect(heading).to_have_text("Denver appears on 3 of 3 distinct addresses")
+        assert "a@example.invalid" not in page.locator("body").inner_text()
+        page.locator("#clear-results").click()
+        expect(heading).to_be_empty()
+        assert "Denver" not in page.locator("body").inner_text()
+        page.remove_listener("request",record_request)
+        assert not requests, requests
+        print("Private CSV sample, local file and clear passed",width)
         page.goto("https://preview.test/docs")
         page.get_by_role("link",name="Try the 25-mile example").click()
         expect(page.get_by_text("144 of 200",exact=True)).to_be_visible()

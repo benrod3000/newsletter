@@ -10,9 +10,26 @@ export default function DocsIntro() {
         <h1 className="text-4xl font-heading tracking-tight">Documentation</h1>
         <p className="text-base text-neutral-600 leading-relaxed">Say you’ve added a second show in LA. Who’s close enough to go, and who can you email about it? Start with your list or try the demo with fictional contacts.</p>
       </header>
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold tracking-tight">Three ways to start</h2>
+        <div className="space-y-2 text-sm leading-relaxed">
+          <h3 className="text-base font-semibold">Pick a city for a presale</h3>
+          <p>Open the <a className="text-brutal-green underline" href="/audience-discovery.html">private CSV analyzer</a> and choose <strong>See an LA sample report</strong>. You’ll see Los Angeles on 90 of 200 distinct addresses. That’s a good reason to check LA first. It doesn’t mean you can email 90 people.</p>
+          <p>City labels are like the city printed on a return address. A radius needs a point on the map. Check how many contacts have coordinates before you draw a circle.</p>
+        </div>
+        <div className="space-y-2 text-sm leading-relaxed">
+          <h3 className="text-base font-semibold">Collect signups at the merch table</h3>
+          <p>In Capture Forms, make a newsletter signup called “LA merch table.” Try “Email me when you announce another LA show.” Put the form on your site and point a QR code at that page. Scan the printed sign with your phone and finish a signup before doors open.</p>
+        </div>
+        <div className="space-y-2 text-sm leading-relaxed">
+          <h3 className="text-base font-semibold">See what your Instagram bio brings in</h3>
+          <p>Use a second form called “Instagram bio” on its own page. Link to that page from your bio and use the same invitation. Compare the two forms over the same week. If the table got 12 submissions and Instagram got 30, Instagram brought in more submissions. You’d need visitor counts to compare conversion rates.</p>
+        </div>
+        <Link to="/docs/setup" className="inline-block text-sm font-semibold text-brutal-green underline">Set up a capture form</Link>
+      </section>
       <section className="border-l-4 border-brutal-yellow pl-5 space-y-3">
         <h2 className="text-xl font-semibold">Why can I email 144 of my 200 contacts?</h2>
-        <p className="text-sm leading-relaxed">In the LA demo, you start with 200 contacts. Set the radius to 25 miles and leave the location source on <strong>All mapped locations</strong>.</p>
+        <p className="text-sm leading-relaxed">The presale demo uses a separate set of 200 fictional contacts. It doesn’t import your CSV. Set the radius to 25 miles and leave the location source on <strong>All mapped locations</strong>.</p>
         <ol className="space-y-2 text-sm leading-relaxed list-decimal pl-5">
           <li><strong>180 are inside the circle.</strong> The other 20 have no coordinates. You don’t know how far away they are.</li>
           <li><strong>144 qualify for email.</strong> The other 36 are inside the circle but don’t meet the email requirements.</li>
