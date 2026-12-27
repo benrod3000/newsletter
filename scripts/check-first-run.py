@@ -18,7 +18,7 @@ def check(browser, width, role):
     page.add_init_script("localStorage.setItem('auth-storage'," + json.dumps(json.dumps(auth)) + ")")
     drafts, lists, batches = [], [], []
     area = "34.0522,-118.2437,25"
-    local = [{"id":f"local-{i}","email":f"fan{i}@example.invalid","confirmed":True} for i in range(501)]
+    local = [{"id":f"local-{i}","email":f"fan{i}@example.invalid","confirmed":i<386} for i in range(501)]
     rows, writes, exports, errors = [], [], [], []
     page.on("pageerror", lambda exc: errors.append(str(exc)[:140]))
 
@@ -86,6 +86,8 @@ def check(browser, width, role):
                 matched = local
             offset, limit = int(params.get("offset",["0"])[0]), int(params.get("limit",["1000"])[0])
             data = {"subscribers":matched[offset:offset+limit], "total":len(matched)}
+            if params.get("areas")==[area] and params.get("include_email_reach")==["1"]:
+                data["email_eligible"] = 386
         return route.fulfill(json=data,headers=cors)
 
     page.route("**/*", handle)
@@ -162,6 +164,10 @@ def check(browser, width, role):
         assert len(writes)==3 and writes[-1].endswith("/campaigns") and not errors, (writes,errors)
         print("First broadcast persisted and reopened without sending",width)
         page.goto(base+"/subscribers?area="+area)
+        receipt = page.get_by_role("region",name="Audience Receipt")
+        expect(receipt.get_by_text("501",exact=True)).to_be_visible()
+        expect(receipt.get_by_text("Eligible for email",exact=True)).to_be_visible()
+        expect(receipt.get_by_text("386",exact=True)).to_be_visible()
         shortcut = page.get_by_role("button",name="Write a broadcast",exact=True)
         def save_area(name):
             page.get_by_role("button",name="Create list from these",exact=True).click()

@@ -89,6 +89,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
   const [showListPicker, setShowListPicker] = useState(false)
   const [bulkMoving, setBulkMoving] = useState(false)
   const [newListPromptOpen, setNewListPromptOpen] = useState(false)
+  const [emailReach, setEmailReach] = useState(null)
   const [savedAudience, setSavedAudience] = useState(null)
   const [filterListPromptOpen, setFilterListPromptOpen] = useState(false)
   const [confirmExport, setConfirmExport] = useState(false)
@@ -285,11 +286,13 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       // and the API fell back to its 10-mile default: pick 25 miles and you
       // silently got 10. See activeFilterParams().
       const params = { ...activeFilterParams(), limit: perPage, offset: (page - 1) * perPage }
+      if (params.areas) params.include_email_reach = 1
       const { data } = await subscribersAPI.list(workspaceId, params)
       if (seq !== loadSeq.current) return // A newer request has already answered.
       if (!sourceResponseMatches(coordinateSource, data)) throw new Error('Location source filter unavailable')
       validateContactPage(data, params.offset, params.limit)
       setSubscribers(data.subscribers)
+      setEmailReach(params.areas ? data.email_eligible : null)
       setTotal(data.total)
     } catch (err) {
       if (seq !== loadSeq.current) return
@@ -1085,6 +1088,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       */}
       {filterActive && <AudienceReceipt
         total={total}
+        emailReach={emailReach}
         loading={loading}
         failed={Boolean(error)}
         areas={geoFilter?.locations ?? []}

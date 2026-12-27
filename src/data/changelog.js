@@ -34,7 +34,7 @@ export const CHANGELOG = [
       items: [
         {
           title: 'Write a broadcast from a saved list',
-          body: 'I could draw a circle around Los Angeles, save everyone inside it to a list, then open a new broadcast and have to pick that list all over again. Now I can click “Write a broadcast” right after saving the list. It opens with that audience selected. If Veloce can’t verify the list, the editor stays closed.',
+          body: 'I could draw a circle around Los Angeles, save everyone inside it to a list, then open a new broadcast and have to pick that list all over again. Now I can click “Write a broadcast” right after saving the list. I can see how many contacts match the map filters and how many are eligible for email. The draft opens with that list selected. If Veloce can’t verify the list, the editor stays closed.',
         },
       ],
     },
