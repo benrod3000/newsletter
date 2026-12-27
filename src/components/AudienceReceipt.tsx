@@ -28,10 +28,10 @@ export default function AudienceReceipt({total,emailReach,loading,failed,areas,s
           <p className="text-sm text-neutral-600">Contacts matching your selection</p>
           <p className="font-heading text-4xl leading-tight tabular-nums break-words">{loading ? 'Calculating…' : known ? total.toLocaleString() : 'Unavailable'}</p>
         </div>
-        {areas.length > 0 && <div>
+        {areas.length > 0 && known && <div>
           <p className="text-sm text-neutral-600">Eligible for email</p>
           <p className={reach === null ? 'text-base font-medium' : 'font-heading text-4xl leading-tight tabular-nums break-words text-brutal-green'}>
-            {loading ? 'Calculating…' : reach === null ? 'Unavailable' : reach.toLocaleString()}
+            {reach === null ? 'Unavailable' : reach.toLocaleString()}
           </p>
         </div>}
       </div>
