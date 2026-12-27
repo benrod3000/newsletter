@@ -75,6 +75,14 @@ def check(browser, width, role):
         elif p.endswith("/click-audience"):
             data = {"campaign_id":"tour-email","receipt":"list.review","as_of":"2026-12-27T15:00:00Z","events":12,
                     "unlinked_events":1,"linked_ids":8,"matched":6}
+        elif p.endswith("/analytics/heatmap"):
+            metric = parse_qs(u.query).get("metric", ["open"])[0]
+            matrix = [[0]*24 for _ in range(7)]
+            matrix[1][9], matrix[1][10], matrix[2][18], matrix[3][18] = 4, 4, 6, 3
+            data = {"metric":metric, "totalEvents":17, "bestDay":1, "bestHour":18,
+                    "days":[{"day":i,"count":sum(row),"pct":round(sum(row)*100/8)} for i,row in enumerate(matrix)],
+                    "hours":[{"hour":i,"count":sum(col),"pct":round(sum(col)*100/9)} for i,col in enumerate(zip(*matrix))],
+                    "matrix":[{"day":i,"counts":row} for i,row in enumerate(matrix)]}
         elif p.endswith("/widgets/analytics"):
             days = int(parse_qs(u.query).get("days",["30"])[0])
             data = {"period":{"days":days},"widgets":[{"id":"tour","impressions":100,"submissions":40,
@@ -121,6 +129,13 @@ def check(browser, width, role):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,page.url)
     try:
         page.goto(base+"/analytics")
+        page.get_by_role("group",name="Email activity type").get_by_role("button",name="Clicks").click()
+        expect(page.get_by_text("Tuesday at 6pm · 6 clicks",exact=True)).to_be_visible()
+        picker = page.get_by_label("Compare weekdays by hour")
+        picker.select_option("18")
+        expect(page.get_by_text("9 clicks · 53% of recorded clicks",exact=True)).to_be_visible()
+        fits()
+        picker.select_option("")
         page.get_by_role("cell",name="LA presale",exact=True).get_by_role("button").click()
         dialog = page.get_by_role("dialog",name="LA presale")
         expect(dialog).to_be_visible()
