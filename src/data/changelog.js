@@ -33,6 +33,11 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'Did anyone actually click on Monday at 6pm?',
+          body: 'Monday had the most clicks. Six in the evening was the busiest hour. Put those two numbers next to each other and I’d assume Monday at six was the big one. It could’ve been Tuesday. Email activity now shows the day and hour that led together, including ties.',
+          list: ['Pick an hour to compare weekdays without tapping a tiny bar. Repeat clicks and automated activity can count, so use this to see what happened, not to pick a guaranteed send time.'],
+        },
+        {
           title: 'Why 12 clicks can leave you with six names',
           body: 'I added a follow-up to the LA example in Quickstart. It walks through how repeat clicks affect the count, who still qualifies and how to save the list. The FAQ covers what to check before you hit Save again if the confirmation never shows up.',
         },

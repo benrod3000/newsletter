@@ -8,7 +8,7 @@ const zones = [...new Set([localZone, 'UTC', ...(Intl.supportedValuesOf?.('timeZ
 ])])]
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const DAY_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 function fmtHour(h) {
   const period = h < 12 ? 'am' : 'pm'
   const hour12 = h % 12 === 0 ? 12 : h % 12
@@ -43,6 +43,27 @@ export default function EmailActivity({ workspaceId, days }) {
   )
 }
 
+// A busy weekday and a busy hour can have no events in common.
+function busiestSlot({ matrix, days, hours }, total) {
+  if (!Array.isArray(matrix) || matrix.length !== 7 || days?.length !== 7 || hours?.length !== 24) return null
+  const sums = Array(24).fill(0)
+  let peak = null
+  for (const [day, row] of matrix.entries()) {
+    if (row?.day !== day || days[day]?.day !== day || !Array.isArray(row.counts) || row.counts.length !== 24) return null
+    let daily = 0
+    for (const [hour, count] of row.counts.entries()) {
+      if (!Number.isSafeInteger(count) || count < 0) return null
+      daily += count
+      sums[hour] += count
+      if (!peak || count > peak.count) peak = { day, hour, count, ties: 1 }
+      else if (count === peak.count) peak.ties++
+    }
+    if (daily !== days[day].count) return null
+  }
+  if (sums.some((sum, hour) => hours[hour]?.hour !== hour || hours[hour].count !== sum)) return null
+  return sums.reduce((a, b) => a + b, 0) === total ? peak : null
+}
+
 function ActivityChart({ workspaceId, days, metric, timeZone }) {
   const [heatmap, setHeatmap] = useState(null)
 
@@ -60,7 +81,10 @@ function ActivityChart({ workspaceId, days, metric, timeZone }) {
         if ((result?.metric ?? 'open') !== metric || !Number.isFinite(result?.totalEvents ?? result?.totalOpens)) {
           throw new Error('Unavailable activity metric')
         }
-        if (!cancelled) setHeatmap(result)
+        const total = result.totalEvents ?? result.totalOpens
+        const slot = total === 0 ? null : busiestSlot(result, total)
+        if (total !== 0 && !slot) throw new Error('Inconsistent activity counts')
+        if (!cancelled) setHeatmap({ ...result, slot })
       } catch {
         if (!cancelled) setError(true)
       }
@@ -84,24 +108,32 @@ function ActivityChart({ workspaceId, days, metric, timeZone }) {
   const total = heatmap.totalEvents ?? heatmap.totalOpens
   if (!total) return <p className="text-sm text-brutal-muted">No recorded {label} in the last {days} days.</p>
 
-  function peak(rows, format) {
-    const maximum = Math.max(...rows.map(row => row.count))
-    const leaders = rows.filter(row => row.count === maximum)
-    return leaders.length > 1 ? `${leaders.length} tied` : format(leaders[0])
-  }
+  const { slot } = heatmap
+  const events = slot.count === 1 ? metric : label
   return (
     <div>
       <p className="text-sm font-semibold">{total.toLocaleString()} recorded {label} · {days} days</p>
-      <p className="text-xs text-brutal-muted mb-4">Includes repeat events · {heatmap.timeZone || timeZone}</p>
-      <div className="grid grid-cols-2 gap-2 mb-5 bg-neutral-50 p-3 text-sm">
-        <div>Peak hour<strong className="block">{peak(heatmap.hours, row => fmtHour(row.hour))}</strong></div>
-        <div>Peak day<strong className="block">{peak(heatmap.days, row => DAY_NAMES[row.day])}</strong></div>
+      <p className="text-xs text-brutal-muted mb-4 break-words">Includes repeat events · {heatmap.timeZone || timeZone}</p>
+      <div className="mb-5 bg-neutral-50 p-3 text-sm space-y-1">
+        <p className="font-semibold">Busiest weekday and hour</p>
+        {slot.ties === 1 ? (
+          <p><strong>{DAY_NAMES[slot.day]}</strong> at {fmtHour(slot.hour)} · {slot.count.toLocaleString()} {events}</p>
+        ) : (
+          <p>{slot.ties} weekday and hour combinations tied at {slot.count.toLocaleString()} {events} each.</p>
+        )}
+        <p className="text-xs text-neutral-600">Counts group matching hours across the period and can include automated activity. They can’t tell you when to send.</p>
       </div>
       <div className="mb-5">
         <div className="flex items-center justify-between mb-2">
           <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">By Hour</p>
           <p className="text-[9px] font-bold uppercase tracking-wider text-brutal-muted">Select an hour to filter days</p>
         </div>
+        <select aria-label="Compare weekdays by hour" value={selectedHour ?? ''}
+          onChange={event => setSelectedHour(event.target.value === '' ? null : Number(event.target.value))}
+          className="block w-full mb-3 min-h-11 border border-neutral-300 bg-white px-2 text-base">
+          <option value="">All hours</option>
+          {heatmap.hours.map(h => <option key={h.hour} value={h.hour}>{fmtHour(h.hour)} · {h.count.toLocaleString()} {h.count === 1 ? metric : label}</option>)}
+        </select>
         <div className="flex items-end gap-0.5 h-20">
           {heatmap.hours.map((h) => {
             const isSelected = h.hour === selectedHour
@@ -163,7 +195,7 @@ function ActivityChart({ workspaceId, days, metric, timeZone }) {
                   style={{ height: `${Math.max(d.pct, 4)}%` }}
                   title={`${d.count.toLocaleString()} ${label} on ${DAY_NAMES[d.day]}${selectedHour != null ? ` at ${fmtHour(selectedHour)}` : ''}`}
                 />
-                <span className="text-[8px] font-bold text-brutal-muted">{DAY_SHORT[d.day]}</span>
+                <span className="text-[10px] font-bold text-neutral-700">{DAY_SHORT[d.day]}<span className="sr-only"> {d.count.toLocaleString()} {d.count === 1 ? metric : label}</span></span>
               </div>
             ))}
           </div>
