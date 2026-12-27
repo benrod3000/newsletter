@@ -114,6 +114,21 @@ describe('broadcast final review', () => {
     expect(m.send).toHaveBeenCalledWith('workspace', 'draft', 'receipt-1')
   })
 
+  it('explains scheduled list changes and blocks scheduling if the list changes during review', async () => {
+    const estimateFor = id => ({data:{count:10,audience:'list:'+id,filters:{list_id:id}}})
+    m.estimate.mockResolvedValueOnce(estimateFor('la')).mockResolvedValue(estimateFor('sd'))
+    await review([{id:'la', name:'Los Angeles'}], {...campaign, audience:'list:la'})
+    expect(screen.queryByText(/checks list membership/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', {name:/schedule/i}))
+    expect(screen.getByText(/checks list membership/)).toHaveTextContent(/eligible contacts added before then/i)
+    fireEvent.change(screen.getByLabelText(/Start no earlier than/i), {target:{value:'2099-01-01T12:00'}})
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', {name:'Schedule'}))
+    expect(await screen.findByText(/recipient list doesn’t match/)).toBeInTheDocument()
+    expect(m.schedule).not.toHaveBeenCalled()
+    expect(m.send).not.toHaveBeenCalled()
+  })
+
   it('describes the selected scheduled time as earliest eligibility, not guaranteed delivery', async () => {
     m.schedule.mockResolvedValue({ data: { ok: true } })
     await review()

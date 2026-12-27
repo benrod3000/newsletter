@@ -470,7 +470,9 @@ export default function SendFlow({ campaign, lists = [], workspaceId, ownEmail, 
                     : 'This cannot be undone. Once sending starts, the emails are on their way.'}
                 </p>
               </div>
-              <p className="text-xs text-neutral-600">The server verifies the tested draft revision before accepting this action. Test verification expires after two hours. Recipients will be rechecked before this action. Eligibility can change afterward, especially for scheduled broadcasts. Delivery is not guaranteed.</p>
+              <p className="text-xs text-neutral-600">The server verifies the tested draft revision before accepting this action. Test verification expires after two hours. Recipients will be rechecked before this action. {when === 'later' && estimate?.filters?.list_id
+                ? 'Veloce checks list membership when processing starts. Eligible contacts added before then can receive this email. Contacts removed before then won’t.'
+                : 'Eligibility can change afterward, especially for scheduled broadcasts.'} Delivery is not guaranteed.</p>
               <label className="flex items-start gap-2 text-sm font-medium">
                 <input type="checkbox" checked={acknowledged} disabled={sending} onChange={e => setAcknowledged(e.target.checked)} className="mt-1 accent-brutal-green" />
                 I reviewed the test email, audience and send timing.
