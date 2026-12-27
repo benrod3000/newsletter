@@ -11,6 +11,7 @@ cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*",
         "Access-Control-Allow-Methods": "POST,GET,OPTIONS"}
 
 def check(browser, width, role):
+    missing_total = False
     page = browser.new_page(viewport={"width":width,"height":820}, service_workers="block")
     page.set_default_timeout(7000)
     auth = {"state":{"workspaceId":ws,"email":"owner@example.invalid","role":role,
@@ -100,7 +101,7 @@ def check(browser, width, role):
         elif p.endswith("/campaigns"):
             data = {"campaigns":drafts,"total":len(drafts)}
         elif p.endswith("/analytics"):
-            data = {"data":{"total_subscribers":len(rows),"located_subscribers":0,"reachable_email_subscribers":0,"campaigns_sent":0}}
+            data = {"data":{"total_subscribers":None if missing_total else len(rows),"located_subscribers":0,"reachable_email_subscribers":0,"campaigns_sent":0}}
         elif p.endswith("/provider-status"):
             data = {"data":{"configured":False,"key_valid":None,"missing_fields":["Sender Email"]}}
         elif p.endswith("/branding"):
@@ -172,6 +173,10 @@ def check(browser, width, role):
         fits()
         assert not writes and not errors, errors
         if role == "viewer":
+            page.goto(base)
+            expect(page.get_by_role("region",name="Audience overview")).to_be_visible()
+            expect(page.get_by_role("region",name="Workspace start guide")).to_have_count(0)
+            fits()
             page.goto(base+"/subscribers?import=csv")
             expect(page.get_by_placeholder("Search by email or name...")).to_be_visible()
             expect(page.get_by_label("CSV data")).to_have_count(0)
@@ -246,9 +251,21 @@ def check(browser, width, role):
         fits()
         assert not writes and not errors, (writes,errors)
         print("Changelog, quickstart and presale demo passed",width)
+        missing_total = True
+        page.goto(base)
+        expect(page.get_by_role("region",name="Audience overview")).to_be_visible()
+        expect(page.get_by_role("region",name="Workspace start guide")).to_have_count(0)
+        missing_total = False
         page.goto(base)
         guide = page.get_by_role("region",name="Workspace start guide")
         expect(guide).to_be_visible()
+        overview = page.get_by_role("region", name="Audience overview")
+        shortcuts = page.get_by_text("Start something", exact=True)
+        expect(overview).to_have_count(0)
+        expect(shortcuts).to_have_count(0)
+        expect(guide.get_by_role("link", name="Create capture form")).to_have_attribute("href", "/dashboard/widgets")
+        expect(guide.get_by_role("link", name="Explore sample workspace")).to_have_attribute("href", "/demo")
+        expect(page.get_by_text("Broadcasts cannot send", exact=True)).to_be_visible()
         expect(page).to_have_title("Overview · Veloce")
         if width < 1024:
             page.get_by_role("button", name="Open navigation menu").click()
@@ -307,6 +324,8 @@ def check(browser, width, role):
         expect(guide.get_by_role("heading",name="No contacts qualify for email yet.")).to_be_visible()
         expect(guide.get_by_role("link",name="Review eligibility")).to_be_visible()
         expect(guide.get_by_text("Getting started",exact=True)).to_have_count(0)
+        expect(overview).to_be_visible()
+        expect(shortcuts).to_be_visible()
         fits()
         expect(page.get_by_text("2 contacts are missing coordinates",exact=False)).to_be_visible()
         page.get_by_role("link",name="Review location gaps",exact=True).click()

@@ -328,6 +328,10 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
     return items
   }
 
+  // The start guide already offers the demo, capture, import, setup and draft links.
+  // Never infer an empty audience from missing data or a quiet reporting period.
+  const showStartOnly = !loading && !error && stats?.total_subscribers === 0 &&
+    (role === 'owner' || role === 'editor')
   const attention = attentionItems()
   const periodDays = stats?.period?.days ?? 14
   const growth = stats?.subscriber_growth ?? []
@@ -409,7 +413,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
       )}
 
       {!loading && !error && <WorkspaceStart stats={stats} provider={provider} role={role} />}
-      {!loading && <AudienceCommandCenter stats={error ? null : stats} provider={provider} role={role} />}
+      {!loading && !showStartOnly && <AudienceCommandCenter stats={error ? null : stats} provider={provider} role={role} />}
 
       {/* KPI Grid */}
       {loading ? (
@@ -469,9 +473,9 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
       )}
 
       {/* Quick Actions + Workspace Info */}
-      <div className="grid sm:grid-cols-2 gap-3">
+      <div className={showStartOnly ? 'grid gap-3' : 'grid sm:grid-cols-2 gap-3'}>
         {/* Quick Actions */}
-        <Panel compact title="Start something">
+        {!showStartOnly && <Panel compact title="Start something">
           <div className="grid grid-cols-2 gap-2">
             <Link to="/dashboard/campaigns" className="border border-neutral-200 bg-brutal-bg p-3 hover:border-neutral-400 hover:bg-white active:translate-y-0.5 transition flex items-center gap-3">
               <Mail size={18} className="text-brutal-green shrink-0" />
@@ -490,7 +494,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
               <span className="text-sm font-medium">Capture forms</span>
             </Link>
           </div>
-        </Panel>
+        </Panel>}
 
         {/*
           The Account panel stood here: an avatar, the signed-in address and a
