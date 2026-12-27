@@ -9,8 +9,8 @@ export function startEvidence(stats,provider,role){
   const sandbox=provider?.sandbox_mode===true
   const ready=sandbox?'unknown':provider?.configured===false||provider?.key_valid===false?'needs attention':
     provider?.configured===true&&provider?.key_valid===true?'recorded':'unknown'
-  const noActivity=stats?.campaigns_sent===0&&stats?.period?.truncated===false
-  if(total===null||!(total===0||eligible===0||ready==='needs attention'||(eligible>0&&noActivity)))return null
+  // An empty reporting window says nothing about the age of the workspace.
+  if(total===null || (total>0 && eligible!==0 && ready!=='needs attention'))return null
   return {
     total,eligible,ready,
     steps:[

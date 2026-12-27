@@ -37,6 +37,10 @@ export const CHANGELOG = [
           body: 'I put the choice right on the first screen of the LA demo. At 25 miles, you can preview the presale for all 144 eligible fans or check “Only fans who clicked” to start with 36.',
         },
         {
+          title: 'A quiet month doesn’t mean you’re starting over',
+          body: 'If you took a break between shows, the dashboard could walk you through setup all over again. Now a new workspace starts with a signup form or CSV import. Once you have contacts, the dashboard points out any issues with email eligibility or delivery setup.',
+        },
+        {
           title: 'Who’s close enough for a second LA show?',
           body: 'In the demo, 39 fans clicked an email. Twelve have a saved location within 10 miles of downtown LA. Widen the circle to 25 miles and you get 36. The other three have no location on file, so I left them out of the presale preview.',
         },
