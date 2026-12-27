@@ -33,7 +33,7 @@ def check(browser, width, role):
                 return route.fulfill(path=p[1:])
             if p.startswith("/assets/") and Path(p[1:]).is_file():
                 return route.fulfill(path=p[1:])
-            if p.startswith("/dashboard") or p in ("/docs", "/demo", "/docs/changelog", "/docs/quickstart"):
+            if p.startswith("/dashboard") or p in ("/docs", "/demo", "/docs/changelog", "/docs/quickstart", "/docs/faq"):
                 return route.fulfill(path="index.html")
         if u.hostname != "preview-api-unconfigured.invalid":
             return route.abort()
@@ -172,6 +172,11 @@ def check(browser, width, role):
         fits()
         page.goto("https://preview.test/docs/quickstart")
         expect(page.get_by_text("LA second night",exact=True).first).to_be_visible()
+        fits()
+        expect(page.get_by_text("Save 6 to a new list", exact=True)).to_be_visible()
+        page.get_by_role("link", name="What if the save is unconfirmed or the count changes?").click()
+        page.get_by_text("What does “Save unconfirmed” mean?", exact=True).click()
+        expect(page.get_by_text("The list may have saved", exact=False)).to_be_visible()
         fits()
         page.goto("https://preview.test/docs")
         page.get_by_role("link",name="private CSV analyzer").click()
