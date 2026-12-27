@@ -30,12 +30,26 @@
  */
 export const CHANGELOG = [
     {
-      date: 'December 26, 2026',
+      date: 'December 27, 2026',
       items: [
         {
           title: 'Keep old tabs working after an update',
-          body: 'An open tab can ask for a file from the previous version. It was getting a whole HTML page instead of a missing-file response. Asset requests now stay out of the page fallback, so the existing one-time reload can pick up the current version.',
+          body: 'Say you leave the docs open overnight. In the morning, you click Changelog and the page gets stuck looking for a file from yesterday. Now Veloce can tell when that file is gone and reload the tab once to get the latest version.',
         },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
+          title: 'Check opt-outs before importing a list',
+          body: 'If the same address shows up twice and only one row says unsubscribed, the import preview now points you to both rows. Importing leaves existing contacts alone. Check their email permission before you send.',
+        },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
         {
           title: 'Which rows in my CSV need a second look?',
           body: 'A duplicate count only got me halfway there. The private CSV check now points to rows you can compare in your spreadsheet. If an address appears as both subscribed and unsubscribed, the report flags the opt-out. The download still contains totals only.',

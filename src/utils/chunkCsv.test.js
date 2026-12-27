@@ -53,3 +53,19 @@ describe('CSV preview', () => {
     expect(prepareCsv('')).toBeNull()
   })
 })
+
+describe('import row hints', () => {
+  it('matches spreadsheet records even across blank rows, multiline fields and upload batches', () => {
+    const preview = prepareCsv('email,status,city\r\n\r\nFan@example.com,active,"Los\nAngeles"\r\nbad,active,LA\r\nfan@example.com,unsubscribed,LA', 1)
+    expect(preview).toMatchObject({unique:1, invalidRows:[4], duplicateRows:[[3,5]], restrictionRows:[5], restrictedPairs:[[3,5]], ignored:['status']})
+    expect(preview.chunks).toHaveLength(2)
+  })
+  it.each([['subscription status','opted-out'], ['consent_email_marketing','false'], ['suppressed','1'], ['status','bounced']])('spots a restriction in %s before a duplicate', (header, value) => {
+    const r = prepareCsv('email,'+header+'\na@example.org,'+value+'\nA@example.org,\nA@example.org,')
+    expect(r).toMatchObject({restricted:1,restrictionRows:[2],restrictedPairs:[[2,3]],ignored:[header]})
+  })
+  it('bounds hints, keeps totals and ignores words in profile fields', () => {
+    const r = prepareCsv('email,city\n'+'a@example.org,blocked\n'.repeat(8))
+    expect(r).toMatchObject({duplicates:7,duplicateRows:[[2,3],[2,4],[2,5]],restricted:0,ignored:[]})
+  })
+})
