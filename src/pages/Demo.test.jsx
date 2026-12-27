@@ -239,3 +239,14 @@ it('counts overlapping city interest once and reviews a single opted-in market',
   fireEvent.click(screen.getByLabelText(/Email me about Westbound/))
   expect(screen.getByRole('button', { name: 'Review 34 fans in San Diego only' })).toBeEnabled()
 })
+
+it('connects unique fans in Analytics to the same contact in Audience Passport', () => {
+  renderDemo()
+  fireEvent.click(screen.getByRole('button', { name: 'Analytics' }))
+  expect(screen.getByText('41 clicks from 39 different fans')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'See one fan’s click history' }))
+  expect(screen.getByRole('button', { name: /contact4@example.com/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getAllByText('Opened and clicked')).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: /contact1@example.com/ }))
+  expect(screen.getByText('No sends in these three broadcasts.')).toBeInTheDocument()
+})

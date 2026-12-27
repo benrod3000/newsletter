@@ -89,6 +89,15 @@ try {
     await page.locator('#sample-review:focus').waitFor()
     assert.equal(await count.innerText(), '105')
     await checkWidth('combined')
+    const sections = page.locator('#demo-section')
+    if (await sections.isVisible()) await sections.selectOption('analytics')
+    else await button('Analytics').click()
+    await page.getByText('41 clicks from 39 different fans', { exact: true }).waitFor()
+    await checkWidth('analytics')
+    await button('See one fan’s click history').click()
+    await page.locator('#sample-history:focus').waitFor()
+    assert.equal(await page.getByText('Opened and clicked', { exact: true }).count(), 2)
+    await checkWidth('fan history')
     await page.close()
   }
 } finally {

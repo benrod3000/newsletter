@@ -1,7 +1,15 @@
 import { useState } from 'react'
 import { UserRound, ShieldCheck, MapPin, Fingerprint, ArrowRight } from 'lucide-react'
 
+export type DemoSend = {
+  name: string
+  date: string
+  opened: boolean
+  clicked: boolean
+}
+
 export type SampleContact = {
+  history?: DemoSend[]
   id: string; email: string; latitude: number | null; longitude: number | null;
   status: string; source: string; coordinate_source: string | null
 }
@@ -37,6 +45,13 @@ export default function AudiencePassport({contacts, selectedId, onSelect, onExpl
         <div className="flex items-start gap-3"><div className="bg-neutral-100 p-3"><UserRound size={22} aria-hidden="true"/></div><div className="min-w-0"><p className="text-xs text-neutral-600 uppercase tracking-wider">Fictional contact</p><h3 className="font-semibold break-all">{selected.email}</h3><p className={`text-xs mt-1 font-medium ${allowed?'text-brutal-green':'text-neutral-600'}`}>{allowed?'Email eligible':selected.status}</p></div></div>
         <div className="space-y-2"><h4 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck size={16} aria-hidden="true"/> Permission evidence</h4><p className="text-sm text-neutral-600">{allowed?'This sample contact meets email eligibility rules.':selected.status==='Unsubscribed'?'This sample contact opted out and is excluded from email targeting.':'This sample contact is not confirmed and is excluded from the confirmed email audience.'}</p><dl><Field label="Acquisition" value={selected.source}/><Field label="Email eligibility" value={allowed?'Eligible':'Not eligible'}/></dl></div>
         <div className="space-y-2"><h4 className="flex items-center gap-2 text-sm font-semibold"><MapPin size={16} aria-hidden="true"/> Location evidence</h4><dl><Field label="Saved coordinate source" value={coordinateLabel(selected)}/><Field label="Saved coordinates" value={hasCoordinates(selected)?selected.latitude!.toFixed(3)+', '+selected.longitude!.toFixed(3):'Not recorded'}/><Field label="Verified home address" value="Not established"/><Field label="Raw network IP" value="Not included in this sample"/></dl></div>
+        {selected.history && <div className="space-y-2">
+          <h4 id="sample-history" tabIndex={-1} className="text-sm font-semibold scroll-mt-6">Sample broadcast history</h4>
+          {selected.history.length ? <dl>{selected.history.map(event =>
+            <Field key={event.name} label={event.date + ' · ' + event.name}
+              value={event.clicked ? 'Opened and clicked' : event.opened ? 'Open recorded' : 'Sent only'} />
+          )}</dl> : <p className="text-sm text-neutral-600">No sends in these three broadcasts.</p>}
+        </div>}
         <p className="text-xs text-neutral-600">Illustrative data, not a real person's record. Eligibility is not a delivery guarantee.</p>
       </div>
     </div>

@@ -9,6 +9,7 @@ import AudienceHealth from '../components/AudienceHealth'
 import NextStop from '../components/NextStop'
 import TourPlanner, { tourContacts } from '../components/TourPlanner'
 import CaptureFormView from '../components/CaptureFormView'
+import { createDemoAudience } from '../lib/demoAudience'
 import { pointInAnyRadius } from '../lib/geo-count'
 
 const tabs = [
@@ -33,25 +34,10 @@ const groups = [
 ].map(([title, ids]) => ({ title, items: ids.map(id => tabs.find(item => item.id === id)) }))
 
 // All records and results are synthetic; no API credentials, writes or sends.
-const contacts = Array.from({ length: 200 }, (_, i) => ({
-  id: 'sample-' + i,
-  email: 'contact' + (i + 1) + '@example.com',
-  latitude: i < 180 ? 34.0522 + Math.sin(i * 2.39996) * (0.015 + (i % 30) * 0.012) : null,
-  longitude: i < 180 ? -118.2437 + Math.cos(i * 2.39996) * (0.02 + (i % 30) * 0.014) : null,
-  status: i % 10 === 0 ? 'Unconfirmed' : i % 10 === 1 ? 'Unsubscribed' : 'Eligible',
-  health_score: i % 5 === 0 ? 'cold' : 'active',
-  source: i % 3 === 0 ? 'CSV import' : 'Capture form',
-  coordinate_source: i >= 180 || i % 3 === 0 ? null : i % 4 === 0 ? 'browser_reported' : 'ip_estimate',
-}))
-const eligible = contacts.filter(c => c.status === 'Eligible')
+const { contacts, eligible, broadcasts, clickers, repeat } = createDemoAudience()
 const mapped = contacts.filter(c => c.latitude !== null)
 const initialArea = [{ lat: 34.0522, lng: -118.2437, radius: 10, city: 'Los Angeles', state: 'CA' }]
 const match = (areas) => areas.length ? mapped.filter(c => pointInAnyRadius(c.latitude, c.longitude, areas)) : contacts
-const broadcasts = [
-  { name: 'Spring events', sent: 144, opens: 62, clicks: 14 },
-  { name: 'New arrivals', sent: 150, opens: 51, clicks: 9 },
-  { name: 'Weekend update', sent: 155, opens: 73, clicks: 18 },
-]
 const fmt = n => n.toLocaleString('en-US')
 const pct = (a, b) => b > 0 ? (100 * a / b).toFixed(1) + '%' : 'Not measured'
 
@@ -200,9 +186,17 @@ export default function DemoPage() {
           </>}
           {tab === 'analytics' && <>
             <h2 className="text-xl font-semibold">Recorded engagement</h2>
-            <p className="text-sm text-neutral-600">Three fictional completed broadcasts. These are illustrative historical results, not activity from the simulation.</p>
+            <p className="text-sm text-neutral-600">Three fictional LA broadcasts. Each fan counts once per email for opens and clicks. Your simulated send stays separate.</p>
             <div className="grid sm:grid-cols-3 gap-3"><Metric label="Reported sends" value={fmt(sum('sent'))}/><Metric label="Recorded open rate" value={pct(sum('opens'), sum('sent'))}/><Metric label="Recorded click rate" value={pct(sum('clicks'), sum('sent'))}/></div>
-            <div className="space-y-4">{broadcasts.map(c => <div key={c.name} className="border border-neutral-200 p-4 space-y-2"><h3 className="font-medium">{c.name}</h3><p className="text-xs text-neutral-600">{c.sent} sent · {c.opens} opens · {c.clicks} clicks</p><progress className="w-full accent-brutal-green" max={c.sent} value={c.opens} aria-label={c.name + ' open rate'}/><p className="text-xs text-neutral-600">{pct(c.opens,c.sent)} opens · {pct(c.clicks,c.sent)} clicks</p></div>)}</div>
+            <section className="border border-neutral-200 bg-white p-4 space-y-2">
+              <h3 className="font-semibold">{sum('clicks')} clicks from {clickers.length} different fans</h3>
+              <p className="text-sm text-neutral-600">{repeat.length} fans clicked more than one email. A fan who clicked the tour announcement and the presale email counts once in your audience.</p>
+              {repeat.length > 0 && <button type="button" className="text-sm font-semibold text-brutal-green underline" onClick={() => {
+                inspectContact(repeat[0].id)
+                requestAnimationFrame(() => document.getElementById('sample-history')?.focus())
+              }}>See one fan’s click history</button>}
+            </section>
+            <div className="space-y-4">{broadcasts.map(c => <div key={c.name} className="border border-neutral-200 p-4 space-y-2"><h3 className="font-medium">{c.date} · {c.name}</h3><p className="text-xs text-neutral-600">{c.sent} sent · {c.opens} opens · {c.clicks} clicks</p><progress className="w-full accent-brutal-green" max={c.sent} value={c.opens} aria-label={c.name + ' open rate'}/><p className="text-xs text-neutral-600">{pct(c.opens,c.sent)} opens · {pct(c.clicks,c.sent)} clicks</p></div>)}</div>
             <p className="text-xs text-neutral-600">Recorded engagement is not proof of human attention. Automated opens and clicks can influence these metrics.</p>
           </>}
         </div>
