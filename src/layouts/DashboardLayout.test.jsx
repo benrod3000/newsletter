@@ -14,9 +14,13 @@ describe('dashboard navigation accessibility', () => {
   it('organizes all existing workspace routes by workflow and exposes mobile actions', () => {
     page()
     const sidebar = document.getElementById('desktop-dashboard-nav')
-    for (const group of ['Audience','Acquisition','Messaging','Reporting','Workspace']) expect(within(sidebar).getByText(group,{exact:true})).toBeInTheDocument()
-    expect(within(sidebar).getAllByRole('link')).toHaveLength(9)
-    expect(within(sidebar).getByRole('link',{name:'Command Center'})).toHaveAttribute('aria-current','page')
+    for (const group of ['Audience','Publishing','Reports']) expect(within(sidebar).getByText(group,{exact:true})).toBeInTheDocument()
+    expect(within(sidebar).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
+      '/dashboard', '/dashboard/subscribers', '/dashboard/lists', '/dashboard/widgets',
+      '/dashboard/campaigns', '/dashboard/media', '/dashboard/analytics',
+      '/dashboard/deliverability', '/dashboard/settings',
+    ])
+    expect(within(sidebar).getByRole('link',{name:'Overview'})).toHaveAttribute('aria-current','page')
     expect(screen.getByRole('button',{name:'Search'})).toBeInTheDocument()
     expect(screen.getByRole('button',{name:'Help'})).toBeInTheDocument()
   })
@@ -36,9 +40,16 @@ describe('dashboard navigation accessibility', () => {
     const dialog = screen.getByRole('dialog', { name: 'Navigation menu' })
     const close = within(dialog).getByRole('button', { name: 'Close menu' })
     expect(close).toHaveFocus()
+    expect(within(dialog).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    fireEvent.click(within(dialog).getByRole('link', { name: 'Capture Forms' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(within(document.getElementById('desktop-dashboard-nav')).getByRole('link', { name: 'Capture Forms' })).toHaveAttribute('aria-current', 'page')
+    fireEvent.click(opener)
+    const reopened = screen.getByRole('dialog')
+    expect(within(reopened).getByRole('link', { name: 'Capture Forms' })).toHaveAttribute('aria-current', 'page')
     expect(document.body.style.overflow).toBe('hidden')
-    fireEvent.keyDown(close, { key: 'Tab', shiftKey: true })
-    expect(within(dialog).getByRole('link', { name: 'Settings' })).toHaveFocus()
+    fireEvent.keyDown(within(reopened).getByRole('button', { name: 'Close menu' }), { key: 'Tab', shiftKey: true })
+    expect(within(reopened).getByRole('link', { name: 'Settings' })).toHaveFocus()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(opener).toHaveFocus()
