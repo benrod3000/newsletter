@@ -35,7 +35,8 @@ export default function ClickAudience({workspaceId, campaignId}: {workspaceId: s
     <div role="status" className="space-y-2">
       {result === 'error' && <p>Couldn’t verify this audience. Try again later.</p>}
       {row && <>
-        <p className="font-semibold">{row.matched.toLocaleString()} of {row.linked_ids.toLocaleString()} linked contact IDs passed the checks.</p>
+        <p className="font-semibold">{row.linked_ids === 0 ? 'No linked contacts to check.' :
+          `${row.matched.toLocaleString()} of ${row.linked_ids.toLocaleString()} linked contact IDs passed the checks.`}</p>
         <p>Each match has the same email on file, a confirmed address, permission for email marketing and tracking, and no suppression.</p>
         <dl className="space-y-1 tabular-nums">
           {[
