@@ -20,14 +20,14 @@ export default function Quickstart() {
       <Step number={3} title="Choose your audience">
         <p>Open <strong>Contacts</strong>, center the radius on the venue and apply a 25-mile filter. Check both numbers. In the demo, 180 contacts match and 144 qualify for email. A missing location means we can’t place that person on the map.</p>
         <p>Think of a saved filter as the question “Who’s near the venue today?” A list is the guest list you printed on Monday. If Maya signs up on Tuesday, running the filter again can find her. You’d still have to add her to Monday’s list.</p>
-        <p>Choose <strong>Create list from these</strong>, name it <strong>LA second night</strong> and save. Choose <strong>Write a broadcast</strong> to start a draft with that list selected. The list keeps every match, including people who can’t receive email.</p>
+        <p>Choose <strong>Create list from these</strong>, name it <strong>LA second night</strong> and save. If your sending account is ready, choose <strong>Write a broadcast</strong> and skip to step 5. Otherwise, finish setup first. The list keeps every match, including people who can’t receive email.</p>
       </Step>
       <Step number={4} title="Connect your sending account">
         <p>If you own the workspace, choose <strong>Review sending setup</strong> in <strong>Getting started</strong> or open <strong>Settings</strong>, select <strong>Identity &amp; sending</strong>, find <strong>Email delivery</strong>, and choose Resend, SendGrid or Amazon SES. Verify your sender with your provider, enter restricted sending credentials, save, and use <strong>Test Provider</strong>. Approval can take time. If you’re an editor, ask the workspace owner to handle this step.</p>
         <p><Link to="/docs/setup" className="text-brutal-green underline">Provider setup guide</Link></p>
       </Step>
       <Step number={5} title="Compose and test">
-        <p>In <strong>Broadcasts</strong>, open your draft or create one. Check that the audience says <strong>LA second night</strong>. Give fans the date, time zone, code and ticket link.</p>
+        <p>If the editor isn’t open yet, start a draft in <strong>Broadcasts</strong>. Check that the audience says <strong>LA second night</strong>. Give fans the date, time zone, code and ticket link.</p>
         <blockquote className="border-l-4 border-brutal-yellow pl-4 space-y-1"><p className="font-semibold">We added a second night in LA</p><p>You get first dibs. Use code SECONDLA at 10 a.m. Pacific this Friday for our second Los Angeles show.</p></blockquote>
         <p>Replace the sample details with your own and add the ticket link. Save your draft. Select <strong>Review &amp; Send</strong>, preview the message, then send a test to an address you control. Unlike the demo, a workspace test can send real email through your provider. Open it on your phone and try the links.</p>
       </Step>

@@ -24,6 +24,13 @@ describe('product documentation', () => {
     expect(screen.getByRole('heading', { name: 'Compose and test' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Review and send or schedule' })).toBeInTheDocument()
   })
+  it('keeps the demo breakdown and the saved list example in the guide', () => {
+    render(<MemoryRouter><DocsIntro /><Quickstart /></MemoryRouter>)
+    expect(screen.getByRole('link',{name:'Try the 25-mile example'})).toHaveAttribute('href','/demo')
+    expect(screen.getByText('180 are inside the circle.')).toBeInTheDocument()
+    expect(screen.getByText('144 qualify for email.')).toBeInTheDocument()
+    expect(screen.getByText(/guest list you printed on Monday/)).toBeInTheDocument()
+  })
   it('distinguishes location coverage and marketing permission', () => {
     render(<FAQ />)
     expect(screen.getByText(/new forms created in the editor start with automatic IP enrichment on/i)).toBeInTheDocument()

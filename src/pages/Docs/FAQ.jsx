@@ -13,7 +13,7 @@ const faqs = [
   { q: 'Is a form submission permission to send marketing email?', a: 'Not necessarily. Collecting feedback, delivering a download or registering someone for an event is different from obtaining marketing consent. Review the form settings and recorded permission.' },
   { q: 'Can I send SMS messages?', a: 'Not currently. SMS sending is disabled. RCS is not available.' },
   { q: 'What happens when someone unsubscribes?', a: 'Suppression and consent are checked before dispatch. Suppressed addresses are excluded from eligible email audiences. A separate deletion request should be handled through the contact data controls.' },
-  { q: 'Why do some analytics say Not measured?', a: 'A metric may be unavailable, or there may be no sends or loads to measure it against. A zero count is different from a missing count. Automated opens and clicks can affect recorded rates.' },
+  { q: 'Why do some analytics say Not measured?', a: 'Imagine you sell out a show but the door scanner breaks. You can’t use the scan report to say nobody came. In Veloce, “Not measured” means there isn’t a usable figure. Zero means the report recorded none. Automated opens and clicks can affect recorded rates.' },
   { q: 'Can I export my data?', a: 'You can export contact records as CSV. Review the available export fields and protect downloaded personal information.' },
   { q: 'Does Veloce guarantee compliance?', a: 'No software alone guarantees legal compliance. Veloce provides consent tracking, suppression and contact data controls. Workspace operators remain responsible for lawful data collection, use and retention.' },
 ]
