@@ -16,7 +16,9 @@ def check(browser, width, role):
     auth = {"state":{"workspaceId":ws,"email":"owner@example.invalid","role":role,
                      "workspaceName":"Test","token":"fixture"},"version":0}
     page.add_init_script("localStorage.setItem('auth-storage'," + json.dumps(json.dumps(auth)) + ")")
-    drafts = []
+    drafts, lists, batches = [], [], []
+    area = "34.0522,-118.2437,25"
+    local = [{"id":f"local-{i}","email":f"fan{i}@example.invalid","confirmed":True} for i in range(501)]
     rows, writes, exports, errors = [], [], [], []
     page.on("pageerror", lambda exc: errors.append(str(exc)[:140]))
 
@@ -41,6 +43,16 @@ def check(browser, width, role):
                 drafts.append({**req.post_data_json, "id":"33333333-3333-4333-8333-333333333333",
                                "status":"draft","sent_count":0,"created_at":"2026-12-25T12:00:00Z"})
                 return route.fulfill(status=201,headers=cors,json=drafts[-1])
+            if p.endswith("/subscriber-lists") and req.method == "POST":
+                lists.append({"id":f"44444444-4444-4444-8444-{len(lists)+1:012d}",
+                              "workspace_id":ws,"name":req.post_data_json["name"]})
+                return route.fulfill(status=201,headers=cors,json={"list":lists[-1]})
+            if lists and p.endswith("/subscriber-lists/"+lists[-1]["id"]+"/members"):
+                ids = req.post_data_json["subscriber_ids"]
+                batches.append(ids)
+                partial = len(lists)==1 and len(batches)==2
+                return route.fulfill(headers=cors,json={"ok":True,"partial":partial,
+                    "added":0 if partial else len(ids)})
             if not p.endswith("/subscribers/import"):
                 return route.abort()
             payload = req.post_data_json
@@ -51,6 +63,8 @@ def check(browser, width, role):
                 return route.fulfill(status=500,headers=cors,json={"processed":1,"error":"Partial import fixture"})
             rows.append({"id":"b","email":"bob@example.invalid","confirmed":False})
             data = {"processed":1,"existing":1}
+        elif p.endswith("/subscriber-lists"):
+            data = {"lists":lists}
         elif p.endswith("/campaigns"):
             data = {"campaigns":drafts,"total":len(drafts)}
         elif p.endswith("/analytics"):
@@ -67,7 +81,11 @@ def check(browser, width, role):
             data = {"clusters":[], "coverage":{"total":len(rows), "located":0}}
         elif p.endswith("/subscribers"):
             matched = [row for row in rows if search in row["email"]]
-            data = {"subscribers":matched, "total":len(matched)}
+            params = parse_qs(u.query)
+            if params.get("areas")==[area]:
+                matched = local
+            offset, limit = int(params.get("offset",["0"])[0]), int(params.get("limit",["1000"])[0])
+            data = {"subscribers":matched[offset:offset+limit], "total":len(matched)}
         return route.fulfill(json=data,headers=cors)
 
     page.route("**/*", handle)
@@ -143,6 +161,33 @@ def check(browser, width, role):
         fits()
         assert len(writes)==3 and writes[-1].endswith("/campaigns") and not errors, (writes,errors)
         print("First broadcast persisted and reopened without sending",width)
+        page.goto(base+"/subscribers?area="+area)
+        shortcut = page.get_by_role("button",name="Write a broadcast",exact=True)
+        def save_area(name):
+            page.get_by_role("button",name="Create list from these",exact=True).click()
+            dialog = page.get_by_role("dialog",name="Create list from filter")
+            dialog.get_by_role("textbox").fill(name)
+            dialog.get_by_role("button",name="Create list",exact=True).click()
+        save_area("Partial")
+        expect(page.get_by_text("Confirmed 500 of 501",exact=False).first).to_be_visible()
+        expect(shortcut).to_have_count(0)
+        save_area("Los Angeles 25 miles")
+        expect(shortcut).to_be_visible()
+        assert [len(batch) for batch in batches]==[500,1,500,1]
+        assert batches[2]+batches[3]==[row["id"] for row in local]
+        fits()
+        shortcut.click()
+        audience = page.locator("#broadcast-audience")
+        expect(audience).to_have_value("list:"+lists[1]["id"])
+        assert len(drafts)==1
+        subject.fill("LA early access")
+        message.fill("Doors open at seven.")
+        fits()
+        page.get_by_role("button",name="Save Draft",exact=True).click()
+        expect(page.get_by_text("Saved",exact=True)).to_be_visible()
+        assert len(drafts)==2 and drafts[-1]["audience"]=="list:"+lists[1]["id"]
+        assert len(writes)==10 and not errors, (writes,errors)
+        print("Radius list to broadcast passed, including partial batch rejection",width)
         print("First-run checks passed",width)
     except Exception:
         print(width, role, page.url, errors, page.locator("body").inner_text()[:1050])
