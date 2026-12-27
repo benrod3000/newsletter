@@ -104,7 +104,7 @@ export default function DemoPage() {
     <header className="space-y-2 max-w-3xl">
       <p className="text-xs font-semibold uppercase tracking-widest text-brutal-green">Veloce / Interactive demo</p>
       <h1 className="text-4xl sm:text-5xl font-heading tracking-tight leading-none">Find your people. <span className="text-brutal-green">Make your next move.</span></h1>
-      <p className="text-sm sm:text-base text-neutral-600">You added a second night in LA. Adjust the radius, then review a presale email for nearby fans.</p>
+      <p className="text-sm sm:text-base text-neutral-600">You added a second night in LA. Start with 200 fictional contacts, adjust the radius and review a presale email for nearby fans.</p>
       <p className="text-xs text-neutral-600">Sample data only. No account required, no contacts saved, no emails sent. Tour Planner and Next Stop each use separate fictional audiences. Audience Atlas may use external map and place-search services.</p>
     </header>
     <section className="border border-neutral-200 bg-white" aria-label="Interactive sample workspace">

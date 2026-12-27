@@ -18,21 +18,25 @@ export default function Quickstart() {
         <p>Check confirmation, marketing permission and suppression separately. A CSV import or single opt-in signup can mark someone as confirmed without verifying their inbox. Asking for a download or leaving feedback doesn’t sign someone up for unrelated broadcasts.</p>
       </Step>
       <Step number={3} title="Choose your audience">
-        <p>For the LA show, open the radius filter in Contacts, pick the venue, set a distance and apply the filter. Save the matches as a list. A saved filter lets you run the search again. A list keeps the contacts you added. Anyone missing coordinates falls outside this search.</p>
+        <p>Open <strong>Contacts</strong>, center the radius on the venue and apply a 25-mile filter. Check both numbers. In the demo, 180 contacts match and 144 qualify for email. A missing location means we can’t place that person on the map.</p>
+        <p>Think of a saved filter as the question “Who’s near the venue today?” A list is the guest list you printed on Monday. If Maya signs up on Tuesday, running the filter again can find her. You’d still have to add her to Monday’s list.</p>
+        <p>Choose <strong>Create list from these</strong>, name it <strong>LA second night</strong> and save. Choose <strong>Write a broadcast</strong> to start a draft with that list selected. The list keeps every match, including people who can’t receive email.</p>
       </Step>
       <Step number={4} title="Connect your sending account">
         <p>If you own the workspace, choose <strong>Review sending setup</strong> in <strong>Getting started</strong> or open <strong>Settings</strong>, select <strong>Identity &amp; sending</strong>, find <strong>Email delivery</strong>, and choose Resend, SendGrid or Amazon SES. Verify your sender with your provider, enter restricted sending credentials, save, and use <strong>Test Provider</strong>. Approval can take time. If you’re an editor, ask the workspace owner to handle this step.</p>
         <p><Link to="/docs/setup" className="text-brutal-green underline">Provider setup guide</Link></p>
       </Step>
       <Step number={5} title="Compose and test">
-        <p>Open <strong>Broadcasts</strong> and create a draft. Choose the audience, write the subject and content, and save. Select <strong>Review &amp; Send</strong>, preview the message, then send a test to an address you control. Unlike the demo, a workspace test can send real email through your provider. Open it on your phone and try the links.</p>
+        <p>In <strong>Broadcasts</strong>, open your draft or create one. Check that the audience says <strong>LA second night</strong>. Give fans the date, time zone, code and ticket link.</p>
+        <blockquote className="border-l-4 border-brutal-yellow pl-4 space-y-1"><p className="font-semibold">We added a second night in LA</p><p>You get first dibs. Use code SECONDLA at 10 a.m. Pacific this Friday for our second Los Angeles show.</p></blockquote>
+        <p>Replace the sample details with your own and add the ticket link. Save your draft. Select <strong>Review &amp; Send</strong>, preview the message, then send a test to an address you control. Unlike the demo, a workspace test can send real email through your provider. Open it on your phone and try the links.</p>
       </Step>
       <Step number={6} title="Review and send or schedule">
-        <p>Check recipient eligibility and the current count. Confirm your send timing, including the time zone when scheduling. Review the test and audience again if your draft or count changes. Eligibility may change before delivery.</p>
+        <p>Check recipient eligibility and the current count. Confirm your send timing, including the time zone when scheduling. Review the test and audience again if your draft or count changes. The scheduler checks the list when processing starts. If you add Maya before then and she qualifies, she can receive the email. If she unsubscribes before pickup, she won’t.</p>
         <p>Still waiting for the email? Check the broadcast status and delivery reports before you try again. You could send it twice.</p>
       </Step>
       <Step number={7} title="Learn from the results">
-        <p>In <strong>Analytics</strong>, compare opens and clicks by hour. You can also check new contacts and form activity. Automated tools can open emails and click links. A reported send doesn’t tell you whether the email landed in the inbox.</p>
+        <p>Think of a ticket link click as a visit to the box office. You still need the ticket report to know someone bought a seat. In <strong>Analytics</strong>, compare clicks by hour and check the time zone. You can also check new contacts and form activity. Automated tools can open emails and click links. A reported send doesn’t tell you whether the email landed in the inbox.</p>
       </Step>
       <Link to="/dashboard" className="inline-block border border-brutal-fg bg-brutal-yellow px-4 py-2 text-sm font-semibold">Open your workspace</Link>
     </article>

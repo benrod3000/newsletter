@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 
 const faqs = [
+  { q: 'Why does my list have 180 contacts when the broadcast shows 144?', a: 'In the LA demo, 180 people are inside the circle. Of those, 36 don’t qualify for email. They can stay on the list while the broadcast targets the 144 eligible contacts.' },
+  { q: 'Will a new signup join my saved list automatically?', a: 'Saving the results of a radius search creates a list of those matches. A fan who signs up tomorrow can appear when you run the filter again. Add them to the list if you want them included. Check the list again before a scheduled broadcast starts.' },
   { q: 'How much does Veloce cost?', a: 'Veloce is free to start. You connect your own email provider and are responsible for its sending charges, limits and account requirements. Check your provider for its current pricing.' },
   { q: 'Which email providers can I connect?', a: 'Resend, SendGrid and Amazon SES. Verify your sender and use credentials restricted to sending. Test your provider configuration before sending a broadcast.' },
   { q: 'Can I import my existing contacts?', a: 'Yes. Open Contacts and import a CSV. Only import addresses you have permission to contact. Review consent and confirmation status before sending.' },

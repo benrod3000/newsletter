@@ -8,6 +8,12 @@ export default function Setup() {
       <div className="h-1 w-16 bg-brutal-yellow border-2 border-brutal-fg" />
       <p className="text-sm text-brutal-fg/70">Configure your workspace with Resend, SendGrid or Amazon SES. You bring your own credentials and your provider's current pricing and limits apply.</p>
 
+      <Section title="What goes where?">
+        <p>Think of Veloce as your mailing desk. You pick the guest list and write the invitation here. Your email provider carries it. The sender address is the return address on the envelope.</p>
+        <p>For a fictional venue called The Marquee, fans might see <strong>The Marquee</strong> as the sender name and <strong>shows@example.com</strong> as the address. Use your own verified address. Pick one provider below.</p>
+        <p>There are two tests. <strong>Test Provider</strong> checks the connection. A test from <strong>Review &amp; Send</strong> lets you open the actual draft on your phone. Check the sender, tap the ticket link and make sure it opens the right night.</p>
+      </Section>
+
       <Section title="Resend">
         <p>Verify your sender in Resend and create a sending-access key. Check Resend for current pricing and sending limits.</p>
         <ol className="text-sm text-brutal-fg/70 space-y-2 list-decimal list-inside">
@@ -70,7 +76,7 @@ export default function Setup() {
       </Section>
 
       <Section title="Capture form setup">
-        <p>To collect subscribers from your website:</p>
+        <p>Imagine a QR code at the merch table. “Get a free live track” tells fans to expect a download. “Email me tour dates” asks for something different. Give fans a clear choice about future emails and try the form yourself before you print the code.</p>
         <ol className="text-sm text-brutal-fg/70 space-y-2 list-decimal list-inside">
           <li>Go to <strong>Capture Forms</strong></li>
           <li>Create a form and choose its type (newsletter signup, lead magnet, event RSVP, coupon or feedback)</li>
