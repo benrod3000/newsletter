@@ -32,3 +32,27 @@ describe('audience command center',()=>{
     expect(screen.getByRole('link',{name:/open audience passport/i})).toHaveAttribute('href','/dashboard/analytics')
   })
 })
+
+describe('radius coverage on Overview', () => {
+  const overview = (total, located) => <MemoryRouter><AudienceCommandCenter
+    stats={{total_subscribers:total, located_subscribers:located, reachable_email_subscribers:1}}
+    provider={null} role="viewer" /></MemoryRouter>
+  it('counts missing pairs independently of email eligibility and keeps the Atlas shortcut', () => {
+    const {rerender}=render(overview(200,180))
+    expect(screen.getByText(/20 contacts are missing coordinates/)).toBeVisible()
+    expect(screen.getByText(/review also shows invalid coordinates/)).toBeVisible()
+    expect(screen.getByRole('link',{name:'Explore Audience Atlas'})).toBeVisible()
+    rerender(overview(2,1))
+    expect(screen.getByText(/1 contact is missing coordinates/)).toBeVisible()
+  })
+  it('offers a filtered review instead of an empty map when all locations are missing', () => {
+    render(overview(24,0))
+    expect(screen.getByRole('link',{name:'Review location gaps'})).toHaveAttribute('href','/dashboard/subscribers?coordinate_source=missing')
+    expect(screen.queryByRole('link',{name:'Explore Audience Atlas'})).toBeNull()
+  })
+  it.each([null, 5, 6, -1])('avoids claiming missing coordinates for a count of %s', count => {
+    render(overview(5,count))
+    expect(screen.queryByText(/missing coordinates and won’t appear/)).toBeNull()
+    expect(screen.getByRole('link',{name:'Check for missing or invalid coordinates'})).toBeVisible()
+  })
+})

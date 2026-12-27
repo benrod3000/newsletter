@@ -33,12 +33,23 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'Who’s missing from the map?',
+          body: 'If 180 of your 200 contacts have coordinates, the other 20 won’t show up in a radius search, even if you draw a bigger circle. Overview now shows that gap and takes you straight to the contacts to review. You’ll also see any invalid coordinates there.',
+        },
+        {
           title: 'A quiet month doesn’t mean you’re starting over',
           body: 'If you took a break between shows, the dashboard could walk you through setup all over again. Now a new workspace starts with a signup form or CSV import. Once you have contacts, the dashboard points out any issues with email eligibility or delivery setup.',
         },
         {
           title: 'A shorter menu for your workspace',
           body: 'I renamed Command Center to Overview. Capture Forms now sits with Contacts and Lists under Audience. You’ll find Broadcasts and Media together under Publishing, and Analytics and Deliverability under Reports. Your saved links still work.',
+        },
+        {
+          title: 'See which signup links brought in new contacts',
+          body: 'Say your tour signup form recorded 40 submissions. Thirty created contact records, nine came from existing contacts and one outcome is unknown. Open Analytics and select Review form performance to carry the same date range into Capture Forms. Each form shows those outcomes before you open its link breakdown.',
+          list: [
+            'Repeat submissions are counted separately from new records. Neither count tells you how many people agreed to receive email.',
+          ],
         },
         {
           title: 'Give the fans who clicked first dibs',

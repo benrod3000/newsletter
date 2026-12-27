@@ -1,6 +1,7 @@
 import EmailActivity from './EmailActivity'
 import AudiencePassport from '../../components/WorkspaceAudiencePassport'
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuthStore } from '../../stores/authStore'
 import { analyticsAPI } from '../../lib/api'
 import { startVisiblePolling } from '../../lib/visible-polling'
@@ -710,6 +711,11 @@ function WorkspaceAnalytics({ workspaceId, role }) {
               </div>
             </div>
           )}
+
+          <div className="border border-neutral-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-neutral-700">See which form links created contacts or brought existing contacts back in the last {days} days.</p>
+            <Link to={`/dashboard/widgets?days=${days}`} className="inline-flex items-center min-h-11 font-semibold text-sm text-brutal-green underline underline-offset-2">Review form performance</Link>
+          </div>
 
           {/* GROWTH CHART */}
           {growth.length > 0 && growth.every(p => p.count === 0) ? (
