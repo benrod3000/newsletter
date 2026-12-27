@@ -58,7 +58,7 @@ def check(browser, width, role):
             if lists and p.endswith("/subscriber-lists/"+lists[-1]["id"]+"/members"):
                 ids = req.post_data_json["subscriber_ids"]
                 batches.append(ids)
-                partial = len(lists)==1 and len(batches)==2
+                partial = (len(lists)==1 and len(batches)==2) or lists[-1]["name"]=="Incomplete selection"
                 if partial:
                     return route.fulfill(status=500,headers=cors,json={
                         "error":"Failed to add members","added":0,"partial":False})
@@ -184,6 +184,10 @@ def check(browser, width, role):
             expect(page.get_by_role("button",name="Import CSV",exact=True)).to_have_count(0)
             expect(page.get_by_role("button",name="+ Add Contact",exact=True)).to_have_count(0)
             assert not writes and not exports and not errors, errors
+            page.goto(base+"/subscribers?area="+area)
+            expect(page.get_by_text("fan0@example.invalid",exact=True).first).to_be_visible()
+            expect(page.get_by_role("checkbox",name="Select fan0@example.invalid")).to_have_count(0)
+            expect(page.get_by_role("checkbox",name="Select all contacts on this page")).to_have_count(0)
             print("Viewer checks passed",width)
             return
         page.goto("https://preview.test/docs/changelog")
@@ -306,9 +310,11 @@ def check(browser, width, role):
         expect(page.get_by_text("Partial import fixture",exact=False).first).to_be_visible()
         expect(page.get_by_text("alice@example.invalid",exact=True).first).to_be_visible()
         expect(page.get_by_text("0 / 1", exact=True)).to_be_visible()
+        expect(page.get_by_text("The import didn’t create a list.",exact=False)).to_have_count(0)
         submit.click()
         expect(page.get_by_text("bob@example.invalid",exact=True).first).to_be_visible()
         expect(page.get_by_text("0 / 2", exact=True)).to_be_visible()
+        expect(page.get_by_text("The import didn’t create a list.",exact=False)).to_be_visible()
         assert len(writes)==2
         search = page.get_by_placeholder("Search by email or name...")
         search.fill("alice")
@@ -390,6 +396,28 @@ def check(browser, width, role):
         assert len(drafts)==2 and drafts[-1]["audience"]=="list:"+lists[1]["id"]
         assert len(writes)==10 and not errors, (writes,errors)
         print("Radius list to broadcast passed, including partial batch rejection",width)
+        page.goto(base+"/subscribers")
+        pick = page.get_by_role("checkbox", name="Select alice@example.invalid", exact=True)
+        pick.check()
+        def save_selection(name):
+            page.get_by_role("button",name="Add to List",exact=True).click()
+            fits()
+            page.get_by_role("button", name="+ New list from selection", exact=True).click()
+            dialog = page.get_by_role("dialog",name="New list from selection")
+            dialog.get_by_role("textbox").fill(name)
+            dialog.get_by_role("button",name="Create list",exact=True).click()
+        save_selection("Incomplete selection")
+        expect(page.get_by_text("Confirmed 0 of 1", exact=False).first).to_be_visible()
+        expect(shortcut).to_have_count(0)
+        expect(pick).to_be_checked()
+        save_selection("LA guest list")
+        expect(shortcut).to_be_visible()
+        assert batches[-2:]==[["a"],["a"]]
+        fits()
+        shortcut.click()
+        expect(audience).to_have_value("list:"+lists[-1]["id"])
+        assert len(writes)==14 and len(drafts)==2 and not errors, (writes,errors)
+        print("Handpicked list to draft passed without saving or sending",width)
         print("First-run checks passed",width)
     except Exception:
         print(width, role, page.url, errors, page.locator("body").inner_text()[:1050])

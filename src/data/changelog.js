@@ -33,6 +33,11 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'Write to the contacts you picked',
+          body: 'Say you imported 200 contacts and want to write to six of them. Check those six in Contacts, choose Add to List, then + New list from selection. You can do this on your phone, too.',
+          list: ['Once all six are saved, choose Write a broadcast. The draft opens with that list selected. Check who qualifies for email before you send.'],
+        },
+        {
           title: 'One place to start with an empty list',
           body: 'I was pointing you to the same demo twice before you’d added a single contact. Now you can start with a signup form, import a CSV or try the LA example in Getting started. Once you have a contact on file, the audience overview and shortcuts show up.',
         },
