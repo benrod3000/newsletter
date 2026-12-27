@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 26, 2026',
       items: [
         {
+          title: 'Try a Los Angeles presale before adding contacts',
+          body: 'I wanted to see who could get a presale code without importing a single contact. The demo starts with 200 fictional contacts and a 25-mile radius around downtown LA. Change the radius and review the email for the fans who qualify. You can try it from an empty dashboard, too.',
+        },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
           title: 'Pending contacts stay off list emails',
           body: 'I saved five contacts from the map. Two were eligible for email, but the broadcast showed three. It was counting someone who hadn’t confirmed their email yet. They still belong on the list. Now the broadcast checks for confirmation and email permission before it counts or queues anyone on that list.',
         },

@@ -115,17 +115,35 @@ describe('interactive sample workspace', () => {
     expect(screen.getByText(String(count))).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Simulate broadcast' })).toBeDisabled()
   })
+  it.each([
+    [/LA presale/i, /Use code SECONDLA/],
+    [/Store opening/i, /shop opens Saturday/],
+    [/Neighborhood event/i, /neighborhood block party/],
+  ])('carries the sample message for %s into review and clears it for a broader audience', (preset, message) => {
+    renderDemo()
+    fireEvent.click(screen.getByRole('button', { name: preset }))
+    fireEvent.click(screen.getByRole('button', { name: 'Review this audience' }))
+    expect(screen.getByText(message)).toBeInTheDocument()
+    const audience = screen.getByRole('combobox', { name: 'Audience' })
+    fireEvent.change(audience, { target: { value: 'all' } })
+    expect(screen.queryByText(message)).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Subject' })).toHaveValue('')
+    fireEvent.change(audience, { target: { value: 'lens' } })
+    expect(screen.getByText(message)).toBeInTheDocument()
+  })
+
   it('opens with the lens and carries an exact eligible selection into review', () => {
     renderDemo()
-    expect(screen.getByRole('heading', { name: 'Find the right people. Not just more people.' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /regional launch/i }))
+    expect(screen.getByRole('heading', { name: 'Who gets the presale code?' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /LA presale/i })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('144 of 200')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Saved location source'), { target: { value: 'ip_estimate' } })
     const count = Number(screen.getByText('eligible contacts', { exact: true }).parentElement.textContent.split(' ')[0])
     expect(count).toBeGreaterThan(0)
     expect(count).toBeLessThan(160)
     fireEvent.click(screen.getByRole('button', { name: 'Review this audience' }))
     expect(screen.getByRole('combobox', { name: 'Audience' })).toHaveValue('lens')
-    expect(screen.getByRole('textbox', { name: 'Subject' })).toHaveValue('Something new is coming to your area')
+    expect(screen.getByRole('textbox', { name: 'Subject' })).toHaveValue('We added a second night in LA')
     expect(screen.getByText(String(count))).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Simulate broadcast' })).toBeDisabled()
   })
