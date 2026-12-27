@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { CHANGELOG } from '../../data/changelog'
 
 const days = new Map()
@@ -61,20 +61,61 @@ export default function Changelog() {
               <span aria-hidden="true" className="ml-auto text-xl text-brutal-green group-open:rotate-45">+</span>
               <span className="basis-full text-sm text-neutral-600 group-open:hidden">{items[0].title}</span>
             </summary>
-            <div className="space-y-6 pb-7">
-              {items.map((item, i) => (
-                <section key={i} className="space-y-2">
-                  <h3 className="text-base font-semibold leading-snug">{item.title}</h3>
-                  <p className="text-sm leading-relaxed text-neutral-700">{item.body}</p>
-                  {item.list && <ul className="list-disc pl-5 space-y-2 text-sm text-neutral-700 marker:text-brutal-green">
-                    {item.list.map((li, j) => <li key={j}>{li}</li>)}
-                  </ul>}
-                </section>
-              ))}
-            </div>
+            <DailyUpdates items={items} compact={!term && items.length >= 5} />
           </details>
         ))}
       </div>
     </article>
+  )
+}
+
+function DailyUpdates({ items, compact }) {
+  const id = useId()
+  const [expanded, setExpanded] = useState(() => new Set())
+  const allOpen = expanded.size === items.length
+
+  function toggle(index) {
+    setExpanded(previous => {
+      const next = new Set(previous)
+      if (next.has(index)) next.delete(index)
+      else next.add(index)
+      return next
+    })
+  }
+
+  return (
+    <div className="pb-7">
+      {compact && (
+        <button type="button" className="min-h-11 text-sm font-semibold text-brutal-green underline underline-offset-4 focus-visible:outline-2"
+          onClick={() => setExpanded(allOpen ? new Set() : new Set(items.keys()))}>
+          {allOpen ? 'Show headlines only' : 'Read all updates for this day'}
+        </button>
+      )}
+      <div className={compact ? 'divide-y divide-neutral-200 border-t border-neutral-200' : 'space-y-6'}>
+        {items.map((item, i) => {
+          const open = !compact || expanded.has(i)
+          const panel = `${id}-${i}`
+          return (
+            <section key={i}>
+              <h3 className="text-base font-semibold leading-snug">
+                {compact ? (
+                  <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => toggle(i)}
+                    className="flex w-full min-h-11 items-center justify-between gap-3 py-3 text-left focus-visible:outline-2">
+                    {item.title}
+                    <span aria-hidden="true" className="text-lg text-brutal-green">{open ? '−' : '+'}</span>
+                  </button>
+                ) : item.title}
+              </h3>
+              <div id={panel} hidden={!open} className={compact ? 'space-y-2 pb-4' : 'space-y-2 pt-2'}>
+                <p className="text-sm leading-relaxed text-neutral-700">{item.body}</p>
+                {item.list && <ul className="list-disc pl-5 space-y-2 text-sm text-neutral-700 marker:text-brutal-green">
+                  {item.list.map((li, j) => <li key={j}>{li}</li>)}
+                </ul>}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+    </div>
   )
 }
