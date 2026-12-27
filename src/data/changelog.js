@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 26, 2026',
       items: [
         {
+          title: 'Write a broadcast from a saved list',
+          body: 'I could draw a circle around Los Angeles, save everyone inside it to a list, then open a new broadcast and have to pick that list all over again. Now I can click “Write a broadcast” right after saving the list. It opens with that audience selected. If Veloce can’t verify the list, the editor stays closed.',
+        },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
           title: 'One-click unsubscribe for broadcasts sent through Resend',
           body: 'The unsubscribe link at the bottom of the email worked, but when I checked a broadcast in Gmail, the two headers that let you unsubscribe from your inbox were missing. I fixed that and sent another one to check.',
           list: [
