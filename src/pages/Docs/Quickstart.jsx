@@ -39,6 +39,16 @@ export default function Quickstart() {
       <Step number={7} title="Learn from the results">
         <p>Think of a ticket link click as a visit to the box office. You still need the ticket report to know someone bought a seat. In <strong>Analytics</strong>, compare clicks by hour and check the time zone. You can also check new contacts and form activity. Automated tools can open emails and click links. A reported send doesn’t tell you whether the email landed in the inbox.</p>
       </Step>
+      <Step number={8} title="Optional: Save a follow-up list">
+        <p>Say your LA email gets 12 clicks. Think of the tally at a club door. If someone steps outside and comes back in, the counter goes up again. You still have one person on the guest list.</p>
+        <p>As an owner or editor, go to <strong>Analytics</strong>, open the sent email under <strong>Top broadcasts</strong> and choose <strong>Review click audience</strong>. This checks clicks across the email, so a click on the merch link can count too.</p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li>Three clicks were repeats and one had no contact ID. That leaves eight contacts to check.</li>
+          <li>One changed email addresses and another turned off tracking. The other six passed the checks.</li>
+        </ul>
+        <p>Under <strong>New list name</strong>, enter <strong>LA second night follow-up</strong>. Choose <strong>Save 6 to a new list</strong> within 10 minutes. You’ll find it in <strong>Lists</strong>. Saving sends no email.</p>
+        <p>Later clicks won’t add anyone. To include them, run a fresh review and save a new list. <Link to="/docs/faq" className="text-brutal-green underline">What if the save is unconfirmed or the count changes?</Link></p>
+      </Step>
       <Link to="/dashboard" className="inline-block border border-brutal-fg bg-brutal-yellow px-4 py-2 text-sm font-semibold">Open your workspace</Link>
     </article>
   )
