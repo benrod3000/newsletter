@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 26, 2026',
       items: [
         {
+          title: 'Check opt-outs before importing a list',
+          body: 'If the same address shows up twice and only one row says unsubscribed, the import preview now points you to both rows. Importing leaves existing contacts alone. Check their email permission before you send.',
+        },
+      ],
+    },
+    {
+      date: 'December 26, 2026',
+      items: [
+        {
           title: 'Which rows in my CSV need a second look?',
           body: 'A duplicate count only got me halfway there. The private CSV check now points to rows you can compare in your spreadsheet. If an address appears as both subscribed and unsubscribed, the report flags the opt-out. The download still contains totals only.',
         },

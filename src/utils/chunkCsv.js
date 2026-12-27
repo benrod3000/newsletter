@@ -1,10 +1,11 @@
 // Keep quoted multiline records intact and cap the actual JSON request size.
 export function chunkCsv(text, maxRows = 5000, maxBytes = 3500000, inspect) {
   const records = [];
-  let fields = [];
+  let fields = [], recordNumber = 0;
   const finish = (end) => {
     const record = text.slice(start, end);
-    if (record.trim() && (!inspect || inspect([...fields, field.trim()], records.length === 0))) records.push(record);
+    recordNumber++;
+    if (record.trim() && (!inspect || inspect([...fields, field.trim()], records.length === 0, recordNumber))) records.push(record);
     fields = [];
   };
   let start = 0, quoted = false, field = "", closed = false;
@@ -59,14 +60,16 @@ const supported = new Set([
 // Preview and upload use the same logical records. Never infer consent from a file.
 export function prepareCsv(text, maxRows = 5000) {
   if (!text.trim()) return null;
-  const seen = new Set();
+  const seen = new Map();
   let emailIndex = -1, invalid = 0, duplicates = 0, ignored = [], columns = 0;
-  const invalidRows = [];
-  let record = 0;
+  const invalidRows = [], duplicateRows = [], restrictionRows = [], restrictedPairs = [];
+  let restricted = 0, restrictionColumns = [];
+  // These hints never authorize a send or change the CSV payload.
+  const negativeStatus = new Set(["unsubscribed", "optedout", "suppressed", "bounced", "complained", "blocked"]);
+  const flag = (value) => (value ?? "").trim().toLowerCase().replace(/[ _-]/g, "");
   try {
-    const result = chunkCsv(text, maxRows, undefined, (fields, header) => {
+    const result = chunkCsv(text, maxRows, undefined, (fields, header, record) => {
       if (!fields.some(Boolean)) return false;
-      record++;
       if (header) {
         const keys = fields.map(h => h.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, ""));
         emailIndex = keys.indexOf("email");
@@ -75,6 +78,16 @@ export function prepareCsv(text, maxRows = 5000) {
         if (new Set(keys).size !== keys.length)
           throw new Error("Two columns have the same name. Rename one before importing.");
         columns = keys.length;
+        restrictionColumns = keys.flatMap((key, index) => {
+          const name = flag(key);
+          if (["status", "subscriptionstatus", "emailstatus", "marketingstatus"].includes(name))
+            return [{ index, matches: value => negativeStatus.has(value) }];
+          if (name === "consentemailmarketing")
+            return [{ index, matches: value => ["false", "no", "0"].includes(value) }];
+          if (["unsubscribed", "suppressed", "optedout"].includes(name))
+            return [{ index, matches: value => ["true", "yes", "1"].includes(value) }];
+          return [];
+        });
         ignored = fields.filter((_, i) => !supported.has(keys[i])).map(h => h || "(unnamed)");
         return true;
       }
@@ -85,11 +98,23 @@ export function prepareCsv(text, maxRows = 5000) {
         if (invalidRows.length < 5) invalidRows.push(record);
         return false;
       }
-      if (seen.has(email)) duplicates++;
-      seen.add(email);
+      const limited = restrictionColumns.some(({index, matches}) => matches(flag(fields[index])));
+      if (limited) {
+        restricted++;
+        if (restrictionRows.length < 3) restrictionRows.push(record);
+      }
+      const prior = seen.get(email);
+      if (prior) {
+        duplicates++;
+        if (duplicateRows.length < 3) duplicateRows.push([prior.first, record]);
+        if (!prior.flagged && limited !== prior.limited && restrictedPairs.length < 3) {
+          restrictedPairs.push([prior.first, record]);
+          prior.flagged = true;
+        }
+      } else seen.set(email, { first: record, limited, flagged: false });
       return true;
     });
-    return { ...result, unique: seen.size, invalid, invalidRows, duplicates, ignored };
+    return { ...result, unique: seen.size, invalid, invalidRows, duplicates, duplicateRows, restricted, restrictionRows, restrictedPairs, ignored };
   } catch (error) {
     return { error: invalid && !seen.size && error.message.startsWith("CSV needs")
       ? "No valid email addresses found. Check the email column." : error.message };
