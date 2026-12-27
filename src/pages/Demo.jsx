@@ -25,6 +25,13 @@ const tabs = [
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
 ]
 
+const groups = [
+  ['Find nearby fans', ['lens', 'location', 'tour', 'next-stop']],
+  ['Know your audience', ['audience', 'health', 'passport']],
+  ['Collect signups', ['forms']],
+  ['Plan and measure', ['blueprint', 'broadcast', 'analytics']],
+].map(([title, ids]) => ({ title, items: ids.map(id => tabs.find(item => item.id === id)) }))
+
 // All records and results are synthetic; no API credentials, writes or sends.
 const contacts = Array.from({ length: 200 }, (_, i) => ({
   id: 'sample-' + i,
@@ -113,11 +120,16 @@ export default function DemoPage() {
         <div className="lg:hidden px-3 py-2 border-b border-neutral-200">
           <label htmlFor="demo-section" className="block text-xs font-medium text-neutral-600 mb-1">Explore the sample workspace</label>
           <select id="demo-section" value={tab} onChange={e=>chooseSection(e.target.value)} className="w-full min-h-11 border border-neutral-300 px-3 py-2 bg-white text-base font-medium focus-visible:outline-2">
-            {tabs.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
+            {groups.map(group => <optgroup key={group.title} label={group.title}>
+              {group.items.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </optgroup>)}
           </select>
         </div>
         <nav aria-label="Demo sections" className="hidden lg:flex lg:w-52 shrink-0 lg:flex-col border-r border-neutral-200 p-2 gap-1">
-          {tabs.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} onClick={() => chooseSection(item.id)} className={`flex items-center gap-2 shrink-0 text-sm font-medium px-3 py-2 text-left focus-visible:outline-2 ${tab === item.id ? 'bg-brutal-yellow text-brutal-fg' : 'text-neutral-600 hover:bg-neutral-50'}`}><item.icon size={16} aria-hidden="true"/>{item.label}</button>)}
+          {groups.map(group => <div key={group.title} role="group" aria-label={group.title} className="flex flex-col gap-1">
+            <p className="px-3 pt-3 pb-1 text-xs font-semibold text-brutal-green">{group.title}</p>
+            {group.items.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} onClick={() => chooseSection(item.id)} className={`flex items-center gap-2 shrink-0 text-sm font-medium px-3 py-2 text-left focus-visible:outline-2 ${tab === item.id ? 'bg-brutal-yellow text-brutal-fg' : 'text-neutral-600 hover:bg-neutral-50'}`}><item.icon size={16} aria-hidden="true"/>{item.label}</button>)}
+          </div>)}
         </nav>
         <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-5">
           {tab === 'blueprint' && <AudienceBlueprint contacts={contacts} onReview={snapshot => { setBlueprintSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('blueprint'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }} onHealth={cohort => { setHealthCohort(cohort); setTab('health') }} onLens={()=>setTab('lens')}/>}

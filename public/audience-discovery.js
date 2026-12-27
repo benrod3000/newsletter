@@ -2,9 +2,9 @@ import { MAX_BYTES, parseCsv, detectColumns, analyzeAudience, discoveryReport } 
 const el=id=>document.getElementById(id)
 const fields=[['email','Email (required)'],['status','Subscription status'],['city','City'],['region','State / region'],['country','Country'],['lat','Latitude'],['lng','Longitude'],['source','Coordinate source']]
 let parsed=null,report=null,version=0
-function showError(message){el('error').textContent=message;el('error').hidden=false}
+function showError(message){el('error').textContent=message;el('error').hidden=false;el('error').scrollIntoView({block:'center'})}
 function hideError(){el('error').hidden=true;el('error').textContent=''}
-function resetResults(){report=null;el('results').hidden=true;for(const id of ['metrics','statuses','markets','steps'])el(id).replaceChildren();el('summary').textContent=''}
+function resetResults(){report=null;el('results').hidden=true;for(const id of ['metrics','statuses','markets','steps'])el(id).replaceChildren();for(const id of ['summary','results-title','report-type','takeaway'])el(id).textContent=''}
 function clear(){version++;parsed=null;resetResults();el('mapping').hidden=true;el('fields').replaceChildren();el('csv-file').value='';el('status').textContent='';hideError()}
 function load(text){
   parsed=parseCsv(text)
@@ -33,10 +33,10 @@ el('csv-file').addEventListener('change',async event=>{
 })
 el('sample').addEventListener('click',()=>{
   clear()
-  const cities=[['Austin','TX','US','30.2672','-97.7431'],['Austin','TX','US','30.2672','-97.7431'],['Dallas','TX','US','32.7767','-96.7970'],['Denver','CO','US','39.7392','-104.9903']]
+  const cities=[['Los Angeles','CA','US','34.0522','-118.2437'],['Los Angeles','CA','US','34.0522','-118.2437'],['San Diego','CA','US','32.7157','-117.1611'],['Denver','CO','US','39.7392','-104.9903']]
   const rows=Array.from({length:200},(_,i)=>{const [city,region,country,lat,lng]=cities[i%4];return ['contact'+(i+1)+'@example.com',i%10===0?'pending':i%10===1?'unsubscribed':'subscribed',i<180?city:'',i<180?region:'',i<180?country:'',i<160?lat:'',i<160?lng:'',i<120?'ip_estimate':''].join(',')})
   load(['email,status,city,state,country,latitude,longitude,coordinate_source',...rows,rows[0],',pending,,,,,,','not-an-email,active,,,,,,'].join('\n'))
-  el('status').textContent='Fictional sample loaded. '+parsed.rows.length+' data rows.'
+  analyze(true)
 })
 function node(tag,content,className){const n=document.createElement(tag);if(content!==undefined)n.textContent=String(content);if(className)n.className=className;return n}
 function metric(label,value,detail,denominator){
@@ -49,7 +49,19 @@ function stat(parent,label,n,total){
   if(total>0){const p=node('progress');p.max=total;p.value=n;p.setAttribute('aria-label',label);row.append(p)}
   el(parent).append(row)
 }
-function render(r){
+function render(r,sample){
+  el('report-type').textContent=sample?'FICTIONAL SAMPLE · LOS ANGELES':'YOUR PRIVATE CSV REPORT'
+  const top=r.markets[0]
+  const tied=top && r.markets[1]?.count===top.count
+  el('results-title').textContent=top
+    ? top.label+' appears on '+top.count.toLocaleString()+' of '+r.total.toLocaleString()+' distinct addresses'
+    : r.total ? 'No city group to display yet' : 'No usable email addresses found'
+  el('takeaway').textContent=top
+    ? (tied?'This city shares the top spot. ':'This is the most common city label. ')+
+      'Use it to decide where to look first. A city label alone can’t tell you who lives near a venue or who wants an email.'
+    : r.total ? 'Check that you matched a City column. A city needs at least three distinct addresses to appear.'
+      : 'Check your email column and try the file again.'
+
   el('summary').textContent=r.rows.toLocaleString()+' data rows → '+r.total.toLocaleString()+' distinct email-shaped addresses. Counts describe this file, not a verified subscriber list.'
   metric('Distinct email-shaped addresses',r.total,'Syntax only; not mailbox validation.',r.rows)
   metric('Duplicate valid-email rows',r.duplicates,'Repeated addresses counted once.',r.rows)
@@ -70,19 +82,22 @@ function render(r){
   for(const s of steps)el('steps').append(node('li',s))
   el('results').hidden=false
 }
-el('analyze').addEventListener('click',()=>{
+function analyze(sample){
   resetResults();hideError();if(!parsed)return
   try{
     const mapping=Object.fromEntries(fields.map(([key])=>[key,Number(el('map-'+key).value)]))
     const used=Object.values(mapping).filter(v=>v>=0)
     if(new Set(used).size!==used.length)throw new Error('Choose a different column for each selected field.')
-    report=analyzeAudience(parsed,mapping);render(report)
+    report=analyzeAudience(parsed,mapping);render(report,sample)
     // Retain only aggregates after analysis; reselect the file to change mapping.
     parsed=null;el('fields').replaceChildren();el('mapping').hidden=true
-    el('status').textContent='Analysis complete. Source rows cleared from the analyzer; choose the file again to change column mapping.'
+    el('status').textContent=sample?'Fictional sample ready. Choose a CSV to see your own report.':'Analysis complete. Choose the file again to change column mapping.'
+    el('results-title').focus()
+    el('results-title').scrollIntoView({block:'center'})
   }catch(error){showError(error instanceof Error?error.message:'Analysis failed.')}
-})
-for(const id of ['clear','clear-results'])el(id).addEventListener('click',clear)
+}
+el('analyze').addEventListener('click',()=>analyze(false))
+for(const id of ['clear','clear-results'])el(id).addEventListener('click',()=>{clear();el('csv-file').focus()})
 el('download').addEventListener('click',()=>{
   if(!report)return
   const url=URL.createObjectURL(new Blob([discoveryReport(report)],{type:'text/plain;charset=utf-8'}))

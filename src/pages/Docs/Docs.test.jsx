@@ -27,6 +27,10 @@ describe('product documentation', () => {
   it('keeps the demo breakdown and the saved list example in the guide', () => {
     render(<MemoryRouter><DocsIntro /><Quickstart /></MemoryRouter>)
     expect(screen.getByRole('link',{name:'Try the 25-mile example'})).toHaveAttribute('href','/demo')
+    expect(screen.getByRole('link',{name:'private CSV analyzer'})).toHaveAttribute('href','/audience-discovery.html')
+    expect(screen.getByText(/90 of 200 distinct addresses/)).toBeInTheDocument()
+    expect(screen.getByText('Collect signups at the merch table')).toBeVisible()
+    expect(screen.getByText('See what your Instagram bio brings in')).toBeVisible()
     expect(screen.getByText('180 are inside the circle.')).toBeInTheDocument()
     expect(screen.getByText('144 qualify for email.')).toBeInTheDocument()
     expect(screen.getByText(/guest list you printed on Monday/)).toBeInTheDocument()

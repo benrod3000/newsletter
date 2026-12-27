@@ -124,7 +124,7 @@ export default function LandingPage() {
             </Btn>
           </div>
 
-          <a href="#algorithm-switch" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">What if you lost access to your social account? ↓</a>
+          <a href="/audience-discovery.html" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">Check your CSV privately. No upload. <ArrowRight size={15} aria-hidden="true"/></a>
 
           <p className="text-[10px] text-brutal-muted font-bold uppercase tracking-wider">
             Free to start · Bring your own provider · Provider sending costs apply
@@ -137,9 +137,6 @@ export default function LandingPage() {
 
       <Section padding="py-6 sm:py-10" className="bg-white">
         {/* Product visual */}
-        <div className="max-w-6xl mx-auto mb-5">
-          <a href="/audience-discovery.html" className="inline-flex items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">Analyze your own audience privately <ArrowRight size={15} aria-hidden="true"/></a>
-        </div>
         <div ref={dashboardRef} className="max-w-6xl mx-auto">
           <div className="border border-neutral-200 bg-white shadow-sm overflow-hidden">
             {/* Window chrome */}
