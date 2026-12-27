@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'Why 12 clicks can leave you with six names',
+          body: 'I added a follow-up to the LA example in Quickstart. It walks through how repeat clicks affect the count, who still qualifies and how to save the list. The FAQ covers what to check before you hit Save again if the confirmation never shows up.',
+        },
+        {
           title: 'Save the presale crowd as a list',
           body: 'Say six contacts from your LA presale email passed the click review. Give the list a name and save it within ten minutes. I check the addresses and permissions again before saving. If someone drops out and someone else takes their place, you’ll need a fresh review even if the count is still six.',
           list: ['Later clicks won’t add anyone. If a fan turns off tracking, they leave this list. They can still get ordinary emails they signed up for. Saving sends no email.'],
