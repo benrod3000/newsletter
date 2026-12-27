@@ -1234,7 +1234,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
                 >
                   + New list from selection
                 </button>
-                {subscriberLists?.map((list) => (
+                {subscriberLists?.filter(list => !list.click_derived).map((list) => (
                   <button
                     key={list.id}
                     onClick={async () => {

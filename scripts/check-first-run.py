@@ -19,6 +19,7 @@ def check(browser, width, role):
     drafts, lists, batches = [], [], []
     area = "34.0522,-118.2437,25"
     local = [{"id":f"55555555-5555-4555-8555-{i:012d}","email":f"fan{i}@example.invalid","confirmed":i<386} for i in range(501)]
+    click_saves = []
     rows, writes, exports, errors = [], [], [], []
     page.on("pageerror", lambda exc: errors.append(str(exc)[:140]))
 
@@ -41,6 +42,9 @@ def check(browser, width, role):
         data = {"data":{}, "campaigns":[], "lists":[], "filters":[], "users":[], "logs":[]}
         search = parse_qs(u.query).get("search", [""])[0]
         if req.method != "GET":
+            if p.endswith("/click-audience") and req.method == "POST":
+                click_saves.append(req.post_data_json)
+                return route.fulfill(status=201,headers=cors,json={"list_id":"list","added":6})
             writes.append(p)
             if p.endswith("/campaigns") and req.method == "POST":
                 drafts.append({**req.post_data_json, "id":f"33333333-3333-4333-8333-{len(drafts)+1:012d}",
@@ -69,7 +73,7 @@ def check(browser, width, role):
             rows.append({"id":"b","email":"bob@example.invalid","confirmed":False})
             data = {"processed":1,"existing":1}
         elif p.endswith("/click-audience"):
-            data = {"campaign_id":"tour-email","as_of":"2026-12-27T15:00:00Z","events":12,
+            data = {"campaign_id":"tour-email","receipt":"list.review","as_of":"2026-12-27T15:00:00Z","events":12,
                     "unlinked_events":1,"linked_ids":8,"matched":6}
         elif p.endswith("/widgets/analytics"):
             days = int(parse_qs(u.query).get("days",["30"])[0])
@@ -125,9 +129,14 @@ def check(browser, width, role):
             review.click()
             expect(dialog.get_by_text("6 of 8 linked contact IDs passed the checks.")).to_be_visible()
             expect(dialog.get_by_text("Repeat clicks on linked IDs").locator("..").locator("dd")).to_have_text("3")
+            dialog.get_by_label("New list name").fill("LA follow-up")
             assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
+            dialog.get_by_role("button",name="Save 6 to a new list").click()
+            expect(dialog.get_by_text("Saved 6 to",exact=False)).to_be_visible()
+            assert click_saves == [{"name":"LA follow-up","receipt":"list.review"}]
         else:
             expect(review).to_have_count(0)
+            assert not click_saves
         dialog.get_by_role("button",name="Close campaign details").click()
         expect(page.get_by_role("link",name="Review form performance")).to_have_attribute("href","/dashboard/widgets?days=14")
         page.get_by_role("link",name="Review form performance").click()

@@ -33,6 +33,11 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'Save the presale crowd as a list',
+          body: 'Say six contacts from your LA presale email passed the click review. Give the list a name and save it within ten minutes. I check the addresses and permissions again before saving. If someone drops out and someone else takes their place, you’ll need a fresh review even if the count is still six.',
+          list: ['Later clicks won’t add anyone. If a fan turns off tracking, they leave this list. They can still get ordinary emails they signed up for. Saving sends no email.'],
+        },
+        {
           title: 'How many contacts are behind those clicks?',
           body: 'Say a presale email gets 12 clicks. Three are repeats and one has no contact ID. That leaves eight linked records to check. In Analytics, open a broadcast under Top broadcasts and choose Review click audience to see how many still match the original address and pass the permission checks.',
           list: ['Owners and editors can run the review. Automated clicks can count, and the review won’t create a list or send an email.'],

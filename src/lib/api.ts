@@ -266,6 +266,8 @@ export const auditAPI = {
 }
 
 export const analyticsAPI = {
+  saveClickList: (workspaceId: string, id: string, name: string, receipt: string) =>
+    api.post(`/api/clients/${workspaceId}/campaigns/${id}/click-audience`, { name, receipt }, { timeout: 30000 }),
   clickAudience: (workspaceId: string, id: string, signal: AbortSignal) =>
     api.get(`/api/clients/${workspaceId}/campaigns/${id}/click-audience`, { signal, timeout: 30000 }),
   overview: (workspaceId: string, params?: Record<string, unknown>, signal?: AbortSignal) =>

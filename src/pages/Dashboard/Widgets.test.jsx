@@ -288,3 +288,11 @@ describe('acquisition report handoff', () => {
     expect(screen.queryByLabelText('Contact outcomes')).toBeNull()
   })
 })
+
+it('keeps reviewed click lists out of form signup destinations', async () => {
+  m.lists.mockResolvedValue({data:{lists:[{id:'list-a',name:'List A'},{id:'review',name:'LA click review',click_derived:true}]}})
+  renderWidgets()
+  await startForm()
+  expect(screen.queryByRole('option',{name:'LA click review'})).toBeNull()
+  expect(screen.getByRole('option',{name:'List A'})).toBeInTheDocument()
+})

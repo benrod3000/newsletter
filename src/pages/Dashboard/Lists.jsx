@@ -180,6 +180,7 @@ export default function ListsPage() {
                 className="text-left group"
               >
                 <h4 className="font-heading text-lg uppercase tracking-wide group-hover:text-brutal-green transition">{l.name}</h4>
+                {l.click_derived && <p className="text-sm text-neutral-600 mt-1">Saved {new Date(l.created_at).toLocaleDateString()}. Contacts leave this list if their email changes or they withdraw tracking or email permission. A new review is required to add contacts.</p>}
                 {l.description && (
                   <p className="text-sm text-brutal-muted mt-1">{l.description}</p>
                 )}
@@ -189,7 +190,7 @@ export default function ListsPage() {
               </button>
               <div className="flex items-center justify-between mt-5 pt-4 border-t border-brutal-fg">
                 <span className="text-xs font-bold text-brutal-muted uppercase tracking-wider">
-                  {l.opt_in_type === 'double' ? 'Double opt-in' : 'Single opt-in'}
+                  {l.click_derived ? 'Click audience · Email only' : l.opt_in_type === 'double' ? 'Double opt-in' : 'Single opt-in'}
                 </span>
                 <button
                   onClick={() => setConfirmDeleteId(l.id)}

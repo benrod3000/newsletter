@@ -219,7 +219,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
     try {
       const { data } = await listsAPI.list(workspaceId)
       if (!Array.isArray(data?.lists)) throw new Error('Incomplete lists response')
-      setLists(data.lists)
+      setLists(data.lists.filter(list => !list.click_derived))
     } catch (err) {
       console.error('Failed to load lists:', err)
       setListsError('Could not load your lists. Retry before saving.')
