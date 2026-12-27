@@ -39,6 +39,14 @@ const STEPS = [
  * and reopening the flow requires a fresh test, which is the safe direction to
  * fail and avoids resetting five pieces of state in an effect.
  */
+function matchesDraftList(audience, estimate) {
+  const listId = estimate?.filters?.list_id
+  if (typeof audience === 'string' && audience.startsWith('list:')) {
+    return !!audience.slice(5).trim() && estimate?.audience === audience && listId === audience.slice(5)
+  }
+  return listId == null && !String(estimate?.audience).startsWith('list:')
+}
+
 export default function SendFlow({ campaign, lists = [], workspaceId, ownEmail, onClose, onSent }) {
   const toast = useToast()
   const [step, setStep] = useState('preview')
@@ -121,6 +129,10 @@ export default function SendFlow({ campaign, lists = [], workspaceId, ownEmail, 
         const { data } = await campaignsAPI.audienceEstimate(workspaceId, campaign.id)
         const result = data?.count !== undefined ? data : data?.data
         if (!Number.isSafeInteger(result?.count) || result.count < 0) throw new Error('Invalid recipient count')
+        if (!matchesDraftList(campaign.audience, result)) {
+          if (!cancelled) setEstimateError('The recipient list doesn’t match this draft. Close review and reopen the saved broadcast.')
+          return
+        }
         if (!cancelled) setEstimate(result)
       } catch (err) {
         // No fallback number. Showing a guess here is what the old dialog did.
@@ -133,7 +145,7 @@ export default function SendFlow({ campaign, lists = [], workspaceId, ownEmail, 
 
     loadEstimate()
     return () => { cancelled = true }
-  }, [step, campaign?.id, workspaceId, estimateRetry])
+  }, [step, campaign?.id, campaign?.audience, workspaceId, estimateRetry])
 
   async function handleTest() {
     const email = testEmail.trim()
@@ -178,7 +190,7 @@ export default function SendFlow({ campaign, lists = [], workspaceId, ownEmail, 
       const { data: freshData } = await campaignsAPI.audienceEstimate(workspaceId, campaign.id)
       const fresh = freshData?.count !== undefined ? freshData : freshData?.data
       if (!Number.isSafeInteger(fresh?.count) || fresh.count < 0) throw new Error('Could not verify recipients')
-      if (audienceReviewKey(fresh) !== audienceReviewKey(estimate)) {
+      if (!matchesDraftList(campaign.audience, fresh) || audienceReviewKey(fresh) !== audienceReviewKey(estimate)) {
         setReviewNotice('The recipient count or targeting changed. Review the updated audience before continuing.')
         setEstimate(null)
         setAcknowledged(false)
