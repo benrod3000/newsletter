@@ -36,6 +36,10 @@ export const CHANGELOG = [
           title: 'Keep old tabs working after an update',
           body: 'An open tab can ask for a file from the previous version. It was getting a whole HTML page instead of a missing-file response. Asset requests now stay out of the page fallback, so the existing one-time reload can pick up the current version.',
         },
+        {
+          title: 'Which rows in my CSV need a second look?',
+          body: 'A duplicate count only got me halfway there. The private CSV check now points to rows you can compare in your spreadsheet. If an address appears as both subscribed and unsubscribed, the report flags the opt-out. The download still contains totals only.',
+        },
       ],
     },
     {

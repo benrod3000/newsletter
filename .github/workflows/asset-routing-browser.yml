@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
+      fail-fast: false
       matrix:
         engine: [chromium, webkit]
     steps:
@@ -31,6 +32,10 @@ jobs:
           VITE_API_URL: https://preview-api-unconfigured.invalid
         run: |
           VITE_SENTRY_RELEASE=fixture-a npm run build -- --outDir "$RUNNER_TEMP/veloce-a"
+          # Make each target lazy module change deterministically. A release
+          # identifier alone does not guarantee a changed content hash.
+          sed -i 's/Interactive Demo | Veloce/Interactive Demo | Veloce (fixture B)/' src/pages/Demo.jsx
+          sed -i 's/Changelog | Veloce/Changelog | Veloce (fixture B)/' src/pages/Docs/Changelog.jsx
           VITE_SENTRY_RELEASE=fixture-b npm run build -- --outDir "$RUNNER_TEMP/veloce-b"
       - name: Install isolated browser runner
         run: |
