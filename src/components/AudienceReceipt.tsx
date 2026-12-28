@@ -1,6 +1,9 @@
+import { exclusionRows, verifiedReach } from '../lib/email-reach'
+
 type Area = {city?: string; state?: string; radius?: number}
 type Props = {
   total: number
+  exclusions?: unknown
   emailReach?: number | null
   loading: boolean
   failed: boolean
@@ -12,10 +15,11 @@ type Props = {
   onCreateList: () => void
   onExport: () => void
 }
-export default function AudienceReceipt({total,emailReach,loading,failed,areas,sourceLabel,otherFilters,canEdit,busy,onCreateList,onExport}: Props) {
+export default function AudienceReceipt({total,emailReach,exclusions,loading,failed,areas,sourceLabel,otherFilters,canEdit,busy,onCreateList,onExport}: Props) {
   const known = !loading && !failed && Number.isSafeInteger(total) && total >= 0
-  const reach = known && typeof emailReach === 'number' && Number.isSafeInteger(emailReach) &&
-    emailReach >= 0 && emailReach <= total ? emailReach : null
+  const reach = known && areas.length ? verifiedReach(total, emailReach) : null
+  const excluded = reach === null ? null : total - reach
+  const reasons = excluded === null ? [] : exclusionRows(exclusions, excluded)
   const actionable = known && total > 0
   return <section aria-label="Audience Receipt" className="border border-neutral-200 bg-white min-w-0">
     <div className="border-b border-dashed border-neutral-300 px-4 py-3 flex flex-wrap justify-between gap-2">
@@ -35,11 +39,23 @@ export default function AudienceReceipt({total,emailReach,loading,failed,areas,s
           </p>
         </div>}
       </div>
+      {excluded !== null && total > 0 && <div className="border-y border-neutral-200 py-3 text-sm" aria-live="polite">
+        <p className="font-semibold">{excluded === 0 ? 'All matching contacts are eligible for email.' :
+          `${excluded.toLocaleString()} ${excluded === 1 ? 'contact is' : 'contacts are'} ineligible for email`}</p>
+        {reasons.length > 0 ? <>
+          <dl className="mt-2 space-y-1">
+            {reasons.map(({label, count}) => <div key={label} className="flex justify-between gap-3">
+              <dt>{label}</dt><dd className="font-semibold tabular-nums">{count.toLocaleString()}</dd>
+            </div>)}
+          </dl>
+          <p className="mt-2 text-xs text-neutral-600">Each contact appears once, even if several reasons apply.</p>
+        </> : excluded > 0 && <p className="mt-1 text-neutral-600">Breakdown unavailable. Email requires confirmation, marketing permission and no suppression.</p>}
+      </div>}
       {areas.length > 0 && <div className="text-sm space-y-1"><p className="font-medium">Applied areas</p><ul className="text-neutral-600 space-y-1">{areas.map((area,i)=><li key={i} className="break-words">{[area.city,area.state].filter(Boolean).join(', ') || 'Selected map point'} · {area.radius ?? 10} mi</li>)}</ul></div>}
       {sourceLabel && <p className="text-xs text-neutral-600 break-words">Location source: {sourceLabel}</p>}
       {otherFilters && <p className="text-xs text-neutral-600">Includes the current status, date or search filters.</p>}
       <p className="text-xs text-neutral-600">{areas.length
-        ? 'These numbers reflect your applied filters. The list includes all matching contacts. Broadcast review checks email permission again.'
+        ? 'These numbers reflect your applied filters. Saving the list includes every match. It grants no permission and sends no email. Broadcast review checks eligibility again.'
         : 'This is the applied contact count, not a count of email-eligible recipients. Broadcast review checks permission again.'}</p>
       {known && !total && <p className="text-sm font-medium">No contacts match. Adjust your filters to try again.</p>}
       {actionable && canEdit && <div className="flex flex-wrap gap-2">

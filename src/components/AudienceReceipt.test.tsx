@@ -35,3 +35,20 @@ describe('applied audience receipt',()=>{
   expect(screen.queryByRole('button',{name:'Export these 72'})).not.toBeInTheDocument()
  })
 })
+
+it('shows a complete breakdown only for the current applied audience', () => {
+ const counts={suppressed:2,no_permission:1,unconfirmed:1,other:0}
+ const {rerender}=render(<AudienceReceipt {...props} total={7} emailReach={3} exclusions={counts}/>)
+ expect(screen.getByText('4 contacts are ineligible for email')).toBeVisible()
+ expect(screen.getByText('Suppressed, including opt-outs').nextElementSibling).toHaveTextContent('2')
+ expect(screen.getByText('No email permission on file')).toBeVisible()
+ expect(screen.getByText('Email unconfirmed')).toBeVisible()
+ expect(screen.queryByText('Other eligibility checks')).toBeNull()
+ rerender(<AudienceReceipt {...props} total={7} emailReach={4} exclusions={counts}/>)
+ expect(screen.getByText(/Breakdown unavailable/)).toBeVisible()
+ expect(screen.queryByText('Email unconfirmed')).toBeNull()
+ rerender(<AudienceReceipt {...props} total={7} emailReach={3} exclusions={counts} loading/>)
+ expect(screen.queryByText(/ineligible for email/)).toBeNull()
+ rerender(<AudienceReceipt {...props} total={7} emailReach={7}/>)
+ expect(screen.getByText(/All matching contacts/)).toBeVisible()
+})

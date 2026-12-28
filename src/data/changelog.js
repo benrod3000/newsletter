@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 28, 2026',
       items: [
         {
+          title: 'Why only two of four nearby fans can get your email',
+          body: 'Four fans live within 25 miles of the venue. One unsubscribed and another hasn’t confirmed. Atlas shows two are eligible. Apply the area to see the breakdown. Saving the list keeps all four together, and Veloce checks permission again before sending.',
+        },
+      ],
+    },
+    {
+      date: 'December 28, 2026',
+      items: [
+        {
           title: 'Go from a city in your CSV to a venue search',
           body: 'Los Angeles tops your file. How many people could you email within 25 miles of a downtown show? Pick Los Angeles in the import results, check the city or enter the venue ZIP, then search the U.S. map. Choose a result and set the radius. Atlas checks the workspace, so the count can differ from your CSV. Your contact filters stay put until you apply the area.',
         },

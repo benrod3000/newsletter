@@ -23,6 +23,10 @@ export default function AtlasEvidence({matched,eligible,loading,areaCount,maxRad
       <div className="min-w-0 p-3 sm:p-4"><p className="text-xs text-neutral-600">{sourceFiltered ? 'Source-matched contacts' : 'Geographic matches'}</p><p className="font-heading text-3xl sm:text-4xl leading-tight break-words tabular-nums mt-1">{value(matched, known)}</p></div>
       <div className="min-w-0 p-3 sm:p-4"><p className="text-xs text-neutral-600">Email eligible</p><p className="font-heading text-brutal-green text-3xl sm:text-4xl leading-tight break-words tabular-nums mt-1">{value(eligible, eligibleKnown)}</p></div>
     </div>
-    <p className="text-xs text-neutral-600 border-t border-neutral-200 px-3 py-3">Full-workspace geographic preview, with overlapping areas counted once. Eligibility requires confirmation, marketing permission and no suppression. Other contact filters may reduce the result. Recorded locations may be approximate; not a delivery or attendance prediction.</p>
+    {!loading && eligibleKnown && matched > 0 && <p className="px-3 pb-3 text-sm font-medium">
+      {matched === eligible ? 'All geographic matches are eligible for email.' :
+        `${(matched - eligible).toLocaleString()} ${matched - eligible === 1 ? 'match is' : 'matches are'} ineligible for email. ${draftChanged ? 'Apply the area to review why.' : 'See the breakdown below.'}`}
+    </p>}
+    <p className="text-xs text-neutral-600 border-t border-neutral-200 px-3 py-3">Overlapping areas count once. Other contact filters can narrow these results. Locations may be approximate.</p>
   </section>
 }
