@@ -69,3 +69,22 @@ describe('import row hints', () => {
     expect(r).toMatchObject({duplicates:7,duplicateRows:[[2,3],[2,4],[2,5]],restricted:0,ignored:[]})
   })
 })
+
+describe('city labels in the uploaded file', () => {
+  it('counts each address once across batches and skips conflicts and invalid addresses', () => {
+    const csv = ['email,city,region,country','a@x.org,Los Angeles,CA,US','A@x.org,los  angeles,ca,us',
+      'b@x.org,Los Angeles,CA,US','c@x.org,Portland,OR,US','c@x.org,Portland,ME,US',
+      'c@x.org,Portland,OR,US','bad,Portland,OR,US','d@x.org,,,'].join('\n')
+    const result = prepareCsv(csv, 1)
+    expect(result.cities).toEqual({total:4,labeled:2,conflicts:1,top:[{label:'Los Angeles, CA, US',count:2}]})
+    expect(result.chunks).toHaveLength(7)
+  })
+  it('keeps regions distinct and limits tied results to three in alphabetical order', () => {
+    const csv = 'city,region,email\nPortland,OR,a@x.org\nPortland,ME,b@x.org\nVista,CA,c@x.org\nCarlsbad,CA,d@x.org'
+    expect(prepareCsv(csv).cities.top.map(x => x.label)).toEqual(['Carlsbad, CA','Portland, ME','Portland, OR'])
+  })
+  it('does not use an address or a postal code as a city when the city is missing', () => {
+    expect(prepareCsv('email,postal_code\na@x.org,90012').cities).toBeNull()
+    expect(prepareCsv('email,city\na@x.org,private@x.org').cities.top).toEqual([])
+  })
+})

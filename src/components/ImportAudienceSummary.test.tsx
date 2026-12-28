@@ -12,6 +12,8 @@ it('keeps eligibility and coordinates separate without guessing their overlap', 
   overview.mockResolvedValue({data:{data:{total_subscribers:240, reachable_email_subscribers:210, located_subscribers:145}}})
   show()
   expect(await screen.findByText(/240 contacts on file. 210 eligible for email. 145 with coordinates/)).toBeVisible()
+  expect(screen.getByText(/95 contacts lack coordinates/)).toBeVisible()
+  expect(screen.getByRole('link',{name:'Review location gaps'})).toHaveAttribute('href','/dashboard/subscribers?coordinate_source=missing')
   expect(screen.getByRole('link',{name:'Open Audience Atlas'})).toHaveAttribute('href','/dashboard/subscribers?view=geography')
 })
 
