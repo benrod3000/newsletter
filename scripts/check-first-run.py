@@ -14,6 +14,7 @@ cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*",
 
 def check(browser, width, role, rehearsal=None):
     missing_total = False
+    rejected_key = False
     page = browser.new_page(viewport={"width":width,"height":820}, service_workers="block")
     page.set_default_timeout(7000)
     auth = {"state":{"workspaceId":ws,"email":"owner@example.invalid","role":role,
@@ -174,9 +175,10 @@ def check(browser, width, role, rehearsal=None):
         elif p.endswith("/campaigns"):
             data = {"campaigns":drafts,"total":len(drafts)}
         elif p.endswith("/analytics"):
-            data = {"data":{"total_subscribers":None if missing_total else len(rows),"located_subscribers":0,"reachable_email_subscribers":0,"campaigns_sent":0}}
+            data = {"data":{"total_subscribers":None if missing_total else len(rows),"located_subscribers":0,"reachable_email_subscribers":0,"campaigns_sent":0,
+                            "email_messages_sent":0,"new_subscribers":0,"lead_magnet":{"submissions":0}}}
         elif p.endswith("/provider-status"):
-            data = {"data":{"configured":False,"key_valid":None,"missing_fields":["Sender Email"]}}
+            data = {"data":{"configured":False,"key_valid":False if rejected_key else None,"missing_fields":["SendGrid API Key"]}}
         elif p.endswith("/branding"):
             data = {"data":{"email_provider":"sendgrid","sandbox_mode":True}}
         elif p.endswith("/subscribers/export"):
@@ -498,7 +500,17 @@ def check(browser, width, role, rehearsal=None):
         page.goto(base)
         expect(page.get_by_role("region",name="Audience overview")).to_be_visible()
         expect(page.get_by_role("region",name="Workspace start guide")).to_have_count(0)
+        expect(page.get_by_text("Broadcasts cannot send",exact=True)).to_be_visible()
         missing_total = False
+        rejected_key = True
+        page.goto(base)
+        expect(page.get_by_text("Your provider rejected its API key",exact=True)).to_be_visible()
+        rejected_key = False
+        drafts.append({"id":"scheduled","status":"scheduled","subject":"LA presale","scheduled_for":"2099-01-01T00:00:00Z"})
+        page.goto(base)
+        expect(page.get_by_text("1 broadcast scheduled",exact=True)).to_be_visible()
+        expect(page.get_by_text("Broadcasts cannot send",exact=True)).to_be_visible()
+        drafts.clear()
         page.goto(base)
         guide = page.get_by_role("region",name="Workspace start guide")
         expect(guide).to_be_visible()
@@ -508,7 +520,9 @@ def check(browser, width, role, rehearsal=None):
         expect(shortcuts).to_have_count(0)
         expect(guide.get_by_role("link", name="Create capture form")).to_have_attribute("href", "/dashboard/widgets")
         expect(guide.get_by_role("link", name="Explore sample workspace")).to_have_attribute("href", "/demo")
-        expect(page.get_by_text("Broadcasts cannot send", exact=True)).to_be_visible()
+        expect(guide.get_by_text("Before your first send",exact=True)).to_be_visible()
+        for label in ("Broadcasts cannot send","Last broadcast","Not measured","No recent activity","Nothing to report"):
+            expect(page.get_by_text(label,exact=True)).to_have_count(0)
         expect(page).to_have_title("Overview · Veloce")
         if width < 1024:
             page.get_by_role("button", name="Open navigation menu").click()

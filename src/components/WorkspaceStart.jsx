@@ -9,7 +9,7 @@ const states={
   next:{label:'When ready',Icon:Circle}
 }
 
-export default function WorkspaceStart({stats,provider,role}){
+export default function WorkspaceStart({stats,provider,role,setupLater=false}){
   const evidence=startEvidence(stats,provider,role)
   if(!evidence)return null
   if(evidence.total>0){
@@ -42,7 +42,7 @@ export default function WorkspaceStart({stats,provider,role}){
       <Link to="/demo" className="inline-flex items-center gap-2 text-brutal-green underline underline-offset-2 min-h-11 text-sm font-semibold">Explore sample workspace <ArrowRight size={15} aria-hidden="true"/></Link>
     </div>
     <div className="space-y-2">{evidence.steps.slice(2).map(step=>{
-      const state=states[step.status]
+      const state=setupLater && step===evidence.steps[2] ? {...states.next,label:'Before your first send'} : states[step.status]
       return <div key={step.title} className="border border-neutral-200 p-3 flex gap-3 items-start flex-wrap sm:flex-nowrap">
         <state.Icon className={step.status==='recorded'?'text-brutal-green shrink-0':'text-neutral-500 shrink-0'} size={20} aria-hidden="true"/>
         <div className="flex-1 min-w-[150px]"><p className="text-sm font-semibold">{step.title}</p><p className="text-xs font-medium text-neutral-600 mt-1">{state.label}</p><p className="text-xs text-neutral-600 mt-1">{step.detail}</p></div>
