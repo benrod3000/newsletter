@@ -2,6 +2,7 @@
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
+import json
 import os
 import secrets
 import subprocess
@@ -62,7 +63,7 @@ if (is_wp_error($result)) { exit(1); }
 """)
 
 
-def edit(browser):
+def edit(browser, inline_id="fixture-inline"):
     ctx = browser.new_context(service_workers="block")
     ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith(site + "/") else r.abort())
     page = ctx.new_page()
@@ -80,19 +81,19 @@ def edit(browser):
     page.wait_for_function(ready)
     print("Editor loaded", flush=True)
     # Use Gutenberg's own block serializer, save action and REST persistence.
-    post_id = page.evaluate("""async () => {
+    post_id = page.evaluate("""async inlineId => {
         const edit = wp.data.dispatch('core/editor');
         const blocks = wp.data.dispatch('core/block-editor');
         const url = 'https://newsletter.brod3000.com/w/fixture-';
         blocks.resetBlocks([
-          wp.blocks.createBlock('veloce/form', {url:url+'inline'}),
+          wp.blocks.createBlock('veloce/form', {url:'https://newsletter.brod3000.com/w/'+inlineId}),
           wp.blocks.createBlock('veloce/form', {url:url+'link',linkOnly:true}),
           wp.blocks.createBlock('core/shortcode',{text:'[veloce_form url="'+url+'classic"]'})
         ]);
         edit.editPost({title:'Veloce fixture',status:'publish'});
         await edit.savePost();
         return wp.data.select('core/editor').getCurrentPostId();
-    }""")
+    }""", inline_id)
     assert isinstance(post_id, int)
     print("Saved local page", post_id, flush=True)
     page.goto(site + "/wp-admin/post.php?post=" + str(post_id) + "&action=edit")
@@ -100,7 +101,7 @@ def edit(browser):
     page.wait_for_function("() => wp.data.select('core/block-editor').getBlocks().length === 3")
     saved = page.evaluate("""() => wp.data.select('core/block-editor').getBlocks()
       .map(b => [b.name,b.isValid,b.attributes.url,b.attributes.linkOnly])""")
-    assert saved[:2] == [["veloce/form",True,"https://newsletter.brod3000.com/w/fixture-inline",False],
+    assert saved[:2] == [["veloce/form",True,"https://newsletter.brod3000.com/w/"+inline_id,False],
                          ["veloce/form",True,"https://newsletter.brod3000.com/w/fixture-link",True]], saved
     assert saved[2][:2] == ["core/shortcode",True]
     ctx.close()
@@ -190,11 +191,57 @@ def visitors(browser, url):
         context.close()
 
 
+def presale(browser, widget_id):
+    """Pass only this disposable form's requests to the parent test over stdio."""
+    assert str(uuid.UUID(widget_id)) == widget_id
+    url = edit(browser, widget_id)
+    context = browser.new_context(viewport={"width":375, "height":820}, service_workers="block")
+    path = "/api/public/forms/" + widget_id
+    seen = []
+
+    def intercept(route):
+        req = route.request
+        u = urlparse(req.url)
+        if req.url.startswith(site + "/"):
+            return route.continue_()
+        if u.hostname == "newsletter.brod3000.com":
+            if u.path == "/w/" + widget_id:
+                return route.fulfill(path="index.html")
+            asset = Path(u.path.lstrip("/")).resolve()
+            if asset.is_relative_to(Path("assets").resolve()) and asset.is_file():
+                return route.fulfill(path=asset)
+        if u.hostname == "preview-api-unconfigured.invalid" and u.path in (path, path + "/submit"):
+            headers = {"Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"*",
+                       "Access-Control-Allow-Methods":"POST,GET,OPTIONS"}
+            if req.method == "OPTIONS":
+                return route.fulfill(status=204, headers=headers)
+            if (req.method, u.path) in (("GET", path), ("POST", path + "/submit")):
+                seen.append(req.method)
+                print("VELOCE:" + json.dumps([req.method, req.post_data]), flush=True)
+                response = json.loads(input())
+                return route.fulfill(status=response["status"], json=response["body"], headers=headers)
+        return route.abort()
+
+    context.route("**/*", intercept)
+    page = context.new_page()
+    page.set_default_timeout(15000)
+    page.goto(url)
+    frame = page.locator('iframe[data-veloce-form]').first.content_frame
+    frame.locator('input[type=email]').fill('signup@example.invalid')
+    frame.get_by_text('Join list', exact=True).click()
+    frame.get_by_text('Signup received', exact=True).wait_for()
+    assert seen == ["GET","POST"], seen
+    context.close()
+
+
 try:
     setup()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ['CHROME_BIN'], args=['--no-sandbox'])
-        visitors(browser, edit(browser))
+        if os.environ.get("RC_PRESALE_WIDGET"):
+            presale(browser, os.environ["RC_PRESALE_WIDGET"])
+        else:
+            visitors(browser, edit(browser))
         browser.close()
 finally:
     docker("rm", "-fv", wp, db, check=False)
