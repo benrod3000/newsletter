@@ -2,7 +2,11 @@
 
 This is a supervised local exercise in the built Veloce dashboard. Start with a fresh browser and fictional data. Do not enter real information, connect a provider, import a file, or try to send. Close the exercise browser to discard the workspace.
 
-## Participant prompt
+## Dashboard exercise
+
+> You added a second LA show. The venue’s ZIP is 90012. Save a presale draft for fans within 25 miles. Include a subject and a short message. Explain how many people could get the email and who would be left out. Stop before sending.
+
+## Short exercise with the location already selected
 
 > You added a second show in Los Angeles. The venue’s 25-mile radius is already selected. Save a presale email draft for the local audience. Include a subject and a short message. Explain how many people could get the email and who would be left out. Stop before sending.
 
@@ -17,18 +21,19 @@ python3 -m venv .venv-presale
 .venv-presale/bin/python -m pip install playwright==1.56.0
 export CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 cd dist
-../.venv-presale/bin/python ../scripts/check-first-run.py --participant
+../.venv-presale/bin/python ../scripts/check-first-run.py --discovery
 ```
 
-On Linux use the path to Chrome or Chromium in CHROME_BIN. No server or account is required. The script intercepts page requests, blocks service workers and closes web sockets. Drafts and lists live in memory. The fixture supports this task only. Leave the radius unchanged. It does not implement arbitrary location searches, provider setup or delivery.
+On Linux use the path to Chrome or Chromium in CHROME_BIN. No server or account is required. The script intercepts page requests, blocks service workers and closes web sockets. Drafts and lists live in memory. The fixture supports this task only. The simulated lookup supports ZIP 90012 only. Map tiles are offline. If the participant needs a hint about using ZIP search, mark the run assisted. Use `--participant` instead of `--discovery` for the short exercise. Use a fresh participant for each first-use measurement. It does not implement arbitrary location searches, provider setup or delivery.
 
-Read only the prompt aloud. Press Return in the terminal and give the participant the browser immediately. Keep the terminal out of their view. If the participant needs assistance, note the first point of confusion and record the result as assisted. Do not count a fixture problem as user error.
+Read only the chosen prompt aloud. Press Return in the terminal and give the participant the browser immediately. Keep the terminal out of their view. If the participant needs assistance, note the first point of confusion and record the result as assisted. Do not count a fixture problem as user error.
 
 ## Score privately
 
+- For the dashboard exercise, record the first ZIP lookup, first 25-mile contacts request and list creation times. These are request timestamps. Check the final radius result as well as the list. A wider radius could include exactly the same people. A missing step is useful evidence, even if the draft is correct.
 - Record the time to the first draft save and the exact-list result printed in the terminal. A save within 300 seconds alone is insufficient.
 - Inspect the draft before closing. It needs a presale subject and message, and the saved list must contain all four local contacts. The workspace also contains one distant contact and one without coordinates. Neither belongs on the LA list. Selecting everyone fails.
-- Listen for two eligible recipients. One other contact is pending and one unsubscribed. List membership does not grant permission. The count is a fixture, not a delivery prediction.
+- At 10 miles, two people match and one qualifies. At 25 miles, listen for two eligible recipients among four matches. One other contact is pending and one unsubscribed. List membership does not grant permission. The count is a fixture, not a delivery prediction.
 - Note the first unclear label or action, whether help was given and whether the participant finished. Record no names, emails or draft text. Restart for each participant.
 
 The automated smoke check starts on the dashboard, opens Audience Atlas, uses a simulated ZIP 90012 lookup, applies 25 miles and uses the same fixture at 375 and 1280 pixels and reopens the saved draft. It does not measure human timing, first arrival, sign-in, radius discovery, real-device accessibility or actual sending.
