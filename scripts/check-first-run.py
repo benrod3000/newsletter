@@ -461,6 +461,52 @@ def check(browser, width, role):
     finally:
         page.close()
 
+def check_sign_in_return(browser, width):
+    # Exercise the built app without a provider, real account, or external requests.
+    page = browser.new_page(viewport={"width":width, "height":820}, service_workers="block")
+    page.set_default_timeout(7000)
+    origin = "https://preview.test"
+    def handle(route):
+        u = urlparse(route.request.url)
+        if u.hostname != "preview.test" or route.request.method != "GET":
+            return route.abort()
+        if u.path.startswith("/assets/") and Path(u.path[1:]).is_file():
+            return route.fulfill(path=u.path[1:])
+        if u.path in ("/oauth/callback", "/login", "/dashboard"):
+            return route.fulfill(path="index.html")
+        return route.abort()
+    page.route("**/*", handle)
+    def session():
+        return page.evaluate("localStorage.getItem('auth-storage')")
+    callback = origin + "/oauth/callback#"
+    fields = "token=fixture&workspaceId=" + ws + "&email=demo%2Btest%40example.invalid"
+    try:
+        page.goto(callback + fields)
+        expect(page).to_have_url(origin + "/login?oauth_error=missing_params")
+        expect(page.locator("#login-error")).to_contain_text("Sign-in didn't complete")
+        assert not session() or not json.loads(session())["state"].get("token")
+        for role in ("owner", "editor", "viewer"):
+            page.goto(callback + fields + "&role=" + role)
+            expect(page).to_have_url(origin + "/dashboard")
+            state = json.loads(session())["state"]
+            assert state["workspaceId"] == ws and state["role"] == role
+            assert state["email"] == "demo+test@example.invalid"
+        prior = session()
+        for fragment in (fields, fields + "&role=unknown", fields + "&role=owner&role=viewer",
+                         fields + "&role=owner&workspaceId=other", fields + "&role=owner&token=other",
+                         fields.replace("token=fixture", "token=%20") + "&role=owner",
+                         fields + "&role=owner&email=other%40example.invalid"):
+            page.goto(callback + fragment)
+            expect(page).to_have_url(origin + "/login?oauth_error=missing_params")
+            assert session() == prior
+        page.goto(origin + "/login?oauth_error=access_denied")
+        expect(page.locator("#login-error")).to_contain_text("Sign-in was cancelled")
+        assert session() == prior
+        print("Synthetic sign-in roles, incomplete responses, cancellation and session preservation passed", width)
+    finally:
+        page.close()
+
+
 def check_startup_retry(browser, width):
     page = browser.new_page(viewport={"width": width, "height": 820}, service_workers="block")
     page.set_default_timeout(7000)
@@ -498,6 +544,7 @@ def check_startup_retry(browser, width):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ["CHROME_BIN"],args=["--no-sandbox"])
     for width in [375,1280]:
+        check_sign_in_return(browser,width)
         check_startup_retry(browser,width)
         check(browser,width,"owner")
         check(browser,width,"viewer")
