@@ -35,7 +35,7 @@ def check(browser, width, role, rehearsal=None):
     last_filter = None
     list_filters = {}
     def mark(step):
-        if rehearsal in ("discovery", "smoke") and step not in milestones:
+        if rehearsal in ("discovery", "smoke", "direct") and step not in milestones:
             milestones[step] = time.monotonic()
 
     def in_radius(params):
@@ -185,6 +185,8 @@ def check(browser, width, role, rehearsal=None):
         elif p.endswith("/branding"):
             data = {"data":{"email_provider":"sendgrid","sandbox_mode":True}}
         elif p.endswith("/subscribers/export"):
+            if rehearsal:
+                return route.fulfill(status=400,headers=cors,json={"error":"Export is outside the presale exercise."})
             exports.append(search)
             return route.fulfill(headers=cors,content_type="text/csv",body="email\n"+"".join(
                 row["email"]+"\n" for row in rows if search in row["email"]))
@@ -205,6 +207,8 @@ def check(browser, width, role, rehearsal=None):
                     mark("25-mile contacts request")
             elif params.get("areas")==[area]:
                 matched = local
+            if rehearsal and params.get("coordinate_source") == ["missing"]:
+                matched = [row for row in matched if row["latitude"] is None or row["longitude"] is None]
             offset, limit = int(params.get("offset",["0"])[0]), int(params.get("limit",["1000"])[0])
             data = {"subscribers":matched[offset:offset+limit], "total":len(matched)}
             if "areas" in params and params.get("include_email_reach")==["1"]:
@@ -218,6 +222,10 @@ def check(browser, width, role, rehearsal=None):
             params = parse_qs(u.query)
             if p.endswith("/analytics"):
                 data["data"].update(located_subscribers=5, reachable_email_subscribers=4)
+            elif p.endswith("/subscribers/geo-summary") and params.get("coordinate_source") == ["missing"]:
+                data = {"clusters":[], "coverage":{"total":1,"located":0}, "coordinate_source":"missing"}
+                if in_radius(params) is not None:
+                    data.update(inRange=0, emailEligibleInRange=0)
             elif p.endswith("/subscribers/geo-summary"):
                 data = {"clusters":[{"lat":34.0522,"lng":-118.2437,"total":2},
                                     {"lat":34.267,"lng":-118.2437,"total":2},
@@ -265,14 +273,23 @@ def check(browser, width, role, rehearsal=None):
                 assert not writes and not errors, (writes,errors)
                 print("Read-only delivery review passed", role, width)
                 return
-            if rehearsal in ("discovery","smoke"):
+            if rehearsal in ("discovery","smoke","direct"):
                 page.goto(base)
                 expect(page.get_by_role("link",name="Manage contacts",exact=True)).to_be_visible()
                 fits()
-            if rehearsal == "smoke":
-                page.get_by_role("link",name="Manage contacts",exact=True).click()
+            if rehearsal in ("smoke", "direct"):
                 atlas = page.get_by_role("region",name="Audience Atlas")
-                atlas.get_by_role("button",name="Audience Atlas").click()
+                if rehearsal == "direct":
+                    page.get_by_role("link",name="Review location gaps",exact=True).click()
+                    expect(page.get_by_text(unknown["email"],exact=True).first).to_be_visible()
+                    for contact in [*local, far]:
+                        expect(page.get_by_text(contact["email"],exact=True)).to_have_count(0)
+                    fits()
+                    page.goto(base)
+                    page.get_by_role("link",name="Explore Audience Atlas",exact=True).click()
+                else:
+                    page.get_by_role("link",name="Manage contacts",exact=True).click()
+                    atlas.get_by_role("button",name="Audience Atlas").click()
                 atlas.get_by_label("Search city, place or ZIP").fill("90012")
                 atlas.get_by_role("button",name="Los Angeles, California 90012").click()
                 assert eligible(in_radius({"areas":["34.0522,-118.2437,10"]})) == 1
@@ -334,7 +351,7 @@ def check(browser, width, role, rehearsal=None):
             expect(page.locator(".ProseMirror:visible")).to_contain_text("Use the code at ten.")
             fits()
             assert len(writes)==3 and not errors, (writes,errors)
-            print("Isolated presale draft reopened with exact list", width)
+            print("Isolated presale draft reopened with exact list", width, rehearsal)
             return
         page.goto(base+"/analytics")
         page.get_by_role("group",name="Email activity type").get_by_role("button",name="Clicks").click()
@@ -798,6 +815,7 @@ with sync_playwright() as pw:
         for role in ("owner","editor","viewer"):
             check(browser,width,role,"delivery")
         check(browser,width,"owner","smoke")
+        check(browser,width,"owner","direct")
         check(browser,width,"owner")
         check(browser,width,"viewer")
     browser.close()
