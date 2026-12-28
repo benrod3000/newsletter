@@ -30,7 +30,7 @@ Read only the chosen prompt aloud. Press Return in the terminal and give the par
 
 ## Score privately
 
-- For the dashboard exercise, record the first ZIP lookup, first 25-mile contacts request and list creation times. These are request timestamps. Check the final radius result as well as the list. A wider radius could include exactly the same people. A missing step is useful evidence, even if the draft is correct.
+- For the dashboard exercise, record the first ZIP lookup, first 25-mile contacts request and list creation times. These are request timestamps. Check the contacts filter recorded just before the saved list was created. Confirm the participant used that filter to create the list. A 50-mile search returns the same four people as a 25-mile search here. Changing the search afterward cannot correct an earlier list. If someone selected contacts manually, record that separately because the last search alone cannot prove how they chose the members. A missing step is useful evidence, even if the draft is correct.
 - Record the time to the first draft save and the exact-list result printed in the terminal. A save within 300 seconds alone is insufficient.
 - Inspect the draft before closing. It needs a presale subject and message, and the saved list must contain all four local contacts. The workspace also contains one distant contact and one without coordinates. Neither belongs on the LA list. Selecting everyone fails.
 - At 10 miles, two people match and one qualifies. At 25 miles, listen for two eligible recipients among four matches. One other contact is pending and one unsubscribed. List membership does not grant permission. The count is a fixture, not a delivery prediction.

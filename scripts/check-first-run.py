@@ -32,7 +32,8 @@ def check(browser, width, role, rehearsal=None):
     saved_at = []
     timed = rehearsal in ("participant", "discovery")
     milestones = {}
-    applied_areas = []
+    last_filter = None
+    list_filters = {}
     def mark(step):
         if rehearsal in ("discovery", "smoke") and step not in milestones:
             milestones[step] = time.monotonic()
@@ -67,6 +68,7 @@ def check(browser, width, role, rehearsal=None):
     page.on("pageerror", lambda exc: errors.append(str(exc)[:140]))
 
     def handle(route):
+        nonlocal last_filter
         req = route.request
         u = urlparse(req.url)
         p = u.path
@@ -124,6 +126,7 @@ def check(browser, width, role, rehearsal=None):
                               "workspace_id":ws,"name":req.post_data_json["name"]})
                 if rehearsal:
                     members[lists[-1]["id"]] = []
+                    list_filters[lists[-1]["id"]] = last_filter
                 return route.fulfill(status=201,headers=cors,json=lists[-1])
             if lists and p.endswith("/subscriber-lists/"+lists[-1]["id"]+"/members"):
                 ids = req.post_data_json["subscriber_ids"]
@@ -190,12 +193,14 @@ def check(browser, width, role, rehearsal=None):
         elif p.endswith("/subscribers"):
             matched = [row for row in rows if search in row["email"]]
             params = parse_qs(u.query)
+            if rehearsal:
+                last_filter = None
             if rehearsal and "areas" in params:
                 subset = in_radius(params)
                 if subset is None:
                     return route.fulfill(status=400,headers=cors,json={"error":"Unsupported exercise location."})
                 matched = [row for row in subset if search in row["email"]]
-                applied_areas.append(params["areas"])
+                last_filter = params["areas"]
                 if params["areas"] == [area]:
                     mark("25-mile contacts request")
             elif params.get("areas")==[area]:
@@ -308,16 +313,19 @@ def check(browser, width, role, rehearsal=None):
             expect(page.get_by_text("Saved",exact=True)).to_be_visible()
             draft = drafts[0]
             target = draft.get("audience","")
-            ids = members.get(target.removeprefix("list:"), [])
+            list_id = target.removeprefix("list:")
+            ids = members.get(list_id, [])
+            radius_ok = list_filters.get(list_id) == [area]
             correct = target.startswith("list:") and sorted(ids) == sorted(row["id"] for row in local)
             if timed:
                 if rehearsal == "discovery":
-                    print("Last radius request was 25 miles:", applied_areas[-1:] == [[area]])
+                    print("Contacts filter before creating the saved list was 25 miles:", radius_ok)
                 print("Exact local list saved:", correct)
                 print("Check subject, message and explanation before closing the window.")
                 page.wait_for_event("close", timeout=0)
                 return
             assert set(milestones) == {"ZIP lookup","25-mile contacts request","List creation"}
+            assert radius_ok, "Saved list missing the 25-mile contacts filter"
             assert correct and len(drafts)==1 and len(writes)==3 and not errors, (writes,errors)
             page.reload()
             page.get_by_role("button",name="Edit",exact=True).first.click()
