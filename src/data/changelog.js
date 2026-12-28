@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'A way back from a blank page',
+          body: 'During an update, I caught a page asking for a file that was already gone. If the first script fails to load, you’ll now see a Reload page button. It retries the same address when you’re ready.',
+        },
+        {
           title: 'Who gets the presale follow-up?',
           body: 'You save a list of six people who clicked and schedule a follow-up for Friday. A seventh person clicks Thursday night. They won’t join that list. I fixed the scheduling note that suggested they could and added a reminder when you pick a saved click list in the editor.',
         },
