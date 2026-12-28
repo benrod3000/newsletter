@@ -33,7 +33,7 @@ export default function Quickstart() {
         <p>Replace the sample details with your own and add the ticket link. Save your draft. Select <strong>Review &amp; Send</strong>, preview the message, then send a test to an address you control. Unlike the demo, a workspace test can send real email through your provider. Open it on your phone and try the links.</p>
       </Step>
       <Step number={6} title="Review and send or schedule">
-        <p>Check recipient eligibility and the current count. Confirm your send timing, including the time zone when scheduling. Review the test and audience again if your draft or count changes. The scheduler checks the list when processing starts. If you add Maya before then and she qualifies, she can receive the email. If she unsubscribes before pickup, she won’t.</p>
+        <p>Check recipient eligibility and the current count. Confirm your send timing, including the time zone when scheduling. Review the test and audience again if your draft or count changes. The scheduler checks the list when processing starts. If you add Maya to your LA second night list before then and she qualifies, she can receive the email. If she unsubscribes before processing starts, she won’t.</p>
         <p>Still waiting for the email? Check the broadcast status and delivery reports before you try again. You could send it twice.</p>
       </Step>
       <Step number={7} title="Learn from the results">
@@ -47,7 +47,7 @@ export default function Quickstart() {
           <li>One changed email addresses and another turned off tracking. The other six passed the checks.</li>
         </ul>
         <p>Under <strong>New list name</strong>, enter <strong>LA second night follow-up</strong>. Choose <strong>Save 6 to a new list</strong> within 10 minutes. You’ll find it in <strong>Lists</strong>. Saving sends no email.</p>
-        <p>Later clicks won’t add anyone. To include them, run a fresh review and save a new list. <Link to="/docs/faq" className="text-brutal-green underline">What if the save is unconfirmed or the count changes?</Link></p>
+        <p>Say Maya clicks after you save the list but before your follow-up goes out. She won’t join that list. To include later clicks, run a fresh review, save a new list and select it in your draft. If someone turns off tracking, they leave the click list. <Link to="/docs/faq" className="text-brutal-green underline">What if the save is unconfirmed or the count changes?</Link></p>
       </Step>
       <Link to="/dashboard" className="inline-block border border-brutal-fg bg-brutal-yellow px-4 py-2 text-sm font-semibold">Open your workspace</Link>
     </article>

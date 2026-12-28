@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'Who gets the presale follow-up?',
+          body: 'You save a list of six people who clicked and schedule a follow-up for Friday. A seventh person clicks Thursday night. They won’t join that list. I fixed the scheduling note that suggested they could and added a reminder when you pick a saved click list in the editor.',
+        },
+        {
           title: 'Skim a busy day in the changelog',
           body: 'I wrote 16 updates in one day. That’s a lot of scrolling if you just want to know what changed in Contacts. On days with five or more updates, you’ll see the headlines first. Open one or read the whole day. Search still shows the full text of every match.',
         },

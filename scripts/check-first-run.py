@@ -97,7 +97,8 @@ def check(browser, width, role):
             data = {"data":{"period":{"days":days},"subscriber_growth":[],"top_campaigns":[{"id":"tour-email","name":"LA presale","sent":100,"open_rate":20,"click_rate":9}],
                 "total_subscribers":len(rows),"reachable_email_subscribers":0,"campaigns_sent":0}}
         elif p.endswith("/subscriber-lists"):
-            data = {"lists":lists}
+            data = {"lists":lists + [{"id":"66666666-6666-4666-8666-666666666666","workspace_id":ws,
+                                      "name":"Presale clicks","click_derived":True}]}
         elif p.endswith("/campaigns"):
             data = {"campaigns":drafts,"total":len(drafts)}
         elif p.endswith("/analytics"):
@@ -443,7 +444,16 @@ def check(browser, width, role):
         shortcut.click()
         expect(audience).to_have_value("list:"+lists[-1]["id"])
         assert len(writes)==14 and len(drafts)==2 and not errors, (writes,errors)
-        print("Handpicked list to draft passed without saving or sending",width)
+        note = page.locator("#click-list-note")
+        expect(note).to_have_count(0)
+        audience.select_option(label="Presale clicks")
+        expect(note).to_contain_text("Later clicks won’t add anyone")
+        expect(audience).to_have_attribute("aria-describedby","click-list-note")
+        fits()
+        audience.select_option("list:"+lists[-1]["id"])
+        expect(note).to_have_count(0)
+        assert len(writes)==14 and not errors, (writes,errors)
+        print("Handpicked list and click list guidance passed",width)
         print("First-run checks passed",width)
     except Exception:
         print(width, role, page.url, errors, page.locator("body").inner_text()[:1050])

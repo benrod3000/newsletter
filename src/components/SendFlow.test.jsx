@@ -114,10 +114,36 @@ describe('broadcast final review', () => {
     expect(m.send).toHaveBeenCalledWith('workspace', 'draft', 'receipt-1')
   })
 
+  it('explains a click list at recipient review and when scheduling', async () => {
+    m.estimate.mockResolvedValue({data:{count:6,audience:'list:la',filters:{list_id:'la'}}})
+    render(<SendFlow lists={[{id:'la',name:'Presale',click_derived:true}]} campaign={{...campaign,audience:'list:la'}}
+      workspaceId="workspace" ownEmail="test@example.invalid" onClose={vi.fn()} onSent={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', {name:/looks right/i}))
+    fireEvent.click(screen.getByRole('button', {name:'Send test'}))
+    fireEvent.click(await screen.findByRole('button', {name:/i checked it/i}))
+    expect(await screen.findByText(/saved click list can shrink/i)).toHaveTextContent(/withdrawing tracking/)
+    fireEvent.click(screen.getByRole('button', {name:/continue/i}))
+    expect(screen.getByText(/Later clicks won’t add anyone/)).toBeVisible()
+    fireEvent.click(screen.getByRole('radio', {name:/schedule/i}))
+    expect(screen.getByText(/Later clicks won’t add anyone/)).toBeVisible()
+    expect(screen.queryByText(/eligible contacts added before then/i)).toBeNull()
+    expect(m.send).not.toHaveBeenCalled()
+    expect(m.schedule).not.toHaveBeenCalled()
+  })
+
+  it('avoids promising additions when list metadata is unavailable', async () => {
+    m.estimate.mockResolvedValue({data:{count:6,audience:'list:la',filters:{list_id:'la'}}})
+    await review([{id:'other',click_derived:false}], {...campaign,audience:'list:la'})
+    fireEvent.click(screen.getByRole('radio', {name:/schedule/i}))
+    expect(screen.getByText(/checks list membership and email eligibility/)).toBeVisible()
+    expect(screen.queryByText(/eligible contacts added before then/i)).toBeNull()
+    expect(screen.queryByText(/saved click list can shrink/i)).toBeNull()
+  })
+
   it('explains scheduled list changes and blocks scheduling if the list changes during review', async () => {
     const estimateFor = id => ({data:{count:10,audience:'list:'+id,filters:{list_id:id}}})
     m.estimate.mockResolvedValueOnce(estimateFor('la')).mockResolvedValue(estimateFor('sd'))
-    await review([{id:'la', name:'Los Angeles'}], {...campaign, audience:'list:la'})
+    await review([{id:'la', name:'Los Angeles', click_derived:false}], {...campaign, audience:'list:la'})
     expect(screen.queryByText(/checks list membership/)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', {name:/schedule/i}))
     expect(screen.getByText(/checks list membership/)).toHaveTextContent(/eligible contacts added before then/i)

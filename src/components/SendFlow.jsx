@@ -47,6 +47,18 @@ function matchesDraftList(audience, estimate) {
   return listId == null && !String(estimate?.audience).startsWith('list:')
 }
 
+function membershipNote(list, scheduled) {
+  if (list?.click_derived === true) {
+    const timing = scheduled ? 'Veloce checks list membership when processing starts. ' : ''
+    return timing + 'This saved click list can shrink. Later clicks won’t add anyone. Changing an email address or withdrawing tracking or email permission removes a contact from this list.'
+  }
+  if (scheduled && list?.click_derived === false) {
+    return 'Veloce checks list membership when processing starts. Eligible contacts added before then can receive this email. Contacts removed before then won’t.'
+  }
+  if (scheduled) return 'Veloce checks list membership and email eligibility when processing starts.'
+  return 'Eligibility can change afterward, especially for scheduled broadcasts.'
+}
+
 export default function SendFlow({ campaign, lists = [], workspaceId, ownEmail, onClose, onSent }) {
   const toast = useToast()
   const [step, setStep] = useState('preview')
@@ -250,6 +262,8 @@ export default function SendFlow({ campaign, lists = [], workspaceId, ownEmail, 
 
   const stepIndex = STEPS.findIndex((s) => s.key === step)
   const recipientCount = estimate?.count
+  const listId = estimate?.filters?.list_id
+  const reviewedList = listId ? lists.find(list => list.id === listId) : null
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-brutal-fg/40 p-2 sm:p-4">
@@ -392,6 +406,7 @@ export default function SendFlow({ campaign, lists = [], workspaceId, ownEmail, 
                   <div className="border border-neutral-200 p-3 space-y-1">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Matching</p>
                     <p className="text-xs font-bold">{describeFilters(estimate, lists)}</p>
+                    {reviewedList?.click_derived === true && <p className="text-sm">{membershipNote(reviewedList, false)}</p>}
                   </div>
 
                   {recipientCount === 0 && (
@@ -470,9 +485,7 @@ export default function SendFlow({ campaign, lists = [], workspaceId, ownEmail, 
                     : 'This cannot be undone. Once sending starts, the emails are on their way.'}
                 </p>
               </div>
-              <p className="text-xs text-neutral-600">The server verifies the tested draft revision before accepting this action. Test verification expires after two hours. Recipients will be rechecked before this action. {when === 'later' && estimate?.filters?.list_id
-                ? 'Veloce checks list membership when processing starts. Eligible contacts added before then can receive this email. Contacts removed before then won’t.'
-                : 'Eligibility can change afterward, especially for scheduled broadcasts.'} Delivery is not guaranteed.</p>
+              <p className="text-xs text-neutral-600">The server verifies the tested draft revision before accepting this action. Test verification expires after two hours. Recipients will be rechecked before this action. {membershipNote(reviewedList, when === 'later' && Boolean(listId))} Delivery is not guaranteed.</p>
               <label className="flex items-start gap-2 text-sm font-medium">
                 <input type="checkbox" checked={acknowledged} disabled={sending} onChange={e => setAcknowledged(e.target.checked)} className="mt-1 accent-brutal-green" />
                 I reviewed the test email, audience and send timing.
