@@ -94,7 +94,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
   // Sources for the attention panel. Both load independently of the metrics and
   // of each other: a homepage that cannot tell you something is wrong because
   // one of four requests failed is the problem, not a smaller version of it.
-  const [campaignRows, setCampaignRows] = useState(null)
+  const [campaignRows, setCampaignRows] = useState(undefined)
   const [provider, setProvider] = useState(null)
   /*
    * "Now", from state rather than Date.now() during render - the purity rule
@@ -176,9 +176,10 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
     async function loadCampaignStates() {
       try {
         const { data } = await campaignsAPI.list(workspaceId)
-        const rows = data?.campaigns || data?.data?.campaigns || []
-        if (!cancelled) setCampaignRows(rows)
+        const rows = data?.campaigns ?? data?.data?.campaigns
+        if (!cancelled) setCampaignRows(Array.isArray(rows) ? rows : null)
       } catch (err) {
+        if (!cancelled) setCampaignRows(null)
         // Left null rather than []: an empty array would read as "no campaigns
         // need attention", which is a different claim from "we could not check".
         console.error('Failed to load campaign states:', err)
@@ -227,7 +228,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
         to: role === 'owner' ? '/dashboard/settings#email-delivery' : '/docs/setup',
         action: 'Review sending setup',
       })
-    } else if (provider && provider.configured === false) {
+    } else if (provider && provider.configured === false && provider.key_valid !== false && !deferSetup) {
       items.push({
         key: 'provider-missing',
         level: 'error',
@@ -332,7 +333,6 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
   // Never infer an empty audience from missing data or a quiet reporting period.
   const showStartOnly = !loading && !error && stats?.total_subscribers === 0 &&
     (role === 'owner' || role === 'editor')
-  const attention = attentionItems()
   const periodDays = stats?.period?.days ?? 14
   const growth = stats?.subscriber_growth ?? []
   /*
@@ -343,6 +343,15 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
   const lastBroadcast = (stats?.top_campaigns ?? [])
     .slice()
     .sort((a, b) => new Date(b.sent_at) - new Date(a.sent_at))[0] ?? null
+
+  // A quiet reporting period alone does not establish an empty workspace.
+  const emptyStart = showStartOnly && campaignRows?.length === 0 && !lastBroadcast &&
+    stats.campaigns_sent === 0 && stats.email_messages_sent === 0
+  const emptyMetrics = emptyStart && stats.new_subscribers === 0 && stats.lead_magnet?.submissions === 0
+  const missingKey = provider?.configured === false && provider.key_valid == null &&
+    provider.missing_fields?.length === 1 && / API Key$/.test(provider.missing_fields[0])
+  const deferSetup = missingKey && (loading || campaignRows === undefined || emptyStart)
+  const attention = attentionItems()
 
   const greeting = () => {
     const h = new Date().getHours()
@@ -412,11 +421,11 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
         </div>
       )}
 
-      {!loading && !error && <WorkspaceStart stats={stats} provider={provider} role={role} />}
+      {!loading && !error && <WorkspaceStart stats={stats} provider={provider} role={role} setupLater={emptyStart && missingKey} />}
       {!loading && !showStartOnly && <AudienceCommandCenter stats={error ? null : stats} provider={provider} role={role} />}
 
       {/* KPI Grid */}
-      {loading ? (
+      {emptyMetrics ? null : loading ? (
         <LoadingState label="Loading metrics" />
       ) : (
         /*
@@ -473,7 +482,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
       )}
 
       {/* Quick Actions + Workspace Info */}
-      <div className={showStartOnly ? 'grid gap-3' : 'grid sm:grid-cols-2 gap-3'}>
+      {!emptyStart && <div className={showStartOnly ? 'grid gap-3' : 'grid sm:grid-cols-2 gap-3'}>
         {/* Quick Actions */}
         {!showStartOnly && <Panel compact title="Start something">
           <div className="grid grid-cols-2 gap-2">
@@ -543,10 +552,10 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
             </div>
           </Panel>
         )}
-      </div>
+      </div>}
 
       {/* Recent Activity */}
-      <Panel compact title="Recent Activity">
+      {(!emptyStart || activityLoading || activityError || activities.length > 0) && <Panel compact title="Recent Activity">
         {activityLoading ? (
           <LoadingState label="Loading activity" />
         ) : activityError ? (
@@ -572,7 +581,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
             ))}
           </div>
         )}
-      </Panel>
+      </Panel>}
 
       {/*
         Owners only, because the endpoint is owner-gated: the log carries every
@@ -580,7 +589,7 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
         owner and the wrong thing to show their colleagues. Rendering it for
         anyone else would just produce a permanently empty panel.
       */}
-      {role === 'owner' && (
+      {role === 'owner' && (!emptyStart || securityLoading || securityError || securityLog.length > 0) && (
         <Panel compact title="Security Activity">
           {securityLoading ? (
             <LoadingState label="Loading security activity" />

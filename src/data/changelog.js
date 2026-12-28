@@ -30,6 +30,15 @@
  */
 export const CHANGELOG = [
     {
+      date: 'December 28, 2026',
+      items: [
+        {
+          title: 'Start with a signup form or a list',
+          body: 'The first thing you saw in an empty workspace was a red warning about a missing email key. You can collect signups and write a draft before you connect a provider. I moved that reminder into Getting started and tucked away the empty reports.',
+        },
+      ],
+    },
+    {
       date: 'December 27, 2026',
       items: [
         {
