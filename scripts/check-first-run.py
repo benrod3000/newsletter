@@ -68,6 +68,7 @@ def check(browser, width, role, rehearsal=None):
     page.on("pageerror", lambda exc: errors.append(str(exc)[:140]))
 
     def handle(route):
+        nonlocal last_filter
         req = route.request
         u = urlparse(req.url)
         p = u.path
@@ -192,7 +193,6 @@ def check(browser, width, role, rehearsal=None):
         elif p.endswith("/subscribers"):
             matched = [row for row in rows if search in row["email"]]
             params = parse_qs(u.query)
-            nonlocal last_filter
             if rehearsal:
                 last_filter = None
             if rehearsal and "areas" in params:
