@@ -8,6 +8,7 @@ describe('Atlas evidence',()=>{
    render(<AtlasEvidence {...props} matched={100} eligible={72}/>)
    expect(screen.getByText('100')).toBeInTheDocument()
    expect(screen.getByText('72')).toBeInTheDocument()
+   expect(screen.getByText(/28 matches are ineligible/)).toBeVisible()
    expect(screen.getByText('Draft preview')).toBeInTheDocument()
    expect(screen.getByText('2 areas · up to 25 mi')).toBeInTheDocument()
  })
@@ -15,6 +16,7 @@ describe('Atlas evidence',()=>{
    render(<AtlasEvidence {...props} matched={100} eligible={72} loading/>)
    expect(screen.getAllByText('Calculating…')).toHaveLength(2)
    expect(screen.queryByText('72')).not.toBeInTheDocument()
+   expect(screen.queryByText(/ineligible/)).toBeNull()
  })
  it('distinguishes zero from unavailable and rejects impossible eligibility',()=>{
    const {rerender}=render(<AtlasEvidence {...props} matched={0} eligible={0}/>)

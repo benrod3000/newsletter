@@ -13,6 +13,7 @@ import GeoFilter from '../../components/GeoFilter'
 import AudienceCompare from '../../components/AudienceCompare'
 import ListDraftAction from '../../components/ListDraftAction'
 import ImportAudienceSummary, { CsvCities } from '../../components/ImportAudienceSummary'
+import { verifiedReach } from '../../lib/email-reach'
 import AudienceReceipt from '../../components/AudienceReceipt'
 import { validateContactPage, collectMatchingContactIds, populateNewList } from '../../lib/filtered-contact-ids'
 import ContactPagination from '../../components/ContactPagination'
@@ -90,6 +91,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
   const [showListPicker, setShowListPicker] = useState(false)
   const [bulkMoving, setBulkMoving] = useState(false)
   const [newListPromptOpen, setNewListPromptOpen] = useState(false)
+  const [exclusions, setExclusions] = useState(null)
   const [emailReach, setEmailReach] = useState(null)
   const [savedAudience, setSavedAudience] = useState(null)
   const [filterListPromptOpen, setFilterListPromptOpen] = useState(false)
@@ -264,6 +266,8 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
   }
 
   /** How the current geo selection reads in a sentence, for prompts and labels. */
+  const appliedReach = !loading && !error ? verifiedReach(total, emailReach) : null
+
   function describeAreas() {
     const locs = geoFilter?.locations ?? []
     if (locs.length === 0) return ''
@@ -294,6 +298,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       if (!sourceResponseMatches(coordinateSource, data)) throw new Error('Location source filter unavailable')
       validateContactPage(data, params.offset, params.limit)
       setSubscribers(data.subscribers)
+      setExclusions(params.areas ? data.email_exclusions : null)
       setEmailReach(params.areas ? data.email_eligible : null)
       setTotal(data.total)
     } catch (err) {
@@ -1118,6 +1123,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       {filterActive && <AudienceReceipt
         total={total}
         emailReach={emailReach}
+        exclusions={exclusions}
         loading={loading}
         failed={Boolean(error)}
         areas={geoFilter?.locations ?? []}
@@ -1592,7 +1598,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
         title="Create list from filter"
         message={
           describeAreas()
-            ? `All ${total.toLocaleString()} contacts ${describeAreas()}.`
+            ? `This list will include ${total.toLocaleString()} matching ${total === 1 ? "contact" : "contacts"} ${describeAreas()}. ${appliedReach === null ? "Email eligibility is unavailable." : `${appliedReach.toLocaleString()} currently eligible for email.`} Saving sends nothing.`
             : `All ${total.toLocaleString()} contacts matching the current filter.`
         }
         label="List name"

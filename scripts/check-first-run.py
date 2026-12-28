@@ -219,6 +219,11 @@ def check(browser, width, role, rehearsal=None):
             if "areas" in params and params.get("include_email_reach")==["1"]:
                 if rehearsal:
                     data["email_eligible"] = eligible(matched)
+                    data["email_exclusions"] = {
+                        "suppressed":sum(bool(row.get("suppressed")) for row in matched),
+                        "unconfirmed":sum(not row["confirmed"] and not row.get("suppressed") for row in matched),
+                        "no_permission":0, "other":0,
+                    }
                 elif params["areas"] == [area]:
                     data["email_eligible"] = 386
         if p.endswith(("/subscribers", "/subscribers/geo-summary")) and parse_qs(u.query).get("coordinate_source")==["missing"]:
@@ -301,6 +306,7 @@ def check(browser, width, role, rehearsal=None):
                 atlas.get_by_role("button",name="25 mi",exact=True).click()
                 expect(atlas.get_by_label("Radius in miles")).to_have_value("25")
                 fits()
+                expect(atlas.get_by_text("2 matches are ineligible for email", exact=False)).to_be_visible()
                 atlas.get_by_role("button",name="Apply to Contacts",exact=True).click()
             elif rehearsal == "participant":
                 page.goto(base+"/subscribers?area="+area)
@@ -308,6 +314,8 @@ def check(browser, width, role, rehearsal=None):
                 receipt = page.get_by_role("region",name="Audience Receipt")
                 for count in ("4", "2"):
                     expect(receipt.get_by_text(count, exact=True)).to_be_visible()
+                expect(receipt.get_by_text("Suppressed, including opt-outs")).to_be_visible()
+                expect(receipt.get_by_text("Email unconfirmed")).to_be_visible()
                 fits()
             if timed:
                 input("Read the task, then press Return to start. ")
@@ -326,6 +334,8 @@ def check(browser, width, role, rehearsal=None):
             else:
                 page.get_by_role("button",name="Create list from these",exact=True).click()
                 dialog = page.get_by_role("dialog",name="Create list from filter")
+                expect(dialog).to_contain_text("4 matching contacts")
+                expect(dialog).to_contain_text("2 currently eligible for email")
                 dialog.get_by_role("textbox").fill("Second night")
                 dialog.get_by_role("button",name="Create list",exact=True).click()
                 page.get_by_role("button",name="Write a broadcast",exact=True).click()
