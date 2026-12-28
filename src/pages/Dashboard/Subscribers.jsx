@@ -100,6 +100,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
 
   // Geo-radius filter
   const [geoFilter, setGeoFilter] = useState(() => entry.explicit ? (entry.radius ?? null) : readRadiusFilter(storageKey))
+  const atlasSearch = useRef(null)
   const [mapVersion, setMapVersion] = useState(0)
   function updateGeoFilter(filter, resetMap = false) {
     const normalized = normalizeRadiusFilter(filter)
@@ -967,7 +968,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
               )}
               {!importResult.error && importResult.processed + importResult.existing > 0 && (
                 <>
-                  <CsvCities cities={importResult.cities} />
+                  <CsvCities cities={importResult.cities} onExplore={label => atlasSearch.current?.openCity(label)} />
                   <ImportAudienceSummary workspaceId={workspaceId} />
                 </>
               )}
@@ -1073,6 +1074,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
       <GeoFilter
         key={mapVersion}
         defaultOpen={entry.geography}
+        searchRef={atlasSearch}
         atlas
         initialLocations={geoFilter?.locations}
         onChange={(geo) => {

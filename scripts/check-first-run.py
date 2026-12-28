@@ -25,6 +25,7 @@ def check(browser, width, role, rehearsal=None):
     local = [{"id":f"55555555-5555-4555-8555-{i:012d}","email":f"fan{i}@example.invalid","confirmed":i<386} for i in range(501)]
     click_saves = []
     rows, writes, exports, errors = [], [], [], []
+    city_queries = []
     review_id = "77777777-7777-4777-8777-777777777777"
     review_path = f"/api/clients/{ws}/campaigns/{review_id}/reconciliation"
     reads = []
@@ -72,6 +73,10 @@ def check(browser, width, role, rehearsal=None):
         req = route.request
         u = urlparse(req.url)
         p = u.path
+        if not rehearsal and u.hostname == "nominatim.openstreetmap.org" and p == "/search":
+            city_queries.append(parse_qs(u.query).get("q"))
+            return route.fulfill(headers=cors,json=[{"lat":"34.0522","lon":"-118.2437",
+                "address":{"city":"Los Angeles","state":"California","postcode":"90012"}}])
         if rehearsal and u.hostname == "api.zippopotam.us" and p == "/us/90012":
             mark("ZIP lookup")
             return route.fulfill(headers=cors,json={"places":[{"place name":"Los Angeles",
@@ -604,6 +609,22 @@ def check(browser, width, role, rehearsal=None):
         expect(cities.locator("strong")).to_have_text("2")
         expect(summary).to_contain_text("2 contacts on file. 0 eligible for email. 0 with coordinates.")
         expect(summary.get_by_role("link",name="Review missing locations")).to_have_attribute("href","/dashboard/subscribers?coordinate_source=missing")
+        fits()
+        atlas = page.get_by_role("region", name="Audience Atlas")
+        atlas.get_by_role("button", name="Audience Atlas").first.click()
+        cities.get_by_role("button", name="Explore Los Angeles, CA in Audience Atlas").click()
+        lookup = atlas.get_by_label("Search city, place or ZIP")
+        expect(lookup).to_have_value("Los Angeles, CA")
+        expect(lookup).to_be_focused()
+        page.wait_for_timeout(550)
+        assert not city_queries and "Los" not in page.url
+        atlas.get_by_role("button", name="Search U.S. map").click()
+        atlas.get_by_role("button", name="Los Angeles, California 90012").click()
+        assert city_queries == [["Los Angeles, CA"]]
+        atlas.get_by_role("button",name="25 mi",exact=True).click()
+        expect(atlas.get_by_label("Radius in miles")).to_have_value("25")
+        expect(summary).to_be_visible()
+        expect(page.get_by_text("bob@example.invalid",exact=True).first).to_be_visible()
         fits()
         assert len(writes)==2
         search = page.get_by_placeholder("Search by email or name...")

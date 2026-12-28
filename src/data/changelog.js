@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 28, 2026',
       items: [
         {
+          title: 'Go from a city in your CSV to a venue search',
+          body: 'Los Angeles tops your file. How many people could you email within 25 miles of a downtown show? Pick Los Angeles in the import results, check the city or enter the venue ZIP, then search the U.S. map. Choose a result and set the radius. Atlas checks the workspace, so the count can differ from your CSV. Your contact filters stay put until you apply the area.',
+        },
+      ],
+    },
+    {
+      date: 'December 28, 2026',
+      items: [
+        {
           title: 'Which cities show up most in your CSV?',
           body: 'Say Los Angeles shows up 200 times in your CSV. How many different email addresses is that? After an import, you’ll see the top three cities in the file, with each address counted once. If two rows disagree on where someone lives, I leave that address out of the city counts. Use Audience Atlas to check who you can email within 25 miles of a venue.',
         },
