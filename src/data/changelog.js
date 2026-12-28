@@ -33,6 +33,24 @@ export const CHANGELOG = [
       date: 'December 28, 2026',
       items: [
         {
+          title: 'Three ways to get started',
+          body: 'If you already have a list, import it. If you’re starting from scratch, make a signup form. If you’re just looking around, try the LA presale with sample contacts. All three options are together on your first screen.',
+        },
+      ],
+    },
+    {
+      date: 'December 28, 2026',
+      items: [
+        {
+          title: 'See who you can email after an import',
+          body: 'Say you have 200 contacts and import 40 new ones. That doesn’t mean you can email all 240. I kept the file results separate and added workspace totals for email eligibility and location coverage. If you have coordinates, you can go straight to Audience Atlas.',
+        },
+      ],
+    },
+    {
+      date: 'December 28, 2026',
+      items: [
+        {
           title: 'Start with a signup form or a list',
           body: 'The first thing you saw in an empty workspace was a red warning about a missing email key. You can collect signups and write a draft before you connect a provider. I moved that reminder into Getting started and tucked away the empty reports.',
         },
