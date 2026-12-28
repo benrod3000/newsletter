@@ -93,6 +93,7 @@ function WorkspaceBroadcasts({ workspaceId, email, role, initialLists, initialAu
   const [editContent, setEditContent] = useState('')
   const [editSubject, setEditSubject] = useState('')
   const [editAudience, setEditAudience] = useState(initialAudience ?? 'confirmed')
+  const clickListSelected = lists.some(list => list.click_derived === true && editAudience === `list:${list.id}`)
   const [listsError, setListsError] = useState(null)
   const [autosaving, setAutosaving] = useState(false)
   // The indicator was driven purely by "is a request in flight", so a failed
@@ -646,6 +647,7 @@ function WorkspaceBroadcasts({ workspaceId, email, role, initialLists, initialAu
                 <label htmlFor="broadcast-audience" className="block text-xs font-medium text-brutal-muted mb-1">Audience</label>
                 <select
                   id="broadcast-audience"
+                  aria-describedby={clickListSelected ? 'click-list-note' : undefined}
                   disabled={readOnly}
                   value={editAudience}
                   onChange={(e) => setEditAudience(e.target.value)}
@@ -661,6 +663,11 @@ function WorkspaceBroadcasts({ workspaceId, email, role, initialLists, initialAu
                   <p className="text-[10px] font-bold text-brutal-red mt-1">
                     {listsError}{' '}
                     <button type="button" onClick={loadLists} className="underline">Retry</button>
+                  </p>
+                )}
+                {clickListSelected && (
+                  <p id="click-list-note" className="mt-2 border-l-4 border-brutal-yellow pl-3 text-sm">
+                    Saved click list. Later clicks won’t add anyone. To include new clicks, review the original broadcast in Analytics and save a new list.
                   </p>
                 )}
                 {/* To send to an area, build the list in Contacts and pick it
