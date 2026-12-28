@@ -41,11 +41,38 @@
       "url": "https://newsletter.brod3000.com"
     }
     </script>
+    <script>
+      // A stale HTML response can point to a module that no longer exists.
+      // Register before Vite inserts its entry script, including on fast failures.
+      window.addEventListener('error', function onModuleError(event) {
+        const script = event.target
+        if (!(script instanceof HTMLScriptElement) || script.type !== 'module' ||
+            !script.src || new URL(script.src).origin !== location.origin) return
+        function showRetry() {
+          const notice = document.getElementById('startup-retry')
+          if (!notice) return
+          notice.hidden = false
+          notice.querySelector('button').addEventListener('click', () => location.reload())
+        }
+        window.removeEventListener('error', onModuleError, true)
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', showRetry, { once: true })
+        } else {
+          showRetry()
+        }
+      }, true)
+    </script>
     <title>Veloce · Own your audience. Know who you can reach.</title>
   </head>
   <body>
     <a href="#main-content" class="absolute -top-10 left-3 z-[100] px-4 py-2 bg-brutal-yellow text-brutal-fg border-3 border-brutal-fg font-bold text-xs uppercase tracking-wider focus:top-3 focus:outline-none">Skip to content</a>
-    <div id="root"></div>
+    <div id="root">
+      <main hidden id="startup-retry" style="max-width:32rem;margin:10vh auto;padding:1.5rem;font:1rem/1.5 system-ui,sans-serif;color:#191919;background:#fff">
+        <h1 style="font-size:1.5rem;font-weight:700">Veloce couldn’t load this page.</h1>
+        <p style="margin:1rem 0">Reload to try again. If this keeps happening, check your connection and try again in a minute.</p>
+        <button type="button" style="min-height:44px;padding:.65rem 1rem;border:2px solid #191919;background:#f5e642;color:#191919;font:inherit;font-weight:700;cursor:pointer">Reload page</button>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

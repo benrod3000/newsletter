@@ -461,9 +461,44 @@ def check(browser, width, role):
     finally:
         page.close()
 
+def check_startup_retry(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 820}, service_workers="block")
+    page.set_default_timeout(7000)
+    attempts = []
+    def handle(route):
+        url = urlparse(route.request.url)
+        if url.hostname != "preview.test" or route.request.method != "GET":
+            return route.abort()
+        if url.path == "/docs/changelog":
+            attempts.append(url.query)
+            return route.fulfill(path="index.html")
+        if url.path.startswith("/assets/") and Path(url.path[1:]).is_file():
+            if len(attempts) < 3 and url.path.endswith((".js", ".css")):
+                return route.fulfill(status=404, body="Missing asset")
+            return route.fulfill(path=url.path[1:])
+        return route.abort()
+    page.route("**/*", handle)
+    try:
+        url = "https://preview.test/docs/changelog?example=1#updates"
+        page.goto(url)
+        retry = page.get_by_role("button", name="Reload page")
+        for n in (1, 2):
+            expect(retry).to_be_visible()
+            assert len(attempts) == n
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            with page.expect_navigation():
+                retry.click()
+        expect(page.get_by_role("heading", name="Changelog", exact=True)).to_be_visible()
+        expect(retry).to_have_count(0)
+        assert attempts == ["example=1"] * 3 and page.url == url
+        print("Missing entry and stylesheet, repeated manual retry and recovery passed", width)
+    finally:
+        page.close()
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ["CHROME_BIN"],args=["--no-sandbox"])
     for width in [375,1280]:
+        check_startup_retry(browser,width)
         check(browser,width,"owner")
         check(browser,width,"viewer")
     browser.close()
