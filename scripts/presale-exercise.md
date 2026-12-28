@@ -1,0 +1,34 @@
+# LA presale usability exercise
+
+This is a supervised local exercise in the built Veloce dashboard. Start with a fresh browser and fictional data. Do not enter real information, connect a provider, import a file, or try to send. Close the exercise browser to discard the workspace.
+
+## Participant prompt
+
+> You added a second show in Los Angeles. The venue’s 25-mile radius is already selected. Save a presale email draft for the local audience. Include a subject and a short message. Explain how many people could get the email and who would be left out. Stop before sending.
+
+## Facilitator setup
+
+Use a clean checkout of this revision with Node 24, Python 3.10 or later and Chrome installed. Use the isolated preview build without production environment files or API overrides. From the repository root on macOS, run
+
+```sh
+npm ci
+VERCEL_ENV=preview npm run build
+python3 -m venv .venv-presale
+.venv-presale/bin/python -m pip install playwright==1.56.0
+export CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+cd dist
+../.venv-presale/bin/python ../scripts/check-first-run.py --participant
+```
+
+On Linux use the path to Chrome or Chromium in CHROME_BIN. No server or account is required. The script intercepts page requests, blocks service workers and closes web sockets. Drafts and lists live in memory. The fixture supports this task only. Leave the radius unchanged. It does not implement arbitrary location searches, provider setup or delivery.
+
+Read only the prompt aloud. Press Return in the terminal and give the participant the browser immediately. Keep the terminal out of their view. If the participant needs assistance, note the first point of confusion and record the result as assisted. Do not count a fixture problem as user error.
+
+## Score privately
+
+- Record the time to the first draft save and the exact-list result printed in the terminal. A save within 300 seconds alone is insufficient.
+- Inspect the draft before closing. It needs a presale subject and message, and the saved list must contain all four local contacts. Selecting everyone fails even if the count happens to match.
+- Listen for two eligible recipients. One other contact is pending and one unsubscribed. List membership does not grant permission. The count is a fixture, not a delivery prediction.
+- Note the first unclear label or action, whether help was given and whether the participant finished. Record no names, emails or draft text. Restart for each participant.
+
+The automated smoke check uses the same fixture at 375 and 1280 pixels and reopens the saved draft. It does not measure human timing, first arrival, sign-in, radius discovery, real-device accessibility or actual sending.
