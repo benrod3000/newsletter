@@ -48,7 +48,7 @@ export default function ImportAudienceSummary({workspaceId}: {workspaceId: strin
 
 type CityCounts = {total: number; labeled: number; conflicts: number; top: {label: string; count: number}[]}
 
-export function CsvCities({cities}: {cities: CityCounts | null}) {
+export function CsvCities({cities, onExplore}: {cities: CityCounts | null; onExplore: (label: string) => void}) {
   if (!cities?.top.length) return null
   return <section aria-label="Top cities in this CSV" className="mt-3 border-t border-neutral-300 pt-3">
     <h3 className="font-semibold">Top cities in this CSV</h3>
@@ -56,12 +56,15 @@ export function CsvCities({cities}: {cities: CityCounts | null}) {
     <ol className="my-2 divide-y divide-neutral-200">
       {cities.top.map(({label,count}, index) => (
         <li key={index} className="flex gap-3 items-baseline py-2">
-          <bdi className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{label}</bdi>
+          <button type="button" onClick={() => onExplore(label)} aria-label={`Explore ${label} in Audience Atlas`}
+            className="min-w-0 flex-1 min-h-11 text-left font-semibold text-brutal-green underline underline-offset-2 [overflow-wrap:anywhere]">
+            <bdi>{label}</bdi> <span aria-hidden="true">→</span>
+          </button>
           <strong className="tabular-nums">{count.toLocaleString()}</strong>
         </li>
       ))}
     </ol>
     {cities.conflicts > 0 && <p>Excluded {cities.conflicts.toLocaleString()} {cities.conflicts === 1 ? 'address' : 'addresses'} because rows disagree on location.</p>}
-    <p>Radius searches need latitude and longitude. A city name alone won’t put someone on the map.</p>
+    <p>Choose a city to explore a U.S. venue in Audience Atlas. A radius includes only contacts with coordinates across your workspace.</p>
   </section>
 }

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, useImperativeHandle } from 'react'
 import { sourceRangeLabel } from '../lib/location-source'
 import AtlasEvidence from './AtlasEvidence'
 import { MapPin, Loader2, X, Search, LocateFixed, Users, ChevronDown, ChevronUp } from 'lucide-react'
@@ -94,10 +94,12 @@ function AnimatedStat({ value }) {
 export default function GeoFilter({
   onChange, onClear, loading = false, active = false, subscribers = [], total = null,
   clusters = null, inRange = null, summaryLoading = false, onPreview = null,
-  defaultOpen = false, initialLocations = [], emailEligibleInRange = null, coverage = null, sourceFiltered = false, atlas = false,
+  searchRef = null, defaultOpen = false, initialLocations = [], emailEligibleInRange = null, coverage = null, sourceFiltered = false, atlas = false,
 }) {
   // The Contacts page owns applied radius persistence; the demo has no storage.
   const [open, setOpen] = useState(() => defaultOpen || initialLocations.length > 0)
+  const searchInput = useRef(null)
+  const [reviewCity, setReviewCity] = useState(false)
   const [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState([])
   const [searching, setSearching] = useState(false)
@@ -213,13 +215,33 @@ export default function GeoFilter({
   const resetSearch = useCallback(() => {
     searchVersion.current += 1
     clearTimeout(searchTimer.current)
+    setReviewCity(false)
     setQuery('')
     setSuggestions([])
     setSearching(false)
     setSearchFailed(false)
   }, [])
 
+  // Imported labels are untrusted text. Keep them local until the operator searches.
+  useImperativeHandle(searchRef, () => ({
+    openCity(label) {
+      resetSearch()
+      placementVersion.current += 1
+      setGeoLocating(false)
+      setQuery(label)
+      setReviewCity(true)
+      setOpen(true)
+      requestAnimationFrame(() => {
+        const input = searchInput.current
+        if (!input) return
+        input.focus({ preventScroll: true })
+        input.scrollIntoView({ block: 'center' })
+      })
+    },
+  }), [resetSearch])
+
   const handleQueryChange = useCallback((value) => {
+    setReviewCity(false)
     const version = ++searchVersion.current
     clearTimeout(searchTimer.current)
     setQuery(value)
@@ -284,6 +306,11 @@ export default function GeoFilter({
 
   // Press Enter to add the top suggestion
   function handleKeyDown(e) {
+    if (reviewCity && e.key === 'Enter') {
+      e.preventDefault()
+      if (!e.nativeEvent.isComposing && query.trim().length >= 3) handleQueryChange(query)
+      return
+    }
     if (e.key === 'Enter' && !searching && suggestions.length) {
       e.preventDefault()
       addLocation(suggestions[0])
@@ -731,9 +758,10 @@ export default function GeoFilter({
                 </span>
                 <input
                   type="text"
+                  ref={searchInput}
                   aria-label="Search city, place or ZIP"
                   value={query}
-                  onChange={e => handleQueryChange(e.target.value)}
+                  onChange={e => reviewCity ? setQuery(e.target.value) : handleQueryChange(e.target.value)}
                   onKeyDown={handleKeyDown}
                   disabled={locations.length >= MAX_LOCATIONS}
                   placeholder={locations.length >= MAX_LOCATIONS ? `Max ${MAX_LOCATIONS} locations` : 'e.g. Los Angeles, CA or 90012'}
@@ -752,6 +780,19 @@ export default function GeoFilter({
               </button>
             </div>
 
+            {reviewCity && (
+              <div className="mt-2 space-y-2">
+                {locations.length >= MAX_LOCATIONS ? <p role="status">Remove an area before adding another city.</p> : <>
+                  <p className="text-sm">Check the city from your CSV or enter a U.S. venue ZIP. Pick a result, then set the radius.</p>
+                  {locations.length > 0 && <p className="text-sm">This will add an area alongside the ones already on your map.</p>}
+                  <button type="button" disabled={query.trim().length < 3} onClick={() => handleQueryChange(query)}
+                    className="min-h-11 px-4 py-2 border-3 border-brutal-fg bg-brutal-yellow font-bold text-sm disabled:opacity-50">
+                    Search U.S. map
+                  </button>
+                </>}
+                <button type="button" onClick={resetSearch} className="min-h-11 px-3 text-sm underline">Cancel search</button>
+              </div>
+            )}
             {/* Suggestions */}
             {suggestions.length > 0 && (
               <ul className="mt-2 border-3 border-brutal-fg divide-y divide-brutal-fg/15 bg-white animate-fade-in">
@@ -770,7 +811,7 @@ export default function GeoFilter({
               </ul>
             )}
             {searching && <p role="status" className="mt-1.5 text-xs text-brutal-muted">Looking up places…</p>}
-            {!searching && query.trim().length >= 3 && suggestions.length === 0 && (
+            {!reviewCity && !searching && query.trim().length >= 3 && suggestions.length === 0 && (
               <p className="mt-1.5 text-[10px] font-bold text-brutal-red uppercase tracking-wider">
                 {searchFailed
                   ? 'Lookup unavailable - check your connection and try again'
