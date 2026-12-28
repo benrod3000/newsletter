@@ -27,8 +27,8 @@ Read only the prompt aloud. Press Return in the terminal and give the participan
 ## Score privately
 
 - Record the time to the first draft save and the exact-list result printed in the terminal. A save within 300 seconds alone is insufficient.
-- Inspect the draft before closing. It needs a presale subject and message, and the saved list must contain all four local contacts. Selecting everyone fails even if the count happens to match.
+- Inspect the draft before closing. It needs a presale subject and message, and the saved list must contain all four local contacts. The workspace also contains one distant contact and one without coordinates. Neither belongs on the LA list. Selecting everyone fails.
 - Listen for two eligible recipients. One other contact is pending and one unsubscribed. List membership does not grant permission. The count is a fixture, not a delivery prediction.
 - Note the first unclear label or action, whether help was given and whether the participant finished. Record no names, emails or draft text. Restart for each participant.
 
-The automated smoke check uses the same fixture at 375 and 1280 pixels and reopens the saved draft. It does not measure human timing, first arrival, sign-in, radius discovery, real-device accessibility or actual sending.
+The automated smoke check starts on the dashboard, opens Audience Atlas, uses a simulated ZIP 90012 lookup, applies 25 miles and uses the same fixture at 375 and 1280 pixels and reopens the saved draft. It does not measure human timing, first arrival, sign-in, radius discovery, real-device accessibility or actual sending.

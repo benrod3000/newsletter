@@ -27,10 +27,15 @@ def check(browser, width, role, rehearsal=None):
     members = {}
     saved_at = []
     if rehearsal:
+        far, unknown = local[4:6]
+        far.update(latitude=45.52, longitude=-122.68, city="Portland")
+        unknown.update(latitude=None, longitude=None)
         local = local[:4]
+        for row in local:
+            row.update(latitude=34.0522, longitude=-118.2437, city="Los Angeles")
         local[2].update(confirmed=False)
         local[3].update(suppressed=True, suppressed_reason="unsubscribe")
-        rows.extend(local)
+        rows.extend([*local, far, unknown])
         page.context.route_web_socket("**/*", lambda socket: socket.close())
     page.on("pageerror", lambda exc: errors.append(str(exc)[:140]))
 
@@ -38,6 +43,9 @@ def check(browser, width, role, rehearsal=None):
         req = route.request
         u = urlparse(req.url)
         p = u.path
+        if rehearsal and u.hostname == "api.zippopotam.us" and p == "/us/90012":
+            return route.fulfill(headers=cors,json={"places":[{"place name":"Los Angeles",
+                "state":"California","latitude":"34.0522","longitude":"-118.2437"}]})
         if u.hostname == "preview.test":
             if p in ("/audience-discovery.html", "/audience-discovery.css",
                      "/audience-discovery.js", "/audience-discovery-core.js"):
@@ -145,6 +153,18 @@ def check(browser, width, role, rehearsal=None):
                 data["email_eligible"] = 2 if rehearsal else 386
         if p.endswith(("/subscribers", "/subscribers/geo-summary")) and parse_qs(u.query).get("coordinate_source")==["missing"]:
             data["coordinate_source"]="missing"
+        if rehearsal:
+            params = parse_qs(u.query)
+            if p.endswith("/analytics"):
+                data["data"].update(located_subscribers=5, reachable_email_subscribers=4)
+            elif p.endswith("/subscribers/geo-summary"):
+                data = {"clusters":[{"lat":34.0522,"lng":-118.2437,"total":4},
+                                    {"lat":45.52,"lng":-122.68,"total":1}],
+                        "coverage":{"total":6,"located":5}}
+                if params.get("areas") in ([area], ["34.0522,-118.2437,10"]):
+                    data.update(inRange=4, emailEligibleInRange=2)
+            elif p.endswith("/subscribers") and "areas" in params and params["areas"] != [area]:
+                return route.fulfill(status=400,headers=cors,json={"error":"Use ZIP 90012 and 25 miles in this exercise."})
         return route.fulfill(json=data,headers=cors)
 
     if rehearsal:
@@ -155,7 +175,19 @@ def check(browser, width, role, rehearsal=None):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,page.url)
     try:
         if rehearsal:
-            page.goto(base+"/subscribers?area="+area)
+            if rehearsal == "smoke":
+                page.goto(base)
+                page.get_by_role("link",name="Manage contacts",exact=True).click()
+                atlas = page.get_by_role("region",name="Audience Atlas")
+                atlas.get_by_role("button",name="Audience Atlas").click()
+                atlas.get_by_label("Search city, place or ZIP").fill("90012")
+                atlas.get_by_role("button",name="Los Angeles, California 90012").click()
+                atlas.get_by_role("button",name="25 mi",exact=True).click()
+                expect(atlas.get_by_label("Radius in miles")).to_have_value("25")
+                fits()
+                atlas.get_by_role("button",name="Apply to Contacts",exact=True).click()
+            else:
+                page.goto(base+"/subscribers?area="+area)
             receipt = page.get_by_role("region",name="Audience Receipt")
             for count in ("4", "2"):
                 expect(receipt.get_by_text(count, exact=True)).to_be_visible()
