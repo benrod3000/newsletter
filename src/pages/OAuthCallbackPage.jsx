@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../stores/authStore";
 
@@ -6,16 +6,25 @@ export default function OAuthCallbackPage() {
   const navigate = useNavigate();
   const setAuth = useAuthStore((s) => s.setAuth);
 
+  const handled = useRef(false);
+
   useEffect(() => {
+    if (handled.current) return;
+    handled.current = true;
     const hash = window.location.hash.substring(1);
     const params = new URLSearchParams(hash);
-    const token = params.get("token");
-    const workspaceId = params.get("workspaceId");
-    const email = params.get("email");
-    const role = params.get("role");
+    // Only consume a complete, unambiguous workspace response. Never infer a role.
+    const field = (name) => {
+      const values = params.getAll(name);
+      return values.length === 1 && values[0].trim() ? values[0] : null;
+    };
+    const token = field("token");
+    const workspaceId = field("workspaceId");
+    const email = field("email");
+    const role = field("role");
 
-    if (token && workspaceId && email) {
-      setAuth({ token, workspaceId, email, role: role || "owner" });
+    if (token && workspaceId && email && ["owner", "editor", "viewer"].includes(role)) {
+      setAuth({ token, workspaceId, email, role });
       navigate("/dashboard", { replace: true });
     } else {
       navigate("/login?oauth_error=missing_params", { replace: true });
