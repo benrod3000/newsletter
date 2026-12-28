@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 28, 2026',
       items: [
         {
+          title: 'When Resend doesn’t answer',
+          body: 'Resend can accept an email just before the connection drops. Veloce used to mark some of those attempts as failed. Now a broadcast retry uses the same delivery ID for that person. If the answer is still unclear, check the broadcast’s delivery report before sending again.',
+        },
+      ],
+    },
+    {
+      date: 'December 28, 2026',
+      items: [
+        {
           title: 'Three ways to get started',
           body: 'If you already have a list, import it. If you’re starting from scratch, make a signup form. If you’re just looking around, try the LA presale with sample contacts. All three options are together on your first screen.',
         },
