@@ -57,10 +57,27 @@ const supported = new Set([
   "utm_campaign", "postal_code", "latitude", "longitude",
 ]);
 
+// Group only the labels supplied by the file. Never derive a map point from a city.
+function citySummary(seen) {
+  const places = new Map();
+  let labeled = 0, conflicts = 0;
+  for (const { place } of seen.values()) {
+    if (place === null) { conflicts++; continue; }
+    if (!place) continue;
+    labeled++;
+    const entry = places.get(place.key);
+    if (entry) entry.count++;
+    else places.set(place.key, { label: place.label, count: 1 });
+  }
+  const top = [...places.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'en')).slice(0, 3);
+  return { total: seen.size, labeled, conflicts, top };
+}
+
 // Preview and upload use the same logical records. Never infer consent from a file.
 export function prepareCsv(text, maxRows = 5000) {
   if (!text.trim()) return null;
   const seen = new Map();
+  let cityColumns;
   let emailIndex = -1, invalid = 0, duplicates = 0, ignored = [], columns = 0;
   const invalidRows = [], duplicateRows = [], restrictionRows = [], restrictedPairs = [];
   let restricted = 0, restrictionColumns = [];
@@ -78,6 +95,7 @@ export function prepareCsv(text, maxRows = 5000) {
         if (new Set(keys).size !== keys.length)
           throw new Error("Two columns have the same name. Rename one before importing.");
         columns = keys.length;
+        if (keys.includes("city")) cityColumns = ["city", "region", "country"].map(key => keys.indexOf(key));
         restrictionColumns = keys.flatMap((key, index) => {
           const name = flag(key);
           if (["status", "subscriptionstatus", "emailstatus", "marketingstatus"].includes(name))
@@ -112,9 +130,19 @@ export function prepareCsv(text, maxRows = 5000) {
           prior.flagged = true;
         }
       } else seen.set(email, { first: record, limited, flagged: false });
+      if (cityColumns) {
+        const parts = cityColumns.map(index => (fields[index] || "").replace(/\s+/g, " ").trim());
+        // Avoid displaying contact addresses accidentally mapped into a place column.
+        if (parts[0] && parts.every(value => value.length <= 100 && !value.includes("@"))) {
+          const contact = seen.get(email);
+          const key = JSON.stringify(parts).toLowerCase();
+          if (contact.place === undefined) contact.place = { key, label: parts.filter(Boolean).join(", ") };
+          else if (contact.place?.key !== key) contact.place = null;
+        }
+      }
       return true;
     });
-    return { ...result, unique: seen.size, invalid, invalidRows, duplicates, duplicateRows, restricted, restrictionRows, restrictedPairs, ignored };
+    return { ...result, cities: cityColumns ? citySummary(seen) : null, unique: seen.size, invalid, invalidRows, duplicates, duplicateRows, restricted, restrictionRows, restrictedPairs, ignored };
   } catch (error) {
     return { error: invalid && !seen.size && error.message.startsWith("CSV needs")
       ? "No valid email addresses found. Check the email column." : error.message };

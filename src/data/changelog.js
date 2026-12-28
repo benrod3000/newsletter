@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 28, 2026',
       items: [
         {
+          title: 'Which cities show up most in your CSV?',
+          body: 'Say Los Angeles shows up 200 times in your CSV. How many different email addresses is that? After an import, you’ll see the top three cities in the file, with each address counted once. If two rows disagree on where someone lives, I leave that address out of the city counts. Use Audience Atlas to check who you can email within 25 miles of a venue.',
+        },
+      ],
+    },
+    {
+      date: 'December 28, 2026',
+      items: [
+        {
           title: 'When Resend doesn’t answer',
           body: 'Resend can accept an email just before the connection drops. Veloce used to mark some of those attempts as failed. Now a broadcast retry uses the same delivery ID for that person. If the answer is still unclear, check the broadcast’s delivery report before sending again.',
         },

@@ -12,7 +12,7 @@ import { relativeTime } from '../../lib/time'
 import GeoFilter from '../../components/GeoFilter'
 import AudienceCompare from '../../components/AudienceCompare'
 import ListDraftAction from '../../components/ListDraftAction'
-import ImportAudienceSummary from '../../components/ImportAudienceSummary'
+import ImportAudienceSummary, { CsvCities } from '../../components/ImportAudienceSummary'
 import AudienceReceipt from '../../components/AudienceReceipt'
 import { validateContactPage, collectMatchingContactIds, populateNewList } from '../../lib/filtered-contact-ids'
 import ContactPagination from '../../components/ContactPagination'
@@ -658,7 +658,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
         }
         setImportProgress({ done: i + 1, total: chunks.length, rows: rowCount })
       }
-      setImportResult(totals)
+      setImportResult({ ...totals, cities: preview.cities })
       setImportCsvText('')
       setImportConsent(false)
       setImportConfirmed(false)
@@ -952,9 +952,7 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
           )}
           {importResult && (
             <div className="border border-brutal-fg p-3 bg-brutal-bg text-sm">
-              {!importResult.error && importResult.processed + importResult.existing > 0 && (
-                <p className="mb-2">The import didn’t create a list. To draft for a group, select contacts below and choose <strong>Add to List</strong>, then <strong>+ New list from selection</strong>. You’ll review email eligibility before sending.</p>
-              )}
+              {!importResult.error && <h3 className="font-heading text-xl uppercase mb-1">Import complete</h3>}
               {importResult.error && <p role="alert" className="mb-2 font-bold">{importResult.error}</p>}
               <span className="font-bold">New contacts: {importResult.processed.toLocaleString()}</span>
               {importResult.existing > 0 && (
@@ -968,7 +966,13 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
                 <span className="text-brutal-muted ml-3">Import warnings: {importResult.skipped.toLocaleString()}</span>
               )}
               {!importResult.error && importResult.processed + importResult.existing > 0 && (
-                <ImportAudienceSummary workspaceId={workspaceId} />
+                <>
+                  <CsvCities cities={importResult.cities} />
+                  <ImportAudienceSummary workspaceId={workspaceId} />
+                </>
+              )}
+              {!importResult.error && importResult.processed + importResult.existing > 0 && (
+                <p className="mt-3 border-t border-neutral-300 pt-3">The import didn’t create a list. To draft for a group, select contacts below and choose <strong>Add to List</strong>, then <strong>+ New list from selection</strong>. You’ll review email eligibility before sending.</p>
               )}
             </div>
           )}
