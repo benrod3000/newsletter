@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import DemoPage from './Demo'
+import AudienceLens from '../components/AudienceLens'
 
 vi.mock('../components/GeoFilter', () => ({
   default: ({ onChange }) => <button onClick={() => onChange({ locations: [{ lat: 34.0522, lng: -118.2437, radius: 1 }] })}>Apply sample radius</button>,
@@ -278,12 +279,26 @@ it('narrows the LA presale by recorded clicks and carries the selection to revie
   renderDemo()
   const filter = screen.getByLabelText('Only fans who clicked')
   expect(filter).not.toBeChecked()
+  const summary = screen.getByText('144 selected').closest('[role="status"]')
+  expect(summary).toHaveTextContent('144 of 200')
+  fireEvent.click(filter)
+  expect(summary).toHaveTextContent('36 selected · Only fans who clicked. 144 of 200')
+  fireEvent.click(filter)
+  expect(summary).toHaveTextContent('144 selected · 144 of 200')
   fireEvent.click(filter)
   expect(screen.getByText('eligible contacts').parentElement).toHaveTextContent('36 eligible contacts')
   fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+  expect(summary).toHaveTextContent('12 selected')
   expect(screen.getByText('eligible contacts').parentElement).toHaveTextContent('12 eligible contacts')
   fireEvent.click(screen.getByRole('button', { name: 'Review this audience' }))
   expect(screen.getByRole('option', { name: /LA presale · clicked · 10 mi/ }).selected).toBe(true)
   expect(screen.getByText('12')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Simulate broadcast' })).toBeDisabled()
+})
+
+
+it('keeps review disabled when no sample contacts qualify', () => {
+  render(<AudienceLens contacts={[]} onReview={vi.fn()} />)
+  expect(screen.getByRole('status')).toHaveTextContent('0 selected')
+  expect(screen.getByRole('button', { name: 'Review this audience' })).toBeDisabled()
 })
