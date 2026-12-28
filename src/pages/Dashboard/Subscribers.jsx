@@ -12,6 +12,7 @@ import { relativeTime } from '../../lib/time'
 import GeoFilter from '../../components/GeoFilter'
 import AudienceCompare from '../../components/AudienceCompare'
 import ListDraftAction from '../../components/ListDraftAction'
+import ImportAudienceSummary from '../../components/ImportAudienceSummary'
 import AudienceReceipt from '../../components/AudienceReceipt'
 import { validateContactPage, collectMatchingContactIds, populateNewList } from '../../lib/filtered-contact-ids'
 import ContactPagination from '../../components/ContactPagination'
@@ -965,6 +966,9 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
               {importResult.invalid > 0 && <span className="ml-3">Invalid email records excluded: {importResult.invalid.toLocaleString()}</span>}
               {importResult.skipped > 0 && (
                 <span className="text-brutal-muted ml-3">Import warnings: {importResult.skipped.toLocaleString()}</span>
+              )}
+              {!importResult.error && importResult.processed + importResult.existing > 0 && (
+                <ImportAudienceSummary workspaceId={workspaceId} />
               )}
             </div>
           )}

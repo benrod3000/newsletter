@@ -75,10 +75,10 @@ function Sparkline({ points }) {
 
 export default function DashboardHome() {
   const { email, workspaceId, role, workspaceName } = useAuthStore()
-  return <WorkspaceHome key={JSON.stringify([workspaceId, email, role])} email={email} workspaceId={workspaceId} role={role} workspaceName={workspaceName} />
+  return <WorkspaceHome key={JSON.stringify([workspaceId, email, role])} workspaceId={workspaceId} role={role} workspaceName={workspaceName} />
 }
 
-function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
+function WorkspaceHome({ workspaceId, role, workspaceName }) {
   const ref = useRef(null)
   const [stats, setStats] = useState(null)
   const [activities, setActivities] = useState([])
@@ -365,16 +365,9 @@ function WorkspaceHome({ email, workspaceId, role, workspaceName }) {
       {/* Greeting */}
       <div className="space-y-2">
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight">
-          {greeting()}, <span className="text-brutal-green">{email?.split('@')[0] || 'there'}</span>.
+          {emptyStart ? 'Welcome to Veloce' : greeting()}
         </h1>
-        <p className="text-sm text-neutral-600">
-          {/* Signup asks for a workspace name, so the first screen after it
-              should show that the answer was kept. Sessions predating this, and
-              OAuth sign-ins, have no name stored and fall back. */}
-          {workspaceName
-            ? `Here's what's happening in ${workspaceName}.`
-            : "Here's what's happening in your workspace."}
-        </p>
+        {workspaceName && <p className="text-sm text-neutral-600 break-words">{workspaceName}</p>}
       </div>
 
       {/* Error */}
