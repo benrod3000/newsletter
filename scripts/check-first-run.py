@@ -1,6 +1,8 @@
 """Exercise the built SPA with isolated synthetic API responses only."""
 import json
 import os
+import sys
+import time
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
@@ -10,7 +12,7 @@ base = "https://preview.test/dashboard"
 cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*",
         "Access-Control-Allow-Methods": "POST,GET,OPTIONS"}
 
-def check(browser, width, role):
+def check(browser, width, role, rehearsal=None):
     missing_total = False
     page = browser.new_page(viewport={"width":width,"height":820}, service_workers="block")
     page.set_default_timeout(7000)
@@ -22,6 +24,14 @@ def check(browser, width, role):
     local = [{"id":f"55555555-5555-4555-8555-{i:012d}","email":f"fan{i}@example.invalid","confirmed":i<386} for i in range(501)]
     click_saves = []
     rows, writes, exports, errors = [], [], [], []
+    members = {}
+    saved_at = []
+    if rehearsal:
+        local = local[:4]
+        local[2].update(confirmed=False)
+        local[3].update(suppressed=True, suppressed_reason="unsubscribe")
+        rows.extend(local)
+        page.context.route_web_socket("**/*", lambda socket: socket.close())
     page.on("pageerror", lambda exc: errors.append(str(exc)[:140]))
 
     def handle(route):
@@ -32,7 +42,7 @@ def check(browser, width, role):
             if p in ("/audience-discovery.html", "/audience-discovery.css",
                      "/audience-discovery.js", "/audience-discovery-core.js"):
                 return route.fulfill(path=p[1:])
-            if p.startswith("/assets/") and Path(p[1:]).is_file():
+            if p.startswith("/assets/") and Path(p[1:]).resolve().is_relative_to(Path("assets").resolve()) and Path(p[1:]).is_file():
                 return route.fulfill(path=p[1:])
             if p.startswith("/dashboard") or p in ("/docs", "/demo", "/docs/changelog", "/docs/quickstart", "/docs/faq"):
                 return route.fulfill(path="index.html")
@@ -43,21 +53,32 @@ def check(browser, width, role):
         data = {"data":{}, "campaigns":[], "lists":[], "filters":[], "users":[], "logs":[]}
         search = parse_qs(u.query).get("search", [""])[0]
         if req.method != "GET":
+            if rehearsal and (req.method != "POST" or not (
+                p.endswith(("/campaigns", "/subscriber-lists")) or
+                any(p.endswith("/subscriber-lists/"+key+"/members") for key in members)
+            )):
+                return route.abort()
             if p.endswith("/click-audience") and req.method == "POST":
                 click_saves.append(req.post_data_json)
                 return route.fulfill(status=201,headers=cors,json={"list_id":"list","added":6})
             writes.append(p)
             if p.endswith("/campaigns") and req.method == "POST":
+                saved_at.append(time.monotonic())
                 drafts.append({**req.post_data_json, "id":f"33333333-3333-4333-8333-{len(drafts)+1:012d}",
                                "status":"draft","sent_count":0,"created_at":"2026-12-25T12:00:00Z"})
                 return route.fulfill(status=201,headers=cors,json=drafts[-1])
             if p.endswith("/subscriber-lists") and req.method == "POST":
                 lists.append({"id":f"44444444-4444-4444-8444-{len(lists)+1:012d}",
                               "workspace_id":ws,"name":req.post_data_json["name"]})
+                if rehearsal:
+                    members[lists[-1]["id"]] = []
                 return route.fulfill(status=201,headers=cors,json=lists[-1])
             if lists and p.endswith("/subscriber-lists/"+lists[-1]["id"]+"/members"):
                 ids = req.post_data_json["subscriber_ids"]
                 batches.append(ids)
+                if rehearsal:
+                    members[lists[-1]["id"]].extend(ids)
+                    return route.fulfill(headers=cors,json={"ok":True,"added":len(ids)})
                 partial = (len(lists)==1 and len(batches)==2) or lists[-1]["name"]=="Incomplete selection"
                 if partial:
                     return route.fulfill(status=500,headers=cors,json={
@@ -121,15 +142,64 @@ def check(browser, width, role):
             offset, limit = int(params.get("offset",["0"])[0]), int(params.get("limit",["1000"])[0])
             data = {"subscribers":matched[offset:offset+limit], "total":len(matched)}
             if params.get("areas")==[area] and params.get("include_email_reach")==["1"]:
-                data["email_eligible"] = 386
+                data["email_eligible"] = 2 if rehearsal else 386
         if p.endswith(("/subscribers", "/subscribers/geo-summary")) and parse_qs(u.query).get("coordinate_source")==["missing"]:
             data["coordinate_source"]="missing"
         return route.fulfill(json=data,headers=cors)
 
-    page.route("**/*", handle)
+    if rehearsal:
+        page.context.route("**/*", handle)
+    else:
+        page.route("**/*", handle)
     def fits():
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,page.url)
     try:
+        if rehearsal:
+            page.goto(base+"/subscribers?area="+area)
+            receipt = page.get_by_role("region",name="Audience Receipt")
+            for count in ("4", "2"):
+                expect(receipt.get_by_text(count, exact=True)).to_be_visible()
+            fits()
+            if rehearsal == "participant":
+                input("Read the task, then press Return to start. ")
+                start = time.monotonic()
+                if saved_at:
+                    raise RuntimeError("Activity before start. Restart the exercise.")
+                while not drafts and time.monotonic() - start < 300:
+                    page.wait_for_timeout(100)
+                if not drafts or saved_at[0] - start > 300:
+                    print("No draft saved within five minutes.")
+                    return
+                print("First save in seconds", round(saved_at[0] - start, 1))
+            else:
+                page.get_by_role("button",name="Create list from these",exact=True).click()
+                dialog = page.get_by_role("dialog",name="Create list from filter")
+                dialog.get_by_role("textbox").fill("Second night")
+                dialog.get_by_role("button",name="Create list",exact=True).click()
+                page.get_by_role("button",name="Write a broadcast",exact=True).click()
+                page.get_by_placeholder("Enter a subject line").fill("Friday presale")
+                page.locator(".ProseMirror:visible").fill("Use the code at ten.")
+                page.get_by_role("button",name="Save Draft",exact=True).click()
+            expect(page.get_by_text("Saved",exact=True)).to_be_visible()
+            draft = drafts[0]
+            target = draft.get("audience","")
+            ids = members.get(target.removeprefix("list:"), [])
+            correct = target.startswith("list:") and sorted(ids) == sorted(row["id"] for row in local)
+            if rehearsal == "participant":
+                print("Exact local list saved:", correct)
+                print("Check subject, message and explanation before closing the window.")
+                page.wait_for_event("close", timeout=0)
+                return
+            assert correct and len(drafts)==1 and len(writes)==3 and not errors, (writes,errors)
+            page.reload()
+            page.get_by_role("button",name="Edit",exact=True).first.click()
+            expect(page.locator("#broadcast-audience")).to_have_value(target)
+            expect(page.get_by_placeholder("Enter a subject line")).to_have_value("Friday presale")
+            expect(page.locator(".ProseMirror:visible")).to_contain_text("Use the code at ten.")
+            fits()
+            assert len(writes)==3 and not errors, (writes,errors)
+            print("Isolated presale draft reopened with exact list", width)
+            return
         page.goto(base+"/analytics")
         page.get_by_role("group",name="Email activity type").get_by_role("button",name="Clicks").click()
         expect(page.get_by_text("Tuesday at 6pm · 6 clicks",exact=True)).to_be_visible()
@@ -472,7 +542,8 @@ def check(browser, width, role):
         print("Handpicked list and click list guidance passed",width)
         print("First-run checks passed",width)
     except Exception:
-        print(width, role, page.url, errors, page.locator("body").inner_text()[:1050])
+        if rehearsal != "participant":
+            print(width, role, page.url, errors, page.locator("body").inner_text()[:1050])
         raise
     finally:
         page.close()
@@ -558,10 +629,18 @@ def check_startup_retry(browser, width):
         page.close()
 
 with sync_playwright() as pw:
+    if sys.argv[1:] == ["--participant"]:
+        browser = pw.chromium.launch(executable_path=os.environ["CHROME_BIN"], headless=False)
+        try:
+            check(browser,1280,"owner","participant")
+        finally:
+            browser.close()
+        sys.exit(0)
     browser = pw.chromium.launch(executable_path=os.environ["CHROME_BIN"],args=["--no-sandbox"])
     for width in [375,1280]:
         check_sign_in_return(browser,width)
         check_startup_retry(browser,width)
+        check(browser,width,"owner","smoke")
         check(browser,width,"owner")
         check(browser,width,"viewer")
     browser.close()
