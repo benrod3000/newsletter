@@ -33,6 +33,10 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'A clearer stop when sign-in is incomplete',
+          body: 'If Google or GitHub sends you back and Veloce can’t tell which workspace or role to use, you’ll see a message asking you to sign in again. An incomplete sign-in leaves your existing session alone.',
+        },
+        {
           title: 'A way back from a blank page',
           body: 'During an update, I caught a page asking for a file that was already gone. If the first script fails to load, you’ll now see a Reload page button. It retries the same address when you’re ready.',
         },
