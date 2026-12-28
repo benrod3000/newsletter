@@ -29,6 +29,27 @@ def check(browser, width, role, rehearsal=None):
     reads = []
     members = {}
     saved_at = []
+    timed = rehearsal in ("participant", "discovery")
+    milestones = {}
+    applied_areas = []
+    def mark(step):
+        if rehearsal in ("discovery", "smoke") and step not in milestones:
+            milestones[step] = time.monotonic()
+
+    def in_radius(params):
+        # Fixed ZIP 90012 fixture. The second pair is about 15 miles north.
+        raw = params.get("areas", [""])[0]
+        prefix = "34.0522,-118.2437,"
+        if not raw.startswith(prefix) or not raw[len(prefix):].isdigit():
+            return None
+        radius = int(raw[len(prefix):])
+        if not 1 <= radius <= 100:
+            return None
+        return local if radius >= 15 else [local[0],local[2]]
+
+    def eligible(matches):
+        return sum(row["confirmed"] and not row.get("suppressed",False) for row in matches)
+
     if rehearsal:
         far, unknown = local[4:6]
         far.update(latitude=45.52, longitude=-122.68, city="Portland")
@@ -36,6 +57,8 @@ def check(browser, width, role, rehearsal=None):
         local = local[:4]
         for row in local:
             row.update(latitude=34.0522, longitude=-118.2437, city="Los Angeles")
+        for i in (1,3):
+            local[i].update(latitude=34.267, city="Los Angeles County")
         local[2].update(confirmed=False)
         local[3].update(suppressed=True, suppressed_reason="unsubscribe")
         rows.extend([*local, far, unknown])
@@ -47,6 +70,7 @@ def check(browser, width, role, rehearsal=None):
         u = urlparse(req.url)
         p = u.path
         if rehearsal and u.hostname == "api.zippopotam.us" and p == "/us/90012":
+            mark("ZIP lookup")
             return route.fulfill(headers=cors,json={"places":[{"place name":"Los Angeles",
                 "state":"California","latitude":"34.0522","longitude":"-118.2437"}]})
         if u.hostname == "preview.test":
@@ -94,6 +118,7 @@ def check(browser, width, role, rehearsal=None):
                                "status":"draft","sent_count":0,"created_at":"2026-12-25T12:00:00Z"})
                 return route.fulfill(status=201,headers=cors,json=drafts[-1])
             if p.endswith("/subscriber-lists") and req.method == "POST":
+                mark("List creation")
                 lists.append({"id":f"44444444-4444-4444-8444-{len(lists)+1:012d}",
                               "workspace_id":ws,"name":req.post_data_json["name"]})
                 if rehearsal:
@@ -163,12 +188,23 @@ def check(browser, width, role, rehearsal=None):
         elif p.endswith("/subscribers"):
             matched = [row for row in rows if search in row["email"]]
             params = parse_qs(u.query)
-            if params.get("areas")==[area]:
+            if rehearsal and "areas" in params:
+                subset = in_radius(params)
+                if subset is None:
+                    return route.fulfill(status=400,headers=cors,json={"error":"Unsupported exercise location."})
+                matched = [row for row in subset if search in row["email"]]
+                applied_areas.append(params["areas"])
+                if params["areas"] == [area]:
+                    mark("25-mile contacts request")
+            elif params.get("areas")==[area]:
                 matched = local
             offset, limit = int(params.get("offset",["0"])[0]), int(params.get("limit",["1000"])[0])
             data = {"subscribers":matched[offset:offset+limit], "total":len(matched)}
-            if params.get("areas")==[area] and params.get("include_email_reach")==["1"]:
-                data["email_eligible"] = 2 if rehearsal else 386
+            if "areas" in params and params.get("include_email_reach")==["1"]:
+                if rehearsal:
+                    data["email_eligible"] = eligible(matched)
+                elif params["areas"] == [area]:
+                    data["email_eligible"] = 386
         if p.endswith(("/subscribers", "/subscribers/geo-summary")) and parse_qs(u.query).get("coordinate_source")==["missing"]:
             data["coordinate_source"]="missing"
         if rehearsal:
@@ -176,13 +212,13 @@ def check(browser, width, role, rehearsal=None):
             if p.endswith("/analytics"):
                 data["data"].update(located_subscribers=5, reachable_email_subscribers=4)
             elif p.endswith("/subscribers/geo-summary"):
-                data = {"clusters":[{"lat":34.0522,"lng":-118.2437,"total":4},
+                data = {"clusters":[{"lat":34.0522,"lng":-118.2437,"total":2},
+                                    {"lat":34.267,"lng":-118.2437,"total":2},
                                     {"lat":45.52,"lng":-122.68,"total":1}],
                         "coverage":{"total":6,"located":5}}
-                if params.get("areas") in ([area], ["34.0522,-118.2437,10"]):
-                    data.update(inRange=4, emailEligibleInRange=2)
-            elif p.endswith("/subscribers") and "areas" in params and params["areas"] != [area]:
-                return route.fulfill(status=400,headers=cors,json={"error":"Use ZIP 90012 and 25 miles in this exercise."})
+                subset = in_radius(params)
+                if subset is not None:
+                    data.update(inRange=len(subset), emailEligibleInRange=eligible(subset))
         return route.fulfill(json=data,headers=cors)
 
     if rehearsal:
@@ -222,30 +258,38 @@ def check(browser, width, role, rehearsal=None):
                 assert not writes and not errors, (writes,errors)
                 print("Read-only delivery review passed", role, width)
                 return
-            if rehearsal == "smoke":
+            if rehearsal in ("discovery","smoke"):
                 page.goto(base)
+                expect(page.get_by_role("link",name="Manage contacts",exact=True)).to_be_visible()
+                fits()
+            if rehearsal == "smoke":
                 page.get_by_role("link",name="Manage contacts",exact=True).click()
                 atlas = page.get_by_role("region",name="Audience Atlas")
                 atlas.get_by_role("button",name="Audience Atlas").click()
                 atlas.get_by_label("Search city, place or ZIP").fill("90012")
                 atlas.get_by_role("button",name="Los Angeles, California 90012").click()
+                assert eligible(in_radius({"areas":["34.0522,-118.2437,10"]})) == 1
                 atlas.get_by_role("button",name="25 mi",exact=True).click()
                 expect(atlas.get_by_label("Radius in miles")).to_have_value("25")
                 fits()
                 atlas.get_by_role("button",name="Apply to Contacts",exact=True).click()
-            else:
+            elif rehearsal == "participant":
                 page.goto(base+"/subscribers?area="+area)
-            receipt = page.get_by_role("region",name="Audience Receipt")
-            for count in ("4", "2"):
-                expect(receipt.get_by_text(count, exact=True)).to_be_visible()
-            fits()
-            if rehearsal == "participant":
+            if rehearsal != "discovery":
+                receipt = page.get_by_role("region",name="Audience Receipt")
+                for count in ("4", "2"):
+                    expect(receipt.get_by_text(count, exact=True)).to_be_visible()
+                fits()
+            if timed:
                 input("Read the task, then press Return to start. ")
                 start = time.monotonic()
-                if saved_at:
+                if saved_at or milestones:
                     raise RuntimeError("Activity before start. Restart the exercise.")
                 while not drafts and time.monotonic() - start < 300:
                     page.wait_for_timeout(100)
+                for step, stamp in milestones.items():
+                    if stamp - start <= 300:
+                        print(step, "seconds", round(stamp - start, 1))
                 if not drafts or saved_at[0] - start > 300:
                     print("No draft saved within five minutes.")
                     return
@@ -264,11 +308,14 @@ def check(browser, width, role, rehearsal=None):
             target = draft.get("audience","")
             ids = members.get(target.removeprefix("list:"), [])
             correct = target.startswith("list:") and sorted(ids) == sorted(row["id"] for row in local)
-            if rehearsal == "participant":
+            if timed:
+                if rehearsal == "discovery":
+                    print("Last radius request was 25 miles:", applied_areas[-1:] == [[area]])
                 print("Exact local list saved:", correct)
                 print("Check subject, message and explanation before closing the window.")
                 page.wait_for_event("close", timeout=0)
                 return
+            assert set(milestones) == {"ZIP lookup","25-mile contacts request","List creation"}
             assert correct and len(drafts)==1 and len(writes)==3 and not errors, (writes,errors)
             page.reload()
             page.get_by_role("button",name="Edit",exact=True).first.click()
@@ -621,7 +668,7 @@ def check(browser, width, role, rehearsal=None):
         print("Handpicked list and click list guidance passed",width)
         print("First-run checks passed",width)
     except Exception:
-        if rehearsal != "participant":
+        if not timed:
             print(width, role, page.url, errors, page.locator("body").inner_text()[:1050])
         raise
     finally:
@@ -708,10 +755,10 @@ def check_startup_retry(browser, width):
         page.close()
 
 with sync_playwright() as pw:
-    if sys.argv[1:] == ["--participant"]:
+    if sys.argv[1:] in (["--participant"], ["--discovery"]):
         browser = pw.chromium.launch(executable_path=os.environ["CHROME_BIN"], headless=False)
         try:
-            check(browser,1280,"owner","participant")
+            check(browser,1280,"owner",sys.argv[1][2:])
         finally:
             browser.close()
         sys.exit(0)
