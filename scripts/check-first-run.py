@@ -24,6 +24,9 @@ def check(browser, width, role, rehearsal=None):
     local = [{"id":f"55555555-5555-4555-8555-{i:012d}","email":f"fan{i}@example.invalid","confirmed":i<386} for i in range(501)]
     click_saves = []
     rows, writes, exports, errors = [], [], [], []
+    review_id = "77777777-7777-4777-8777-777777777777"
+    review_path = f"/api/clients/{ws}/campaigns/{review_id}/reconciliation"
+    reads = []
     members = {}
     saved_at = []
     if rehearsal:
@@ -60,6 +63,21 @@ def check(browser, width, role, rehearsal=None):
             return route.fulfill(status=204,headers=cors)
         data = {"data":{}, "campaigns":[], "lists":[], "filters":[], "users":[], "logs":[]}
         search = parse_qs(u.query).get("search", [""])[0]
+        if rehearsal == "delivery":
+            if req.method != "GET":
+                writes.append((req.method,p))
+                return route.abort()
+            if p.endswith("/reconciliation"):
+                reads.append(p)
+                if p != review_path:
+                    return route.fulfill(status=404,headers=cors,json={})
+                result = {"jobId":"job","readOnly":True,"total":1,
+                          "candidates":[{"dispatch_started_at":"2026-12-25T01:00:00Z"}]}
+                if len(reads)==2:
+                    return route.fulfill(status=503,headers=cors,json={"error":"Unavailable"})
+                if len(reads)==3:
+                    result.update(total=0,candidates=[])
+                return route.fulfill(headers=cors,json=result)
         if req.method != "GET":
             if rehearsal and (req.method != "POST" or not (
                 p.endswith(("/campaigns", "/subscriber-lists")) or
@@ -175,6 +193,35 @@ def check(browser, width, role, rehearsal=None):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,page.url)
     try:
         if rehearsal:
+            if rehearsal == "delivery":
+                drafts.append({"id":review_id,"title":"Presale under review","subject":"Extra night",
+                               "status":"sending","audience":"confirmed","sent_count":1,
+                               "delivery_attempt_id":"attempt-one","created_at":"2026-12-25T01:00:00Z"})
+                page.goto(base+"/campaigns")
+                expect(page.get_by_text("Presale under review",exact=True).filter(visible=True).first).to_be_visible()
+                button = page.get_by_role("button",name="Check delivery",exact=True)
+                assert not reads
+                if role == "viewer":
+                    expect(button).to_have_count(0)
+                else:
+                    button.press("Enter")
+                    warning = page.get_by_text("1 attempt needs review",exact=False)
+                    expect(warning).to_be_visible()
+                    expect(warning).to_contain_text("Check your provider’s activity before resending")
+                    fits()
+                    again = page.get_by_role("button",name="Check again",exact=True)
+                    again.click()
+                    expect(page.get_by_text("Couldn’t verify delivery",exact=False)).to_be_visible()
+                    expect(warning).to_have_count(0)
+                    again.click()
+                    clear = page.get_by_text("No unresolved attempts older than 15 minutes",exact=False)
+                    expect(clear).to_be_visible()
+                    expect(clear).to_contain_text("Recent sends may still be processing")
+                fits()
+                assert reads == ([] if role=="viewer" else [review_path]*3), reads
+                assert not writes and not errors, (writes,errors)
+                print("Read-only delivery review passed", role, width)
+                return
             if rehearsal == "smoke":
                 page.goto(base)
                 page.get_by_role("link",name="Manage contacts",exact=True).click()
@@ -672,6 +719,8 @@ with sync_playwright() as pw:
     for width in [375,1280]:
         check_sign_in_return(browser,width)
         check_startup_retry(browser,width)
+        for role in ("owner","editor","viewer"):
+            check(browser,width,role,"delivery")
         check(browser,width,"owner","smoke")
         check(browser,width,"owner")
         check(browser,width,"viewer")
