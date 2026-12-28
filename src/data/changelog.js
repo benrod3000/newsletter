@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 27, 2026',
       items: [
         {
+          title: 'Who gets the presale code?',
+          body: 'In the LA demo, 144 fans nearby can get email. Pick only the fans who clicked and the number at the top used to stay at 144. Now it shows the 36 you picked, just like the review screen.',
+        },
+      ],
+    },
+    {
+      date: 'December 27, 2026',
+      items: [
+        {
           title: 'A clearer stop when sign-in is incomplete',
           body: 'If Google or GitHub sends you back and Veloce can’t tell which workspace or role to use, you’ll see a message asking you to sign in again. An incomplete sign-in leaves your existing session alone.',
         },

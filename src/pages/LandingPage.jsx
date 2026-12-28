@@ -339,6 +339,7 @@ export default function LandingPage() {
       <Section id="workflow" padding="py-10 sm:py-14" className="scroll-mt-20 border-t border-neutral-200 bg-white">
         <div className="max-w-5xl mx-auto space-y-6">
           <h2 className="font-heading text-4xl uppercase leading-none">From signup to <span className="text-brutal-green">show night.</span></h2>
+          <p className="text-sm text-neutral-700">You can explore your audience and build a list before connecting an email provider. You’ll need one when you’re ready to send.</p>
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {HOW_IT_WORKS.map((step) => (
               <div key={step.id} className="reveal-step space-y-2.5">

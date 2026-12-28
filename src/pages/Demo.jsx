@@ -237,6 +237,6 @@ export default function DemoPage() {
       </div>
     </section>
     <a href="/audience-discovery.html" className="inline-flex items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">Analyze your own CSV privately (no upload)</a>
-    <section className="border border-neutral-200 bg-white p-6 sm:p-8 space-y-3"><h2 className="text-2xl font-heading uppercase">Stop renting your audience.</h2><p className="text-sm text-neutral-600">Build your own workspace and connect your own sending provider.</p><div className="flex flex-wrap gap-3"><Link to="/signup" className="bg-brutal-yellow border border-brutal-fg px-4 py-2 font-semibold text-sm">Create Free Account</Link><Link to="/docs/quickstart" className="border border-neutral-300 px-4 py-2 text-sm">Read the quickstart</Link></div></section>
+    <section className="border border-neutral-200 bg-white p-6 sm:p-8 space-y-3"><h2 className="text-2xl font-heading uppercase">Stop renting your audience.</h2><p className="text-sm text-neutral-600">The sample contacts stay here. Follow the quickstart to build a local list with your own contacts and save your first draft.</p><div className="flex flex-wrap gap-3"><Link to="/signup" className="bg-brutal-yellow border border-brutal-fg px-4 py-2 font-semibold text-sm">Create Free Account</Link><Link to="/docs/quickstart" className="border border-neutral-300 px-4 py-2 text-sm">Read the quickstart</Link></div></section>
   </div>
 }

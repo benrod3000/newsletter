@@ -69,14 +69,18 @@ export default function AudienceLens({ contacts, onReview }: { contacts: Contact
     <div className="space-y-2">
       <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brutal-green"><Target size={16} aria-hidden="true"/> Audience Lens</p>
       <h2 className="text-2xl sm:text-3xl font-heading tracking-tight">{scenarios[scenario].description}</h2>
-      <p className="text-sm text-neutral-600"><strong className="text-brutal-green">{eligible.length} of {contacts.length}</strong> sample contacts are eligible for email within {radius} {radius === 1 ? 'mile' : 'miles'} of downtown Los Angeles with these filters.</p>
+      <p role="status" aria-atomic="true" className="text-sm text-neutral-600">
+        <strong className="text-brutal-green">{recipients.length} selected</strong>{' · '}
+        {clickedOnly && 'Only fans who clicked. '}
+        <span>{eligible.length} of {contacts.length}</span> sample contacts qualify for email within {radius} {radius === 1 ? 'mile' : 'miles'} of downtown Los Angeles based on the selected location source.
+      </p>
       {scenario === 0 && <div className="border-l-4 border-brutal-green bg-white px-3 pb-3">
         <label className="flex items-center gap-2 min-h-11 cursor-pointer text-sm font-semibold">
           <input type="checkbox" className="accent-brutal-green h-4 w-4 shrink-0" checked={clickedOnly}
             onChange={e => setClickedOnly(e.target.checked)} />
           Only fans who clicked
         </label>
-        <p aria-live="polite" className="text-sm text-neutral-700">{clicked.length} of {eligible.length} eligible fans clicked at least one of the last three sample emails. Each fan counts once.</p>
+        <p className="text-sm text-neutral-700">{clicked.length} of {eligible.length} eligible fans clicked at least one of the last three sample emails. Each fan counts once.</p>
       </div>}
     </div>
     <div className="grid sm:grid-cols-3 gap-2" aria-label="Sample campaign scenarios">
@@ -94,7 +98,7 @@ export default function AudienceLens({ contacts, onReview }: { contacts: Contact
         <input id="lens-radius" aria-valuetext={radius+' miles'} type="range" min="1" max="30" step="1" value={radius} onChange={e=>setRadius(Number(e.target.value))} className="w-full accent-brutal-green"/>
         <label htmlFor="lens-source" className="block text-sm font-medium">Saved location source</label>
         <select id="lens-source" value={source} onChange={e=>setSource(e.target.value)} className="w-full border border-neutral-300 px-3 py-2 text-sm bg-white">{sources.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}</select>
-        <div className="space-y-3" aria-label="Audience selection breakdown" aria-live="polite">
+        <div className="space-y-3" aria-label="Audience selection breakdown">
           {stages.map((s,i)=><div key={s.label}><div className="flex justify-between gap-2 text-xs mb-1"><span>{s.label}</span><span className="font-semibold tabular-nums">{s.count}</span></div><div className="h-2 bg-neutral-100"><div className={`h-2 ${i===stages.length-1?'bg-brutal-green':'bg-neutral-400'}`} style={{width:(contacts.length ? s.count/contacts.length*100 : 0)+'%'}}/></div></div>)}
         </div>
         <div className="border-t border-neutral-200 pt-3"><p className="text-xs text-neutral-600">{missing} contacts lack coordinates. {excluded} matching contacts are not email eligible. Source is not proof of a home address.</p></div>
