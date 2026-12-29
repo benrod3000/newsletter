@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'A backup link for an embedded form',
+          body: 'If the form gets cut off on a phone, the signup button can disappear with it. The Squarespace guide shows where to put a separate “Open signup form” button so visitors still have a way in.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'A signup button for Squarespace',
           body: 'Want a “Get tour dates” button next to your shows? Open Embed on an active form and choose Install on Squarespace. Copy the link straight into your button. If your plan supports inline forms, you’ll find those instructions there too.',
         },

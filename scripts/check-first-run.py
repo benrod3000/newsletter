@@ -12,6 +12,97 @@ base = "https://preview.test/dashboard"
 cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*",
         "Access-Control-Allow-Methods": "POST,GET,OPTIONS"}
 
+def check_placement(browser, dashboard, width):
+    """Use the actual copied values on a synthetic host, never a third-party site."""
+    dashboard.context.grant_permissions(["clipboard-read", "clipboard-write"], origin="https://preview.test")
+    dashboard.goto(base + "/widgets")
+    dashboard.get_by_role("button", name="Embed", exact=True).click()
+    dashboard.get_by_text("Install on Squarespace", exact=True).click()
+    dashboard.get_by_role("button", name="Copy Squarespace URL").click()
+    expect(dashboard.get_by_text("Link copied. Paste it into your Squarespace button.", exact=True)).to_be_visible()
+    url = dashboard.evaluate("navigator.clipboard.readText()")
+    assert url == "https://newsletter.brod3000.com/w/tour?source=website"
+    dashboard.get_by_role("button", name="Copy Code", exact=True).click()
+    expect(dashboard.get_by_role("button", name="Copied!", exact=True)).to_be_visible()
+    code = dashboard.evaluate("navigator.clipboard.readText()")
+    assert f'src="{url}"' in code and "<script>" in code
+    assert dashboard.evaluate("document.documentElement.scrollWidth <= innerWidth"), dashboard.evaluate("[innerWidth,document.documentElement.scrollWidth]")
+
+    # The native Button is outside the Code block, even if frames are blocked.
+    for mode in ("button", "inline", "stripped", "blocked"):
+        ctx = browser.new_context(viewport={"width":width,"height":820}, service_workers="block")
+        page = ctx.new_page()
+        page.set_default_timeout(9000)
+        posts, loads = [], []
+        embed = "" if mode == "button" else code
+        if mode == "stripped":
+            embed = code.split("<script>", 1)[0]
+        host = f'<!doctype html><main>{embed}<a href="{url}">Get tour dates</a></main>'
+
+        def intercept(route):
+            req = route.request
+            u = urlparse(req.url)
+            if req.url == "https://placement.test/":
+                return route.fulfill(content_type="text/html", body=host)
+            if req.url == url:
+                framed = req.frame != page.main_frame
+                loads.append(framed)
+                if framed and mode == "blocked":
+                    return route.abort()
+                return route.fulfill(path="index.html")
+            if u.hostname == "newsletter.brod3000.com" and u.path.startswith("/assets/"):
+                asset = Path(u.path[1:]).resolve()
+                if asset.is_relative_to(Path("assets").resolve()) and asset.is_file():
+                    return route.fulfill(path=asset)
+            if u.hostname == "preview-api-unconfigured.invalid":
+                if req.method == "OPTIONS":
+                    return route.fulfill(status=204, headers=cors)
+                if req.method == "POST":
+                    posts.append(req.post_data_json)
+                widget = dict(type="newsletter", headline="Tour dates", button_text="Join list",
+                    subscribe_to_list=True, success_message="Signup received", collect_location=False, size="large")
+                return route.fulfill(headers=cors, json=dict(widget=widget, ok=True, email_sent=False))
+            return route.abort()
+
+        ctx.route("**/*", intercept)
+        try:
+            page.goto("https://placement.test/")
+            assert loads == ([] if mode == "button" else [True]), loads
+            assert not posts
+            iframe = page.locator("iframe")
+            if mode in ("inline", "stripped"):
+                iframe.content_frame.locator("input[type=email]").wait_for()
+                if mode == "inline":
+                    page.wait_for_function("() => document.querySelector('iframe').style.height !== ''")
+                else:
+                    assert iframe.evaluate("el => !el.style.height")
+            if mode == "inline":
+                form = iframe.content_frame
+            else:
+                link = page.get_by_role("link", name="Get tour dates")
+                link.focus()
+                page.keyboard.press("Enter")
+                page.wait_for_url(url)
+                assert loads[-1] is False
+                form = page
+            email = form.locator("input[type=email]")
+            email.wait_for()
+            assert form.locator("html").evaluate("el => el.scrollWidth <= el.clientWidth")
+            submit = form.get_by_text("Join list", exact=True)
+            submit.click()
+            expect(submit).to_be_visible()
+            assert not posts
+            email.fill("tour@example.invalid")
+            submit.click()
+            form.get_by_text("Signup received", exact=True).wait_for()
+            assert len(posts) == 1 and posts[0]["link_source"] == "website"
+            assert posts[0]["displayed_subscription"] and not posts[0]["analytics_consent"]
+            assert "browser_latitude" not in posts[0]
+            print("Placement passed", width, mode, flush=True)
+        finally:
+            ctx.close()
+
+
 def check(browser, width, role, rehearsal=None):
     missing_total = False
     rejected_key = False
@@ -245,7 +336,7 @@ def check(browser, width, role, rehearsal=None):
             data["coordinate_source"]="missing"
         if rehearsal:
             params = parse_qs(u.query)
-            if p.endswith("/analytics"):
+            if p.endswith("/analytics") and not p.endswith("/widgets/analytics"):
                 data["data"].update(located_subscribers=5, reachable_email_subscribers=4,
                     new_subscribers=6, previous={"new_subscribers":4}, period={"days":14,"truncated":False},
                     contact_sources={"forms":3,"imports":2,"unknown":1},
@@ -271,6 +362,9 @@ def check(browser, width, role, rehearsal=None):
     def fits():
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,page.url)
     try:
+        if rehearsal == "placement":
+            check_placement(browser, page, width)
+            return
         if rehearsal:
             if rehearsal == "delivery":
                 drafts.append({"id":review_id,"title":"Presale under review","subject":"Extra night",
@@ -906,6 +1000,7 @@ with sync_playwright() as pw:
         sys.exit(0)
     browser = pw.chromium.launch(executable_path=os.environ["CHROME_BIN"],args=["--no-sandbox"])
     for width in [375,1280]:
+        check(browser,width,"owner","placement")
         check_sign_in_return(browser,width)
         check_startup_retry(browser,width)
         for role in ("owner","editor","viewer"):
