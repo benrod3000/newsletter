@@ -22,6 +22,7 @@ with sync_playwright() as pw:
     route.abort()
    page.route('**/*',handle)
    page.on('pageerror',lambda e:print(str(e)[:120]))
+   page.add_init_script("Object.defineProperty(navigator, 'clipboard', {value:undefined})")
    page.goto('https://preview.test/w/demo?source=instagram-story')
    page.locator('input[type=email]').wait_for()
    print(width,sent,page.locator('body').inner_text()[:145])
@@ -38,6 +39,13 @@ with sync_playwright() as pw:
     assert len(posts)==1
     assert page.locator('a[href="https://example.invalid/file"]').count()==1
     print('Download recovery passed',width)
+   page.get_by_role('button',name='Copy download link').click()
+   manual=page.get_by_label('Select and copy the download link')
+   manual.click()
+   assert manual.input_value()=='https://example.invalid/file'
+   assert manual.evaluate('el => el.selectionStart === 0 && el.selectionEnd === el.value.length')
+   assert len(posts)==1
+   print('Manual download link passed',width,sent)
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
    page.screenshot(path=f'../capture-{width}-{sent}.png',full_page=True)
    page.close()

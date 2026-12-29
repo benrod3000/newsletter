@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'Take the download link with you',
+          body: 'If the browser inside a social app won’t open your file, tap Copy download link and paste it into Safari or Chrome. If the app blocks copying too, I’ll show you the link so you can select it yourself. You don’t have to fill out the form twice.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'Give website signups their own label',
           body: 'I could label a link for Instagram but the same form on my site showed up as untagged. New embed code and the WordPress link now include the Website label. To use it on an existing page, copy the new code and replace the old embed. You can also uncheck the label before copying.',
         },

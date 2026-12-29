@@ -263,7 +263,7 @@ function PublicCaptureForm({ id }) {
   if (deliveryUnknown) {
     return (
       <p role="status" className="p-4 text-sm font-bold text-brutal-fg bg-brutal-bg">
-        Your request was saved. We couldn’t confirm email delivery. Check your inbox and spam folder before requesting another copy.
+        Your request was saved. We couldn’t confirm email delivery. Check your inbox and spam folder. If the file hasn’t arrived, contact the sender. Retrying this request won’t send another email.
       </p>
     )
   }
