@@ -116,7 +116,7 @@ def restricted_post(browser, button_url=fixture_button_url):
             data:{status:'publish', content}});
         return [post.status, post.content.raw];
     }""", [post_id, button_url])
-    assert published[0] == 'publish' and fixture_button_url in published[1], published
+    assert published[0] == 'publish' and button_url in published[1], published
     page.goto(reopen)
     page.wait_for_function(ready)
     page.wait_for_function("() => wp.data.select('core/block-editor').getBlocks().length > 0")
