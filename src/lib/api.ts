@@ -186,6 +186,8 @@ export const campaignsAPI = {
 // ── Lists / Segments ──
 
 export const listsAPI = {
+  emailReach: (workspaceId: string, id: string, signal: AbortSignal) =>
+    api.get(`/api/clients/${workspaceId}/subscriber-lists/${id}/members`, { params: { summary: 'email' }, signal, timeout: 15000 }),
   list: (workspaceId: string) =>
     api.get<ApiResponse>(`/api/clients/${workspaceId}/subscriber-lists`),
   create: (workspaceId: string, data: Record<string, unknown>) =>

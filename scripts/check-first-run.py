@@ -177,6 +177,10 @@ def check(browser, width, role, rehearsal=None):
             days = int(parse_qs(u.query)["days"][0])
             data = {"data":{"period":{"days":days},"subscriber_growth":[],"top_campaigns":[{"id":"tour-email","name":"LA presale","sent":100,"open_rate":20,"click_rate":9}],
                 "total_subscribers":len(rows),"reachable_email_subscribers":0,"campaigns_sent":0}}
+        elif rehearsal and p.endswith("/members") and parse_qs(u.query).get("summary")==["email"]:
+            key = p.split("/")[-2]
+            selected = [row for row in rows if row["id"] in members[key]]
+            data = {"workspace_id":ws,"list_id":key,"total":len(selected),"email_eligible":eligible(selected)}
         elif p.endswith("/subscriber-lists"):
             data = {"lists":lists + [{"id":"66666666-6666-4666-8666-666666666666","workspace_id":ws,
                                       "name":"Presale clicks","click_derived":True}]}
@@ -338,7 +342,11 @@ def check(browser, width, role, rehearsal=None):
                 expect(dialog).to_contain_text("2 currently eligible for email")
                 dialog.get_by_role("textbox").fill("Second night")
                 dialog.get_by_role("button",name="Create list",exact=True).click()
+                reach = page.get_by_role("region",name="List email eligibility")
+                expect(reach).to_contain_text("2 of 4 list contacts eligible for email")
+                fits()
                 page.get_by_role("button",name="Write a broadcast",exact=True).click()
+                expect(reach).to_contain_text("2 of 4 list contacts eligible for email")
                 page.get_by_placeholder("Enter a subject line").fill("Friday presale")
                 page.locator(".ProseMirror:visible").fill("Use the code at ten.")
                 page.get_by_role("button",name="Save Draft",exact=True).click()
@@ -359,8 +367,10 @@ def check(browser, width, role, rehearsal=None):
             assert set(milestones) == {"ZIP lookup","25-mile contacts request","List creation"}
             assert radius_ok, "Saved list missing the 25-mile contacts filter"
             assert correct and len(drafts)==1 and len(writes)==3 and not errors, (writes,errors)
+            local[0]["suppressed"] = True
             page.reload()
             page.get_by_role("button",name="Edit",exact=True).first.click()
+            expect(reach).to_contain_text("1 of 4 list contacts eligible for email")
             expect(page.locator("#broadcast-audience")).to_have_value(target)
             expect(page.get_by_placeholder("Enter a subject line")).to_have_value("Friday presale")
             expect(page.locator(".ProseMirror:visible")).to_contain_text("Use the code at ten.")

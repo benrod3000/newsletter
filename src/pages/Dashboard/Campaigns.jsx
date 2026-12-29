@@ -1,3 +1,4 @@
+import ListEmailReach from '../../components/ListEmailReach'
 import DeliveryReview from './Campaigns/DeliveryReview'
 import { useEffect, useState, useRef, useCallback, lazy, Suspense } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -93,6 +94,7 @@ function WorkspaceBroadcasts({ workspaceId, email, role, initialLists, initialAu
   const [editContent, setEditContent] = useState('')
   const [editSubject, setEditSubject] = useState('')
   const [editAudience, setEditAudience] = useState(initialAudience ?? 'confirmed')
+  const selectedList = lists.find(list => list.workspace_id === workspaceId && editAudience === `list:${list.id}`)
   const clickListSelected = lists.some(list => list.click_derived === true && editAudience === `list:${list.id}`)
   const [listsError, setListsError] = useState(null)
   const [autosaving, setAutosaving] = useState(false)
@@ -659,6 +661,7 @@ function WorkspaceBroadcasts({ workspaceId, email, role, initialLists, initialAu
                   {AUDIENCE_OPTIONS.map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
                   {lists.length > 0 && (<optgroup label="Custom Lists">{lists.map((l) => (<option key={`list:${l.id}`} value={`list:${l.id}`}>{l.name}</option>))}</optgroup>)}
                 </select>
+                {!readOnly && selectedList && <ListEmailReach workspaceId={workspaceId} listId={selectedList.id} />}
                 {listsError && (
                   <p className="text-[10px] font-bold text-brutal-red mt-1">
                     {listsError}{' '}
