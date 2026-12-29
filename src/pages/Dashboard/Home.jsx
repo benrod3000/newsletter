@@ -415,7 +415,7 @@ function WorkspaceHome({ workspaceId, role, workspaceName }) {
       )}
 
       {!loading && !error && <WorkspaceStart stats={stats} provider={provider} role={role} setupLater={emptyStart && missingKey} />}
-      {!loading && !showStartOnly && <AudienceCommandCenter stats={error ? null : stats} provider={provider} role={role} />}
+      {!loading && !showStartOnly && <AudienceCommandCenter workspaceId={workspaceId} stats={error ? null : stats} provider={provider} role={role} />}
 
       {/* KPI Grid */}
       {emptyMetrics ? null : loading ? (

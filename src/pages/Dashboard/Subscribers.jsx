@@ -103,6 +103,13 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
   // Geo-radius filter
   const [geoFilter, setGeoFilter] = useState(() => entry.explicit ? (entry.radius ?? null) : readRadiusFilter(storageKey))
   const atlasSearch = useRef(null)
+  const cityRequest = useLocation().state?.atlasCity
+  useEffect(() => {
+    if (entry.geography && !entry.radius && cityRequest?.workspaceId === workspaceId &&
+        typeof cityRequest?.label === 'string' && cityRequest.label.trim() && cityRequest.label.length <= 304) {
+      atlasSearch.current?.openCity(cityRequest.label)
+    }
+  }, [entry.geography, entry.radius, cityRequest, workspaceId])
   const [mapVersion, setMapVersion] = useState(0)
   function updateGeoFilter(filter, resetMap = false) {
     const normalized = normalizeRadiusFilter(filter)

@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 28, 2026',
       items: [
         {
+          title: 'Which cities are showing up on your list?',
+          body: 'Say you added 60 contacts in two weeks. Only 45 have a city on file, and 18 of those say San Diego. Overview shows those numbers together so you can see what’s missing. Pick San Diego to check a venue in Audience Atlas. Imports count as additions, and a city alone doesn’t tell you who can receive email.',
+        },
+      ],
+    },
+    {
+      date: 'December 28, 2026',
+      items: [
+        {
           title: 'How many people on the list can I email?',
           body: 'You saved four fans to a list and two could get your email. One unsubscribed overnight. Open the draft today and you’ll see one of four is eligible. You can refresh the count while you write. Broadcast review checks again before sending.',
         },
