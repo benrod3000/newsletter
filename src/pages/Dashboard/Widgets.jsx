@@ -6,7 +6,7 @@ import { formSources } from '../../lib/form-sources'
 import { downloadLink, mayExpire } from '../../lib/download-link'
 import CaptureRetention from '../../components/CaptureRetention'
 import { useEffect, useState, useRef } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../../stores/authStore'
 import { widgetsAPI, listsAPI } from '../../lib/api'
 import { EmptyState, LoadingState } from '../../components/ux'
@@ -145,6 +145,7 @@ function BuilderProgress({ step }) {
 }
 
 function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
+  const [setupParams] = useSearchParams()
   const canEdit = role === 'owner' || role === 'editor'
   const writeLock = useRef(false)
   const toast = useToast()
@@ -162,6 +163,9 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
   const [loadError, setLoadError] = useState(null)
   const [listsError, setListsError] = useState(null)
   const [listsLoading, setListsLoading] = useState(true)
+  const guided = canEdit && setupParams.get('setup') === 'squarespace'
+  const [creatingList, setCreatingList] = useState(false)
+  const [listNotice, setListNotice] = useState('')
   const [previewWidth, setPreviewWidth] = useState('desktop')
   const [step, setStep] = useState(0) // 0=list, 1=setup, 2=permission, 3=design, 4=review
   const [editingId, setEditingId] = useState(null)
@@ -230,6 +234,22 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
     } finally { setListsLoading(false) }
   }
 
+  async function createWebsiteList() {
+    if (!guided || lists.length || listsLoading || listsError || writeLock.current) return
+    writeLock.current = true
+    setCreatingList(true)
+    setListNotice('')
+    try {
+      await listsAPI.create(workspaceId, { name: 'Website signups' })
+    } catch {
+      setListNotice('Could not confirm list creation. Check Lists before trying again.')
+    } finally {
+      await loadLists()
+      writeLock.current = false
+      setCreatingList(false)
+    }
+  }
+
   function resetForm() {
     setForm({ ...DEFAULT_FORM })
     setEditingId(null)
@@ -240,7 +260,11 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
 
   function openNew() {
     if (!canEdit) return
-    setForm({ ...DEFAULT_FORM })
+    setForm(guided ? {
+      ...DEFAULT_FORM, type: 'newsletter', headline: 'Get email updates',
+      description: 'Sign up to receive our newsletter by email.', button_text: 'Join the list',
+      success_message: 'Thanks for signing up!', placeholder: 'you@example.com',
+    } : { ...DEFAULT_FORM })
     setEditingId(null)
     setErrors({})
     setIsDirty(false)
@@ -323,6 +347,9 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
         errs.download_url = 'Paste a full link starting with https:// or http://, without a username or password.'
       }
     }
+    if (stepNum === 2 && guided && !editingId && form.type === 'newsletter' && !form.subscribe_to_list) {
+      errs.subscribe_to_list = 'To collect newsletter signups, confirm that subscribers should join the selected list.'
+    }
     if (stepNum === 3) {
       if (!form.button_text.trim()) errs.button_text = 'Enter a button label.'
       if (!form.success_message.trim()) errs.success_message = 'Enter a success message.'
@@ -339,6 +366,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
 
   function nextStep() {
     if (step === 1 && !validateStep(1)) return
+    if (step === 2 && !validateStep(2)) return
     if (step === 3 && !validateStep(3)) return
     setStep(current => Math.min(current + 1, 4))
   }
@@ -347,6 +375,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
     e?.preventDefault()
     if (!canEdit || !workspaceId || writeLock.current || step !== 4) return
     if (!validateStep(1)) { setStep(1); return }
+    if (!validateStep(2)) { setStep(2); return }
     if (!validateStep(3)) { setStep(3); return }
     writeLock.current = true
     setSaving(true)
@@ -355,8 +384,14 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
         await widgetsAPI.update(workspaceId, editingId, form)
         toast.addToast('Capture form updated', 'success')
       } else {
-        await widgetsAPI.create(workspaceId, form)
-        toast.addToast('Capture form published. Copy its embed code.', 'success')
+        const result = await widgetsAPI.create(workspaceId, form)
+        const publishedId = result?.data?.widget?.id
+        if (guided && publishedId) {
+          setLabelWebsite(true)
+          setCopiedId(null)
+          setShowEmbed(publishedId)
+        }
+        toast.addToast(guided ? 'Form published. Open Embed to copy your Squarespace URL.' : 'Capture form published. Copy its embed code.', 'success')
       }
       setStep(0)
       resetForm()
@@ -482,6 +517,21 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
 
   return (
     <div className="dashboard-stack">
+      {guided && step === 0 && (
+        <section className="border-2 border-brutal-fg bg-white p-4 space-y-3 text-sm" aria-label="Squarespace setup">
+          <h2 className="text-xl font-bold">Add a signup button to Squarespace</h2>
+          <p>Choose an active form or create a newsletter form. For new signups, select your list and review the permission setting before publishing.</p>
+          {!listsLoading && !listsError && !lists.length && !loadError && (
+            <div>
+              <p>You’ll need a list for new signups. This creates an empty list in Veloce.</p>
+              <button type="button" disabled={creatingList} onClick={createWebsiteList} className="min-h-11 font-semibold underline">Create “Website signups” list</button>
+              {listNotice && <p role="alert">{listNotice}</p>}
+            </div>
+          )}
+          <p>Choose <strong>Embed</strong>, then <strong>Copy Squarespace URL</strong>. In Squarespace, add a Button block and paste the URL under Attach Link. Your site only changes when you edit it there.</p>
+          <Link className="inline-flex items-center min-h-11 underline" to="/dashboard">Skip setup and go to Overview</Link>
+        </section>
+      )}
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-5">
         <div>
@@ -653,6 +703,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
           <BuilderProgress step={step} />
           <div className="p-4 sm:p-6 space-y-5">
             <p className="text-sm text-neutral-600">Choose the information and permission you need. A download or feedback submission is not automatically permission for future marketing.</p>
+            {errors.subscribe_to_list && <p role="alert">{errors.subscribe_to_list}</p>}
             <label className="flex items-start gap-3 border border-neutral-300 bg-white p-4 cursor-pointer">
               <input
                 type="checkbox"
@@ -665,8 +716,9 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                   Also add them to the list
                 </span>
                 <span className="block text-xs text-neutral-600 mt-1 leading-relaxed">
-                  Off means this form delivers the file and nothing else. Turn it on only if
-                  the form tells people they are subscribing.
+                  {form.type === 'newsletter'
+                    ? 'Turn this on to add subscribers to your selected list. Make sure the form explains what they’ll receive.'
+                    : 'Turn this on only if the form tells people they are subscribing to future emails.'}
                 </span>
               </span>
             </label>
@@ -1087,7 +1139,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                       </label>
                       <p className="text-sm text-neutral-700">This choice applies to the code and both platform links below. Replace older links and embeds to change future reports. A forwarded link keeps its label.</p>
                       <WordPressInstall url={w.is_active === false ? null : embedUrl(w.id)} />
-                      {w.is_active !== false && <SquarespaceInstall url={embedUrl(w.id)} />}
+                      {w.is_active !== false && <SquarespaceInstall guided={guided} url={embedUrl(w.id)} />}
                       <pre className="bg-brutal-fg text-brutal-yellow p-4 text-xs font-mono overflow-x-auto whitespace-pre select-all">
 {buildEmbedCode(w.id, w.size, Object.keys(w.fields || { email: {} }).filter(key => key !== 'device_location').length)}
                       </pre>

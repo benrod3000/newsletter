@@ -10,12 +10,12 @@ function renderWidgets(url = '/dashboard/widgets') {
 
 const m = vi.hoisted(() => ({
   session: { workspaceId: 'a', email: 'owner@example.invalid', role: 'owner' },
-  retention: vi.fn(), widgets: vi.fn(), analytics: vi.fn(), lists: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), toast: vi.fn(),
+  retention: vi.fn(), widgets: vi.fn(), analytics: vi.fn(), lists: vi.fn(), createList: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), toast: vi.fn(),
 }))
 vi.mock('../../stores/authStore', () => ({ useAuthStore: () => m.session }))
 vi.mock('../../lib/api', () => ({
   widgetsAPI: { retention: m.retention, analytics: m.analytics, list: m.widgets, create: m.create, update: m.update, remove: m.remove },
-  listsAPI: { list: m.lists },
+  listsAPI: { list: m.lists, create: m.createList },
 }))
 vi.mock('../../components/AssetPicker', () => ({ default: () => null }))
 vi.mock('../../components/Toast', () => ({ useToast: () => ({ addToast: m.toast }) }))
@@ -430,4 +430,37 @@ it('does not offer a Squarespace link for an inactive form', async () => {
   fireEvent.click(await screen.findByRole('button', {name:'Embed'}))
   expect(screen.queryByText('Install on Squarespace')).toBeNull()
   expect(screen.queryByLabelText('Squarespace button URL')).toBeNull()
+})
+
+it('guides Squarespace setup without automatically creating a list, subscribing or publishing', async () => {
+  m.lists.mockResolvedValueOnce({data:{lists:[]}})
+  m.createList.mockResolvedValueOnce({data:{}})
+  renderWidgets('/dashboard/widgets?setup=squarespace')
+  const create = await screen.findByRole('button', {name:/Create “Website signups” list/})
+  expect(m.createList).not.toHaveBeenCalled()
+  await act(async () => { fireEvent.click(create) })
+  expect(m.createList).toHaveBeenCalledWith('a', {name:'Website signups'})
+  await startForm()
+  expect(screen.getByRole('button',{name:/build a following/i})).toHaveAttribute('aria-pressed','true')
+  fireEvent.click(screen.getByRole('button', { name: /next: permission/i }))
+  const join = screen.getByRole('checkbox', {name:/Also add them/i})
+  expect(join).not.toBeChecked()
+  fireEvent.click(screen.getByRole('button',{name:'Next: design'}))
+  expect(screen.getByText(/confirm that subscribers/)).toBeVisible()
+  fireEvent.click(join)
+  fireEvent.click(screen.getByRole('button',{name:'Next: design'}))
+  expect(screen.getByRole('button',{name:'Next: review'})).toBeVisible()
+  expect(m.create).not.toHaveBeenCalled()
+})
+
+it('opens the Squarespace link on Embed and leaves viewers out of setup', async () => {
+  m.widgets.mockResolvedValue({data:{widgets:[{id:'tour',name:'Tour',type:'newsletter'}]}})
+  renderWidgets('/dashboard/widgets?setup=squarespace')
+  fireEvent.click(await screen.findByRole('button',{name:'Embed'}))
+  expect(screen.getByLabelText('Squarespace button URL')).toBeVisible()
+  cleanup()
+  m.session.role = 'viewer'
+  renderWidgets('/dashboard/widgets?setup=squarespace')
+  await screen.findByText('Tour')
+  expect(screen.queryByRole('region',{name:'Squarespace setup'})).toBeNull()
 })

@@ -1,3 +1,4 @@
+import { signupDestination, takeSetup } from "../lib/signup-setup";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../stores/authStore";
@@ -11,6 +12,7 @@ export default function OAuthCallbackPage() {
   useEffect(() => {
     if (handled.current) return;
     handled.current = true;
+    const setup = takeSetup();
     const hash = window.location.hash.substring(1);
     const params = new URLSearchParams(hash);
     // Only consume a complete, unambiguous workspace response. Never infer a role.
@@ -25,7 +27,7 @@ export default function OAuthCallbackPage() {
 
     if (token && workspaceId && email && ["owner", "editor", "viewer"].includes(role)) {
       setAuth({ token, workspaceId, email, role });
-      navigate("/dashboard", { replace: true });
+      navigate(signupDestination(setup, role), { replace: true });
     } else {
       navigate("/login?oauth_error=missing_params", { replace: true });
     }

@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'Start with your Squarespace signup button',
+          body: 'Check “I use Squarespace” when you create your Veloce account. You’ll land in Capture Forms, where you can create a list and get the link for your button. You still sign up with email, Google or GitHub. Veloce never needs your Squarespace password.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'A backup link for an embedded form',
           body: 'If the form gets cut off on a phone, the signup button can disappear with it. The Squarespace guide shows where to put a separate “Open signup form” button so visitors still have a way in.',
         },
