@@ -20,6 +20,7 @@ export default function SquarespaceInstall({ url, guided = false }: { url: strin
             <p>An inline form shares the visitor’s IP address with Veloce when it loads. A button waits until they follow the link.</p>
           </div>
         </details>
+        <p>Changing the headline later? Edit this same form in Veloce. The original link and embed load your changes the next time someone opens the page. Button text on your site stays in Squarespace.</p>
         <p className="font-semibold">Check the published page</p>
         <p>Open it signed out on a phone and a computer. Try the button with Tab and Enter. Check the form title and make sure the submit button stays visible after a validation error. Submissions are real.</p>
         <p>Check again after a plan change. If the form disappears, shows code or gets cut off, replace the Code block with the button above.</p>
