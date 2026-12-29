@@ -381,3 +381,23 @@ it('keeps reviewed click lists out of form signup destinations', async () => {
   expect(screen.queryByRole('option',{name:'LA click review'})).toBeNull()
   expect(screen.getByRole('option',{name:'List A'})).toBeInTheDocument()
 })
+
+it('uses the same Website label in displayed code, clipboard and WordPress fallback, with an opt-out', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', {clipboard:{writeText}})
+  try {
+    m.widgets.mockResolvedValue({data:{widgets:[{id:'tour',name:'Tour',type:'newsletter'}]}})
+    renderWidgets()
+    fireEvent.click(await screen.findByRole('button',{name:'Embed'}))
+    const label = screen.getByLabelText('Label submissions as Website')
+    const base = 'https://newsletter.brod3000.com/w/tour'
+    for (const suffix of ['?source=website','']) {
+      expect(screen.getByLabelText('Hosted form link')).toHaveValue(base + suffix)
+      const code = document.querySelector('pre').textContent
+      expect(code).toContain('src="' + base + suffix + '"')
+      await act(async () => { fireEvent.click(screen.getByRole('button',{name:'Copy Code'})) })
+      expect(writeText).toHaveBeenLastCalledWith(code)
+      fireEvent.click(label)
+    }
+  } finally { vi.unstubAllGlobals() }
+})

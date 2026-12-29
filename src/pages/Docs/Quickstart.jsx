@@ -16,6 +16,7 @@ export default function Quickstart() {
       <Step number={2} title="Build an audience with permission">
         <p>Already have a list? Choose <strong>Import CSV</strong> in <strong>Getting started</strong> or open <strong>Contacts</strong>. Pick your file to preview it in your browser. Check for repeated addresses, invalid emails and columns Veloce will skip before you import.</p>
         <p>Only add people you have permission to email. Starting from scratch? Use <strong>Capture Forms</strong> to collect signups from your website. An address on file is not necessarily eligible for email.</p>
+        <p>Using the same form on your site and in an Instagram Story? Choose <strong>Embed</strong> and leave <strong>Label submissions as Website</strong> checked for your site. For the story, choose <strong>Instagram Story</strong> under Link placement and use <strong>Copy link</strong>. The label works like a sticker on a flyer. It travels with the link if someone forwards it. Replace old embed code to label future submissions.</p>
         <p>Check confirmation, marketing permission and suppression separately. A CSV import or single opt-in signup can mark someone as confirmed without verifying their inbox. Asking for a download or leaving feedback doesn’t sign someone up for unrelated broadcasts.</p>
       </Step>
       <Step number={3} title="Choose your audience">
