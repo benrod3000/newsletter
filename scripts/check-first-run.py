@@ -918,7 +918,9 @@ def check_sign_in_return(browser, width):
     def handle(route):
         u = urlparse(route.request.url)
         if u.hostname == "preview-api-unconfigured.invalid" and u.path == "/api/auth/oauth/google":
-            return route.fulfill(status=302, headers={"Location":callback + fields + "&role=owner"})
+            # Use a separate document so Playwright also intercepts the callback
+            # navigation instead of following an HTTP redirect outside the fixture.
+            return route.fulfill(content_type="text/html", body='<p>Simulated provider</p>')
         if u.hostname != "preview.test" or route.request.method != "GET":
             return route.abort()
         if u.path.startswith("/assets/") and Path(u.path[1:]).is_file():
@@ -935,6 +937,8 @@ def check_sign_in_return(browser, width):
         page.goto(origin + "/signup")
         page.get_by_role("checkbox", name="I use Squarespace").check()
         page.get_by_role("link", name="Google", exact=True).click()
+        expect(page.get_by_text("Simulated provider")).to_be_visible()
+        page.goto(callback + fields + "&role=owner")
         expect(page).to_have_url(origin + "/dashboard/widgets?setup=squarespace")
         assert page.evaluate("sessionStorage.getItem('veloce:squarespace-setup')") is None
         page.evaluate("localStorage.clear()")
