@@ -1,10 +1,11 @@
+import ContactSources, { type SourceReport } from './ContactSources'
 import RecentCities, { type CityReport } from './RecentCities'
 import { Link } from 'react-router-dom'
 import { ArrowRight, MapPin, ShieldCheck, Users, Target, FileText, Globe } from 'lucide-react'
 import { coverageMetric } from '../lib/analytics-metrics'
 import { NOT_MEASURED } from '../lib/format'
 
-type Stats = CityReport & { total_subscribers?: number | null; reachable_email_subscribers?: number | null; located_subscribers?: number | null }
+type Stats = CityReport & SourceReport & { total_subscribers?: number | null; reachable_email_subscribers?: number | null; located_subscribers?: number | null }
 type Provider = { sandbox_mode?: boolean; configured?: boolean; key_valid?: boolean | null; platform_key?: boolean }
 function validCount(n: unknown): n is number { return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 }
 export function commandCenterEvidence(stats: Stats | null) {
@@ -40,6 +41,7 @@ export default function AudienceCommandCenter({stats, provider, role, workspaceI
         </div>
         <Link to={total === 0 ? '/demo' : noCoordinates ? gapPath : '/dashboard/subscribers?view=geography'} className="inline-flex items-center gap-2 bg-brutal-yellow border border-brutal-fg px-4 py-3 text-sm font-semibold focus-visible:outline-2">{total === 0 ? 'Try the LA presale demo' : noCoordinates ? 'Review location gaps' : 'Explore Audience Atlas'} <ArrowRight size={16} aria-hidden="true"/></Link>
       </div>
+      {workspaceId && <ContactSources stats={stats} canEdit={canEdit} />}
       <RecentCities stats={stats} workspaceId={workspaceId} />
       <div className="grid sm:grid-cols-3 border-t border-neutral-200 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200">
         {[{icon:Users,label:'Contacts on file',value:total,hint:'Includes contacts not eligible for email.',coverage:null},{icon:ShieldCheck,label:'Email eligible',value:reach?.part??null,hint:'Confirmed, opted in and not suppressed. Not guaranteed delivery.',coverage:reach},{icon:MapPin,label:'Contacts with coordinates',value:location?.part??null,hint:'Both latitude and longitude are on file. This count doesn’t check their range or accuracy.',coverage:location}].map(metric=><div key={metric.label} className="p-4 sm:p-6 space-y-2 min-w-0">

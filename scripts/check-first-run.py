@@ -244,6 +244,7 @@ def check(browser, width, role, rehearsal=None):
             if p.endswith("/analytics"):
                 data["data"].update(located_subscribers=5, reachable_email_subscribers=4,
                     new_subscribers=6, previous={"new_subscribers":4}, period={"days":14,"truncated":False},
+                    contact_sources={"forms":3,"imports":2,"unknown":1},
                     recent_cities={"labeled":5,"previous_labeled":3,"top":[{"label":"Los Angeles, CA","count":la_count,"previous":2}]})
             elif p.endswith("/subscribers/geo-summary") and params.get("coordinate_source") == ["missing"]:
                 data = {"clusters":[], "coverage":{"total":1,"located":0}, "coordinate_source":"missing"}
@@ -312,6 +313,10 @@ def check(browser, width, role, rehearsal=None):
                         expect(page.get_by_text(contact["email"],exact=True)).to_have_count(0)
                     fits()
                     page.goto(base)
+                    sources = page.get_by_role("region", name="New contact sources")
+                    expect(sources.get_by_text("CSV imports", exact=True)).to_be_visible()
+                    expect(sources.get_by_text("Unknown", exact=True)).to_be_visible()
+                    expect(sources.get_by_role("link")).to_have_attribute("href", "/dashboard/widgets")
                     cities = page.get_by_role("region", name="Cities of new contacts")
                     expect(cities).to_contain_text("2 more than the previous 14 days")
                     expect(cities).to_contain_text("5 of 6 have a city on file")

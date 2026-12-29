@@ -30,6 +30,15 @@
  */
 export const CHANGELOG = [
     {
+      date: 'December 29, 2026',
+      items: [
+        {
+          title: 'How did those contacts get on your list?',
+          body: 'Say you added 60 contacts this week. You want to know how many used a signup form and how many came in with the CSV you uploaded on Monday. Overview now breaks those numbers out. If I can’t tell how someone got on the list, you’ll see them under Unknown. That can include older imports and imports without a record of permission.',
+        },
+      ],
+    },
+    {
       date: 'December 28, 2026',
       items: [
         {
