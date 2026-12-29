@@ -244,7 +244,7 @@ def check(browser, width, role, rehearsal=None):
             if p.endswith("/analytics"):
                 data["data"].update(located_subscribers=5, reachable_email_subscribers=4,
                     new_subscribers=6, previous={"new_subscribers":4}, period={"days":14,"truncated":False},
-                    recent_cities={"labeled":5,"top":[{"label":"Los Angeles, CA","count":la_count}]})
+                    recent_cities={"labeled":5,"previous_labeled":3,"top":[{"label":"Los Angeles, CA","count":la_count,"previous":2}]})
             elif p.endswith("/subscribers/geo-summary") and params.get("coordinate_source") == ["missing"]:
                 data = {"clusters":[], "coverage":{"total":1,"located":0}, "coordinate_source":"missing"}
                 if in_radius(params) is not None:
@@ -316,6 +316,8 @@ def check(browser, width, role, rehearsal=None):
                     expect(cities).to_contain_text("2 more than the previous 14 days")
                     expect(cities).to_contain_text("5 of 6 have a city on file")
                     expect(cities.get_by_role("link")).to_contain_text("3 contacts")
+                    expect(cities.get_by_role("link")).to_contain_text("2 in the previous 14 days · 1 more")
+                    expect(cities).to_contain_text("3 of 4 had a city on file")
                     cities.get_by_role("link",name="Explore in Audience Atlas",exact=False).click()
                     expect(atlas.get_by_label("Search city, place or ZIP")).to_have_value("Los Angeles, CA")
                     expect(atlas.get_by_role("button",name="Search U.S. map")).to_be_visible()

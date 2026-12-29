@@ -5,7 +5,7 @@ export type CityReport = {
   new_subscribers?: number
   previous?: {new_subscribers?: number}
   period?: {days?: number; truncated?: boolean}
-  recent_cities?: {labeled: number; top: {label: string; count: number}[]} | null
+  recent_cities?: {labeled: number; previous_labeled?: number; top: {label: string; count: number; previous?: number}[]} | null
 }
 
 const valid = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
@@ -22,6 +22,11 @@ export default function RecentCities({stats,workspaceId}: {stats: CityReport | n
       !valid(row.count) || row.count < 2) ||
     report.top.reduce((sum,row) => sum + row.count, 0) > report.labeled) return null
 
+  const covered = report.previous_labeled
+  const compare = valid(prior) && valid(covered) && covered > 0 && covered <= prior &&
+    report.top.every(row => valid(row.previous)) &&
+    report.top.reduce((sum,row) => sum + (row.previous ?? 0), 0) <= covered
+
   const period = days === 1 ? 'day' : days.toLocaleString() + ' days'
   const change = valid(prior) ? total - prior : null
   return <section aria-label="Cities of new contacts" className="border-t border-neutral-200 px-4 sm:px-6 py-4">
@@ -30,16 +35,27 @@ export default function RecentCities({stats,workspaceId}: {stats: CityReport | n
       {change !== null && change !== 0 && <>, {Math.abs(change).toLocaleString()} {change > 0 ? 'more' : 'fewer'} than the previous {period}</>}.
       {' '}Includes imports.</p>
     <ol className="my-2 divide-y divide-neutral-200">
-      {report.top.map(({label,count},i) => <li key={i}>
+      {report.top.map(({label,count,previous},i) => <li key={i}>
         <Link to="/dashboard/subscribers?view=geography" state={{atlasCity:{workspaceId,label}}}
           className="flex items-center gap-3 min-h-11 py-2 text-sm text-brutal-green font-semibold underline-offset-2 hover:underline focus-visible:outline-2">
           <span className="sr-only">Explore in Audience Atlas </span>
-          <bdi className="flex-1 min-w-0 [overflow-wrap:anywhere]">{label}</bdi>
+          <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">
+            <bdi>{label}</bdi>
+            {compare && valid(previous) && <span className="block text-xs font-normal text-neutral-700">
+              {previous.toLocaleString()} in the previous {period} · {difference(count, previous)}
+            </span>}
+          </span>
           <span className="tabular-nums text-brutal-fg">{count.toLocaleString()}<span className="sr-only"> contacts</span></span>
           <ArrowRight size={16} aria-hidden="true" className="shrink-0" />
         </Link>
       </li>)}
     </ol>
-    <p className="text-xs text-neutral-600">{report.labeled.toLocaleString()} of {total.toLocaleString()} have a city on file. Choose a city to check nearby email eligibility on the U.S. map.</p>
+    <p className="text-xs text-neutral-600">{report.labeled.toLocaleString()} of {total.toLocaleString()} have a city on file.{compare && valid(prior) && valid(covered) &&
+      <> In the previous {period}, {covered.toLocaleString()} of {prior.toLocaleString()} had a city on file.</>} Choose a city to check nearby email eligibility on the U.S. map.</p>
   </section>
+}
+
+function difference(current: number, previous: number) {
+  if (current === previous) return 'No change'
+  return Math.abs(current - previous).toLocaleString() + (current > previous ? ' more' : ' fewer')
 }
