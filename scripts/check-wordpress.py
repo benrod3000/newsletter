@@ -63,7 +63,7 @@ if (is_wp_error($result)) { exit(1); }
 """)
 
 
-def edit(browser, inline_id="fixture-inline"):
+def edit(browser, inline_id="fixture-inline?source=website"):
     ctx = browser.new_context(service_workers="block")
     ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith(site + "/") else r.abort())
     page = ctx.new_page()
@@ -158,6 +158,7 @@ def visitors(browser, url):
             form.get_by_text('Get file' if index else 'Join list',exact=True).click()
             form.get_by_text('Open your download' if index else 'Signup received',exact=True).wait_for()
             assert len(posts) == index+1
+            assert posts[-1].get('link_source') == ('website' if index == 0 else None)
             assert posts[-1]['displayed_subscription'] == (index == 0)
             assert posts[-1]['analytics_consent'] is False
             assert 'browser_latitude' not in posts[-1]

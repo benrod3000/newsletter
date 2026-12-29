@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'Give website signups their own label',
+          body: 'I could label a link for Instagram but the same form on my site showed up as untagged. New embed code and the WordPress link now include the Website label. To use it on an existing page, copy the new code and replace the old embed. You can also uncheck the label before copying.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'A little less space around the form',
           body: 'My résumé form sits inside a panel that already has padding. I wanted to bring the email field closer to the edge without squeezing the button against it. In Design, you can now adjust those two spaces separately. Choose Layout default to put either one back.',
         },

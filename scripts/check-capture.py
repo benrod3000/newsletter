@@ -80,7 +80,7 @@ with sync_playwright() as pw:
 # Markup rendered by WordPress draft 6 and the bundled Veloce Forms 0.2.0 listener.
 # Refresh these fixtures when the plugin markup or listener changes.
 host = """<!doctype html><meta name="viewport" content="width=device-width">
-<div class="wp-block-veloce-form"><iframe data-veloce-form title="Veloce signup form" src="https://newsletter.brod3000.com/w/fixture-inline" width="100%" height="420" style="display:block;border:0;max-width:100%" loading="lazy" referrerpolicy="no-referrer"></iframe><a href="https://newsletter.brod3000.com/w/fixture-inline">Open signup form</a></div>
+<div class="wp-block-veloce-form"><iframe data-veloce-form title="Veloce signup form" src="https://newsletter.brod3000.com/w/fixture-inline?source=website" width="100%" height="420" style="display:block;border:0;max-width:100%" loading="lazy" referrerpolicy="no-referrer"></iframe><a href="https://newsletter.brod3000.com/w/fixture-inline?source=website">Open signup form</a></div>
 <div class="wp-block-veloce-form"><a href="https://newsletter.brod3000.com/w/fixture-link">Open signup form</a></div>
 <div class="wp-block-veloce-form"><iframe data-veloce-form title="Veloce signup form" src="https://newsletter.brod3000.com/w/fixture-classic" width="100%" height="420" style="display:block;border:0;max-width:100%" loading="lazy" referrerpolicy="no-referrer"></iframe><a href="https://newsletter.brod3000.com/w/fixture-classic">Open signup form</a></div>
 
@@ -159,6 +159,7 @@ with sync_playwright() as pw:
             form.get_by_text('Get file' if index else 'Join list',exact=True).click()
             form.get_by_text('Open your download' if index else 'Signup received',exact=True).wait_for()
             assert len(posts) == index+1
+            assert posts[-1].get('link_source') == ('website' if index == 0 else None)
             assert posts[-1]['displayed_subscription'] == (index == 0)
             assert posts[-1]['analytics_consent'] is False
             assert 'browser_latitude' not in posts[-1]

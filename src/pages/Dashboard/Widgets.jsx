@@ -168,6 +168,8 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [saving, setSaving] = useState(false)
   const [copiedId, setCopiedId] = useState(null)
+  const [labelWebsite, setLabelWebsite] = useState(true)
+  const embedUrl = id => `${EMBED_BASE}/${encodeURIComponent(id)}${labelWebsite ? '?source=website' : ''}`
   const [intelligenceId, setIntelligenceId] = useState(null)
   const [showEmbed, setShowEmbed] = useState(null) // widget id whose embed modal is open
   const [form, setForm] = useState({ ...DEFAULT_FORM })
@@ -392,7 +394,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
       toast.addToast('Could not copy - select the code and copy it manually.', 'error')
       return
     }
-    setCopiedId(widgetId)
+    setCopiedId(embedUrl(widgetId))
     toast.addToast('Embed code copied!', 'success')
     setTimeout(() => setCopiedId(null), 2000)
   }
@@ -437,7 +439,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
     // follow the widget's own border colour, since it is written into the host
     // page once and never updated when the widget is restyled.
     const code = [
-      `<iframe title="Signup form" id="veloce-${widgetId}" src="${EMBED_BASE}/${widgetId}"`,
+      `<iframe title="Signup form" id="veloce-${widgetId}" src="${embedUrl(widgetId)}"`,
       `  width="100%" height="${h}" frameborder="0" allow="geolocation"`,
       `  style="border:0; width:100%; max-width:100%; display:block"></iframe>`,
       `<script>`,
@@ -1040,7 +1042,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                           className="min-h-11 inline-flex items-center px-3 border border-neutral-300 bg-white text-sm font-medium hover:border-brutal-green">View live</a>
                         {canEdit && <>
                           {w.is_active !== false && <PublicFormLink id={w.id} />}
-                          <button type="button" onClick={() => setShowEmbed(w.id)} className="min-h-11 px-3 border border-neutral-300 bg-white text-sm font-medium hover:border-brutal-green">Embed</button>
+                          <button type="button" onClick={() => { setLabelWebsite(true); setCopiedId(null); setShowEmbed(w.id) }} className="min-h-11 px-3 border border-neutral-300 bg-white text-sm font-medium hover:border-brutal-green">Embed</button>
                           <button type="button" onClick={() => openEdit(w)} className="min-h-11 px-3 border border-brutal-fg bg-brutal-yellow text-sm font-semibold">Edit</button>
                         </>}
 
@@ -1067,7 +1069,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                             }}
                             className="px-3 py-1 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal transition"
                           >
-                            {copiedId === w.id ? 'Copied!' : 'Copy Code'}
+                            {copiedId === embedUrl(w.id) ? 'Copied!' : 'Copy Code'}
                           </button>
                           <button
                             onClick={() => setShowEmbed(null)}
@@ -1077,7 +1079,13 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                           </button>
                         </div>
                       </div>
-                      <WordPressInstall url={w.is_active === false ? null : EMBED_BASE + '/' + encodeURIComponent(w.id)} />
+                      <label className="flex items-center gap-2 min-h-11 text-sm font-semibold">
+                        <input type="checkbox" className="size-5 shrink-0" checked={labelWebsite}
+                          onChange={event => { setLabelWebsite(event.target.checked); setCopiedId(null) }} />
+                        Label submissions as Website
+                      </label>
+                      <p className="text-sm text-neutral-700">This choice applies to the code and WordPress link below. Replace older embeds to change future reports. A forwarded link keeps its label.</p>
+                      <WordPressInstall url={w.is_active === false ? null : embedUrl(w.id)} />
                       <pre className="bg-brutal-fg text-brutal-yellow p-4 text-xs font-mono overflow-x-auto whitespace-pre select-all">
 {buildEmbedCode(w.id, w.size, Object.keys(w.fields || { email: {} }).filter(key => key !== 'device_location').length)}
                       </pre>
@@ -1190,7 +1198,7 @@ function FormPerformance({ row, canCopy }) {
         <div className="px-4 pb-3 text-sm space-y-1">
           <p className="font-medium tabular-nums">{formatCount(links.tagged)} of {formatCount(row.submissions)} submissions with a recognized link tag</p>
           <p className="text-xs text-neutral-600">{formatCount(links.untagged)} untagged · {formatCount(links.other)} unrecognized. A forwarded link keeps its tag, so the label can’t tell you where someone clicked.</p>
-          {canCopy && links.untagged > 0 && <p className="text-xs text-neutral-600">Next time, choose Instagram Story for your story and QR code for the merch table. Use <strong>Copy link</strong> after each choice.</p>}
+          {canCopy && links.untagged > 0 && <p className="text-xs text-neutral-600">Next time, choose Instagram Story for your story and QR code for the merch table. Use <strong>Copy link</strong> after each choice. For a website, choose <strong>Embed</strong> and copy the labeled code.</p>}
         </div>
       )}
       <details className="px-4 pb-4 text-sm">
