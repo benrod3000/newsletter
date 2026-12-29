@@ -917,11 +917,13 @@ def check_sign_in_return(browser, width):
     origin = "https://preview.test"
     def handle(route):
         u = urlparse(route.request.url)
+        if u.hostname == "preview-api-unconfigured.invalid" and u.path == "/api/auth/oauth/google":
+            return route.fulfill(status=302, headers={"Location":callback + fields + "&role=owner"})
         if u.hostname != "preview.test" or route.request.method != "GET":
             return route.abort()
         if u.path.startswith("/assets/") and Path(u.path[1:]).is_file():
             return route.fulfill(path=u.path[1:])
-        if u.path in ("/oauth/callback", "/login", "/dashboard"):
+        if u.path in ("/oauth/callback", "/login", "/dashboard", "/signup", "/dashboard/widgets"):
             return route.fulfill(path="index.html")
         return route.abort()
     page.route("**/*", handle)
@@ -930,6 +932,13 @@ def check_sign_in_return(browser, width):
     callback = origin + "/oauth/callback#"
     fields = "token=fixture&workspaceId=" + ws + "&email=demo%2Btest%40example.invalid"
     try:
+        page.goto(origin + "/signup")
+        page.get_by_role("checkbox", name="I use Squarespace").check()
+        page.get_by_role("link", name="Google", exact=True).click()
+        expect(page).to_have_url(origin + "/dashboard/widgets?setup=squarespace")
+        assert page.evaluate("sessionStorage.getItem('veloce:squarespace-setup')") is None
+        page.evaluate("localStorage.clear()")
+        print("Synthetic Google signup with Squarespace setup passed", width)
         page.goto(callback + fields)
         expect(page).to_have_url(origin + "/login?oauth_error=missing_params")
         expect(page.locator("#login-error")).to_contain_text("Sign-in didn't complete")

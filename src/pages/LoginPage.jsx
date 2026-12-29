@@ -1,3 +1,4 @@
+import { rememberSetup } from '../lib/signup-setup'
 import { useState, useEffect } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
@@ -60,7 +61,7 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const setAuth = useAuthStore((state) => state.setAuth)
 
-  useEffect(() => { document.title = 'Sign In | Veloce' }, [])
+  useEffect(() => { document.title = 'Sign In | Veloce'; rememberSetup(false) }, [])
 
   // Declared after the state it sets - previously these effects sat above the
   // useState calls and referenced the setters before declaration.

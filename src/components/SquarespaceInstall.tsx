@@ -1,8 +1,8 @@
 import HostedFormLink from './HostedFormLink'
 
-export default function SquarespaceInstall({ url }: { url: string }) {
+export default function SquarespaceInstall({ url, guided = false }: { url: string, guided?: boolean }) {
   return (
-    <details className="min-w-0 border border-neutral-300 p-3 text-sm bg-white">
+    <details open={guided} className="min-w-0 border border-neutral-300 p-3 text-sm bg-white">
       <summary className="cursor-pointer font-semibold py-2">Install on Squarespace</summary>
       <div className="space-y-3 pt-2">
         <p>On Basic or unsure of your plan? A button opens your signup form without adding code to your site.</p>
