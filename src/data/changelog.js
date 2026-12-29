@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 28, 2026',
       items: [
         {
+          title: 'Did you add more contacts in San Diego this time?',
+          body: 'Say you added 18 contacts in San Diego in the last two weeks and 12 in the two weeks before that. Overview now shows the six extra contacts right under San Diego, even if additions slowed down across your whole list. You can also see how many contacts had a city on file both times. Imports count here, too.',
+        },
+      ],
+    },
+    {
+      date: 'December 28, 2026',
+      items: [
+        {
           title: 'Which cities are showing up on your list?',
           body: 'Say you added 60 contacts in two weeks. Only 45 have a city on file, and 18 of those say San Diego. Overview shows those numbers together so you can see what’s missing. Pick San Diego to check a venue in Audience Atlas. Imports count as additions, and a city alone doesn’t tell you who can receive email.',
         },

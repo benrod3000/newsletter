@@ -26,3 +26,14 @@ it.each([{...stats,period:{days:14,truncated:true}},{...stats,new_subscribers:40
     show(report)
     expect(screen.queryByRole('region')).toBeNull()
   })
+
+it.each([[12,'6 more'],[22,'4 fewer'],[18,'No change'],[0,'18 more']] as const)(
+  'compares the featured city against %i prior additions independently of overall change', (previous,change) => {
+    show({...stats,recent_cities:{labeled:45,previous_labeled:40,top:[{label:'San Diego',count:18,previous}]}})
+    expect(screen.getByRole('link')).toHaveTextContent(previous+' in the previous 14 days · '+change)
+    expect(screen.getByText(/40 of 64/)).toBeVisible()
+  })
+it.each([0,2,65,undefined])('keeps the city without misleading history when coverage is %s', previous_labeled => {
+  show({...stats,recent_cities:{labeled:45,previous_labeled,top:[{label:'San Diego',count:18,previous:12}]}})
+  expect(screen.getByRole('link')).not.toHaveTextContent('previous')
+})
