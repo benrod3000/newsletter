@@ -119,7 +119,7 @@ with sync_playwright() as pw:
                               headline='LA studio', button_text='Get file' if download else 'Join list',
                               subscribe_to_list=not download, success_message='Signup received',
                               collect_location=True, fields={'email':{'required':True},'device_location':{'enabled':False}},
-                              styles={'borderless':download}, size='slim' if download else 'large')
+                              styles={'borderless':download,'form_padding':4,'field_gap':12}, size='slim' if download else 'large')
                 if req.method == 'POST':
                     posts.append(req.post_data_json)
                 result = dict(widget=widget, ok=True, email_sent=False)
@@ -143,6 +143,8 @@ with sync_playwright() as pw:
             email.wait_for()
             form.get_by_text('IP address', exact=False).wait_for()
             assert not form.get_by_text('Use my precise location').count()
+            spacing = form.locator('form').evaluate("el => [getComputedStyle(el.parentElement).paddingLeft, getComputedStyle(el).gap]")
+            assert spacing == ['4px','12px'], spacing
             frame_style = form.locator('[data-form-frame]').evaluate("el => [getComputedStyle(el).borderTopWidth, getComputedStyle(el).boxShadow]")
             if index:
                 assert frame_style == ['0px','none'], frame_style

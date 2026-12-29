@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'A little less space around the form',
+          body: 'My résumé form sits inside a panel that already has padding. I wanted to bring the email field closer to the edge without squeezing the button against it. In Design, you can now adjust those two spaces separately. Choose Layout default to put either one back.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'Skip the box around a signup form',
           body: 'My résumé form already sits inside a white panel. A second box around the email field and button felt like one too many. Check Borderless form in Design to remove the outside border, shadow and colored margin. The fields and button keep their outlines.',
         },

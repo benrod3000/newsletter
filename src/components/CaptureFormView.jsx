@@ -1,3 +1,4 @@
+import { captureSpacing } from '../lib/capture-spacing'
 import { downloadLink } from '../lib/download-link'
 import { useId, useState } from 'react'
 import { MapPin, Check, X } from 'lucide-react'
@@ -21,6 +22,8 @@ export default function CaptureFormView({
   const [showRecovery, setShowRecovery] = useState(false)
   const fields = widget.fields || { email: { required: true } }
   const styles = widget.styles || {}
+  const padding = captureSpacing('form_padding', styles.form_padding)
+  const gap = captureSpacing('field_gap', styles.field_gap)
   const borderless = styles.borderless === true
   const widgetType = widget.type || 'lead_magnet'
   if (widgetType === 'sms_list' && (!allowTexts || !fields.phone?.required)) {
@@ -93,7 +96,7 @@ export default function CaptureFormView({
           )}
 
           {/* Body */}
-          <div className={`${bodyPad} ${isSlim ? '' : isSmall ? 'space-y-2' : 'space-y-5'}`}>
+          <div style={{ padding }} className={`${bodyPad} ${isSlim ? '' : isSmall ? 'space-y-2' : 'space-y-5'}`}>
             {submitted ? (
               <div className="space-y-3" role="status" aria-live="polite">
                 <div className="h-1 w-12" style={{ backgroundColor: widgetType === 'coupon' ? '#f5e642' : '#2b7657' }} />
@@ -145,7 +148,8 @@ export default function CaptureFormView({
                   </p>
                 )}
 
-                <form onSubmit={handleSubmit} className={inline ? 'flex flex-col @min-[24rem]:flex-row items-stretch gap-2' : isCompact ? 'space-y-2' : 'space-y-4'}>
+                <form onSubmit={handleSubmit} style={{ gap }}
+                  className={inline ? 'flex flex-col @min-[24rem]:flex-row items-stretch gap-2' : gap ? 'flex flex-col' : isCompact ? 'space-y-2' : 'space-y-4'}>
                   {fields.first_name?.required && (
                     <div>
                       <label htmlFor={`${prefix}-first-name`} className="sr-only">First name</label>
