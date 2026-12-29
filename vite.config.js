@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { zipSync } from 'fflate'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
@@ -25,6 +27,22 @@ const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: 'veloce-wordpress-download',
+      apply: 'build',
+      buildStart() {
+        const files = ['veloce-forms.php', 'editor.js', 'view.js', 'readme.txt']
+        const entries = files.map(name => [
+          'veloce-forms/' + name,
+          readFileSync(new URL('./integrations/wordpress/veloce-forms/' + name, import.meta.url)),
+        ])
+        this.emitFile({
+          type: 'asset',
+          fileName: 'assets/veloce-forms-0.2.0.zip',
+          source: zipSync(Object.fromEntries(entries), { mtime: new Date(2026, 0, 1) }),
+        })
+      },
+    },
     ...(sentryAuthToken
       ? [
           sentryVitePlugin({
