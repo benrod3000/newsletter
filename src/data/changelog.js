@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'A signup button for Squarespace',
+          body: 'Want a “Get tour dates” button next to your shows? Open Embed on an active form and choose Install on Squarespace. Copy the link straight into your button. If your plan supports inline forms, you’ll find those instructions there too.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'A signup button when WordPress removes the form',
           body: 'Ever paste a form into WordPress and watch it disappear when you save? Open Install on WordPress in Capture Forms, copy the hosted link and put it behind a “Get tour dates” button. You can do that without installing a plugin.',
         },

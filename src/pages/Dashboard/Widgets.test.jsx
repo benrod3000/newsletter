@@ -382,17 +382,23 @@ it('keeps reviewed click lists out of form signup destinations', async () => {
   expect(screen.getByRole('option',{name:'List A'})).toBeInTheDocument()
 })
 
-it('uses the same Website label in displayed code, clipboard and WordPress fallback, with an opt-out', async () => {
+it('uses the same Website label in displayed code, clipboard and both platform links, with an opt-out', async () => {
   const writeText = vi.fn().mockResolvedValue(undefined)
   vi.stubGlobal('navigator', {clipboard:{writeText}})
   try {
     m.widgets.mockResolvedValue({data:{widgets:[{id:'tour',name:'Tour',type:'newsletter'}]}})
     renderWidgets()
     fireEvent.click(await screen.findByRole('button',{name:'Embed'}))
+    fireEvent.click(screen.getByText('Install on Squarespace'))
     const label = screen.getByLabelText('Label submissions as Website')
     const base = 'https://newsletter.brod3000.com/w/tour'
     for (const suffix of ['?source=website','']) {
       expect(screen.getByLabelText('Hosted form link')).toHaveValue(base + suffix)
+      expect(screen.getByLabelText('Squarespace button URL')).toHaveValue(base + suffix)
+      expect(screen.queryByText(/Link copied/)).toBeNull()
+      await act(async () => { fireEvent.click(screen.getByText('Copy Squarespace URL')) })
+      expect(writeText).toHaveBeenLastCalledWith(base + suffix)
+      expect(screen.getByText(/Paste it into your Squarespace button/)).toBeVisible()
       const code = document.querySelector('pre').textContent
       expect(code).toContain('src="' + base + suffix + '"')
       await act(async () => { fireEvent.click(screen.getByRole('button',{name:'Copy Code'})) })
@@ -400,4 +406,28 @@ it('uses the same Website label in displayed code, clipboard and WordPress fallb
       fireEvent.click(label)
     }
   } finally { vi.unstubAllGlobals() }
+})
+
+it('keeps Squarespace URLs selectable when copying fails and separates inline instructions', async () => {
+  vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } })
+  try {
+    m.widgets.mockResolvedValue({data:{widgets:[{id:'tour',name:'Tour',type:'newsletter'}]}})
+    renderWidgets()
+    fireEvent.click(await screen.findByRole('button', {name:'Embed'}))
+    fireEvent.click(screen.getByText('Install on Squarespace'))
+    fireEvent.click(screen.getByText('Copy Squarespace URL'))
+    expect(await screen.findByText(/copy it manually/)).toBeVisible()
+    expect(screen.getByLabelText('Squarespace button URL')).toHaveValue('https://newsletter.brod3000.com/w/tour?source=website')
+    expect(screen.getByText(/Display Source off/)).not.toBeVisible()
+    fireEvent.click(screen.getByText('Show the form on the page instead'))
+    expect(screen.getByText(/Display Source off/)).toBeVisible()
+  } finally { vi.unstubAllGlobals() }
+})
+
+it('does not offer a Squarespace link for an inactive form', async () => {
+  m.widgets.mockResolvedValue({data:{widgets:[{id:'tour',name:'Tour',type:'newsletter',is_active:false}]}})
+  renderWidgets()
+  fireEvent.click(await screen.findByRole('button', {name:'Embed'}))
+  expect(screen.queryByText('Install on Squarespace')).toBeNull()
+  expect(screen.queryByLabelText('Squarespace button URL')).toBeNull()
 })
