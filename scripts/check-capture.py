@@ -45,8 +45,12 @@ with sync_playwright() as pw:
   page=b.new_page(viewport={'width':width,'height':820},service_workers='block')
   page.set_default_timeout(8000)
   posts=[]
+  loads=[]
   def retry(route):
    r=route.request
+   if urlparse(r.url).hostname=='preview-api-unconfigured.invalid' and r.method=='GET':
+    loads.append(r.url)
+    if len(loads)==1:return route.abort('connectionreset')
    if urlparse(r.url).hostname=='preview-api-unconfigured.invalid' and r.method=='POST':
     posts.append(r.post_data_json)
     if len(posts)==1:return route.abort('connectionreset')
@@ -54,12 +58,16 @@ with sync_playwright() as pw:
    return handle(route)
   page.route('**/*',retry)
   page.goto('https://preview.test/w/demo')
+  page.get_by_role('button',name='Try again').click()
   email=page.locator('input[type=email]')
+  email.wait_for()
+  assert len(loads)==2 and loads[0]==loads[1] and not posts
   email.evaluate("(el) => { el.value='fan@example.invalid' }")
   submit=page.get_by_text('Get file',exact=True)
   submit.click()
   page.get_by_text('Keep your answers',exact=False).wait_for()
   assert email.input_value()=='fan@example.invalid'
+  assert email.get_attribute('aria-invalid') is None
   submit.click()
   page.get_by_text('We couldn’t confirm email delivery',exact=False).wait_for()
   assert len(posts)==2 and posts[0]==posts[1] and posts[0]['attempt_id']

@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'Try a signup form again without reloading the page',
+          body: 'A dropped connection used to tell you the signup form had been removed. Now you can tap Try again right where the form belongs. If the connection drops after you tap the signup button, your answers stay put and the form won’t flag your email address as invalid.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'Write a follow-up right after you save a click list',
           body: 'You just saved six people who clicked your presale email. Why go looking for the list again? Choose Write a follow-up in Analytics and I’ll open a blank email with that list selected. Check how many people can still get the email. Nothing gets saved or sent just by opening the editor.',
         },
