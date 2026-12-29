@@ -107,6 +107,20 @@ describe('capture form safety', () => {
     expect(m.create).not.toHaveBeenCalled()
   })
 
+  it('keeps IP enrichment while hiding the device prompt', async () => {
+    renderWidgets()
+    await startForm()
+    fireEvent.change(screen.getByPlaceholderText('https://example.com/my-guide.pdf'), { target: { value: 'https://example.invalid/guide.pdf' } })
+    fireEvent.click(screen.getByRole('button',{name:/next: permission/i}))
+    const offer = screen.getByRole('checkbox',{name:/Offer precise location sharing/i})
+    expect(offer).toBeChecked()
+    fireEvent.click(offer)
+    expect(offer).not.toBeChecked()
+    fireEvent.click(screen.getByRole('button',{name:'Next: design'}))
+    fireEvent.click(screen.getByRole('button',{name:'Next: review'}))
+    expect(screen.getByText('IP estimate only')).toBeVisible()
+  })
+
   it('clears a file URL when changing to a coupon', async () => {
     renderWidgets()
     await startForm()

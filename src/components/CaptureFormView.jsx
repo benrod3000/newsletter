@@ -38,6 +38,7 @@ export default function CaptureFormView({
   const isCompact = isSlim || isSmall
   const subscribes = widget.subscribe_to_list === true
   const inline = isSlim && !subscribes && !fields.first_name?.required && !fields.last_name?.required && !fields.phone?.required && !fields.postal_code?.required && widgetType !== 'feedback'
+  const offerDevice = fields.device_location?.enabled !== false
   const locationNotice = collectLocation && !submitted
   /*
    * No max-width. The host page decides how wide this is.
@@ -306,16 +307,16 @@ export default function CaptureFormView({
                 </form>
                 {locationNotice && (
                   <div className="mt-2 space-y-1 text-xs leading-relaxed text-neutral-700">
-                    <p>On submission, we collect your IP address and available approximate location. Precise device location is optional. <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 font-medium">Privacy notice</a></p>
-                    {geoCoords || geoLoading ? (
+                    <p>When you submit, we collect your IP address and, if available, your approximate location.{offerDevice && ' Precise device location is optional.'} <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 font-medium">Privacy notice</a></p>
+                    {offerDevice && (geoCoords || geoLoading ? (
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span role="status" className="inline-flex items-center gap-1.5 font-medium text-brutal-green">{geoCoords ? <Check size={14} aria-hidden="true"/> : <MapPin size={14} aria-hidden="true"/>}{geoCoords ? 'Device location ready to share' : 'Finding device location…'}</span>
                         <button type="button" onClick={clearGeolocation} disabled={preview || submitting} className="inline-flex items-center gap-1 min-h-9 font-medium underline underline-offset-2 disabled:opacity-60"><X size={13} aria-hidden="true"/>{geoCoords ? 'Remove device location' : 'Cancel location request'}</button>
                       </div>
                     ) : (
                       <button type="button" onClick={requestGeolocation} disabled={preview || submitting} className="inline-flex items-center gap-1.5 min-h-9 font-medium text-brutal-green underline underline-offset-2 disabled:opacity-60"><MapPin size={14} aria-hidden="true"/>Use my precise location</button>
-                    )}
-                    {geoRequested && !geoLoading && !geoCoords && <p role="status">Device location unavailable. You can still submit this form.</p>}
+                    ))}
+                    {offerDevice && geoRequested && !geoLoading && !geoCoords && <p role="status">Device location unavailable. You can still submit this form.</p>}
                   </div>
                 )}
                 {/* Slim has no room inline, so errors sit under the strip. */}

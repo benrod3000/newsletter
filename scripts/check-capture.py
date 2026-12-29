@@ -118,7 +118,7 @@ with sync_playwright() as pw:
                 widget = dict(type='lead_magnet' if download else 'newsletter',
                               headline='LA studio', button_text='Get file' if download else 'Join list',
                               subscribe_to_list=not download, success_message='Signup received',
-                              collect_location=False, size='large')
+                              collect_location=True, fields={'email':{'required':True},'device_location':{'enabled':False}}, size='large')
                 if req.method == 'POST':
                     posts.append(req.post_data_json)
                 result = dict(widget=widget, ok=True, email_sent=False)
@@ -140,6 +140,8 @@ with sync_playwright() as pw:
             form = element.content_frame
             email = form.locator('input[type=email]')
             email.wait_for()
+            form.get_by_text('IP address', exact=False).wait_for()
+            assert not form.get_by_text('Use my precise location').count()
             page.wait_for_function("i => document.querySelectorAll('iframe')[i].style.height !== ''",arg=index)
             assert form.locator('html').evaluate('el => el.scrollWidth <= el.clientWidth')
             assert not form.locator('a[href="https://example.invalid/file"]').count()

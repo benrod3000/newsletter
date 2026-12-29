@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'Keep the IP estimate and skip the location button',
+          body: 'If someone’s asking for my résumé, I don’t need their exact location. In Capture Forms, leave IP enrichment on and uncheck Offer precise location sharing. Visitors still see what’s collected when they submit. Turn off IP enrichment to disable both options.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'Try a signup form again without reloading the page',
           body: 'A dropped connection used to tell you the signup form had been removed. Now you can tap Try again right where the form belongs. If the connection drops after you tap the signup button, your answers stay put and the form won’t flag your email address as invalid.',
         },
