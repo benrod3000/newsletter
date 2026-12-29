@@ -59,9 +59,12 @@ def check(browser, width, role, rehearsal=None):
         unknown.update(latitude=None, longitude=None)
         local = local[:4]
         for row in local:
-            row.update(latitude=34.0522, longitude=-118.2437, city="Los Angeles")
+            row.update(latitude=34.0522, longitude=-118.2437, city="Los Angeles", region="CA")
         for i in (1,3):
-            local[i].update(latitude=34.267, city="Los Angeles County")
+            local[i].update(latitude=34.267)
+        local[3].update(city="San Fernando")
+        la_count = sum(row.get("city") == "Los Angeles" for row in local)
+        assert la_count == 3
         local[2].update(confirmed=False)
         local[3].update(suppressed=True, suppressed_reason="unsubscribe")
         rows.extend([*local, far, unknown])
@@ -73,7 +76,11 @@ def check(browser, width, role, rehearsal=None):
         req = route.request
         u = urlparse(req.url)
         p = u.path
-        if not rehearsal and u.hostname == "nominatim.openstreetmap.org" and p == "/search":
+        if u.hostname == "nominatim.openstreetmap.org" and p == "/search":
+            if rehearsal:
+                if parse_qs(u.query).get("q") != ["Los Angeles, CA"]:
+                    return route.fulfill(headers=cors,json=[])
+                mark("City lookup")
             city_queries.append(parse_qs(u.query).get("q"))
             return route.fulfill(headers=cors,json=[{"lat":"34.0522","lon":"-118.2437",
                 "address":{"city":"Los Angeles","state":"California","postcode":"90012"}}])
@@ -237,7 +244,7 @@ def check(browser, width, role, rehearsal=None):
             if p.endswith("/analytics"):
                 data["data"].update(located_subscribers=5, reachable_email_subscribers=4,
                     new_subscribers=6, previous={"new_subscribers":4}, period={"days":14,"truncated":False},
-                    recent_cities={"labeled":5,"top":[{"label":"Los Angeles, CA","count":4}]})
+                    recent_cities={"labeled":5,"top":[{"label":"Los Angeles, CA","count":la_count}]})
             elif p.endswith("/subscribers/geo-summary") and params.get("coordinate_source") == ["missing"]:
                 data = {"clusters":[], "coverage":{"total":1,"located":0}, "coordinate_source":"missing"}
                 if in_radius(params) is not None:
@@ -296,14 +303,8 @@ def check(browser, width, role, rehearsal=None):
             if rehearsal in ("smoke", "direct"):
                 atlas = page.get_by_role("region",name="Audience Atlas")
                 if rehearsal == "direct":
-                    cities = page.get_by_role("region", name="Cities of new contacts")
-                    expect(cities).to_contain_text("2 more than the previous 14 days")
-                    expect(cities).to_contain_text("5 of 6 have a city on file")
-                    cities.get_by_role("link",name="Explore in Audience Atlas",exact=False).click()
-                    expect(atlas.get_by_label("Search city, place or ZIP")).to_have_value("Los Angeles, CA")
-                    expect(atlas.get_by_role("button",name="Search U.S. map")).to_be_visible()
-                    assert "Los" not in page.url and not writes
-                    fits()
+                    page.get_by_role("link",name="Explore Audience Atlas",exact=True).click()
+                    expect(atlas.get_by_label("Search city, place or ZIP")).to_be_visible()
                     page.goto(base)
                     page.get_by_role("link",name="Review location gaps",exact=True).click()
                     expect(page.get_by_text(unknown["email"],exact=True).first).to_be_visible()
@@ -311,12 +312,22 @@ def check(browser, width, role, rehearsal=None):
                         expect(page.get_by_text(contact["email"],exact=True)).to_have_count(0)
                     fits()
                     page.goto(base)
-                    page.get_by_role("link",name="Explore Audience Atlas",exact=True).click()
+                    cities = page.get_by_role("region", name="Cities of new contacts")
+                    expect(cities).to_contain_text("2 more than the previous 14 days")
+                    expect(cities).to_contain_text("5 of 6 have a city on file")
+                    expect(cities.get_by_role("link")).to_contain_text("3 contacts")
+                    cities.get_by_role("link",name="Explore in Audience Atlas",exact=False).click()
+                    expect(atlas.get_by_label("Search city, place or ZIP")).to_have_value("Los Angeles, CA")
+                    expect(atlas.get_by_role("button",name="Search U.S. map")).to_be_visible()
+                    assert "Los" not in page.url and not writes and not city_queries
+                    fits()
+                    atlas.get_by_role("button",name="Search U.S. map").click()
                 else:
                     page.get_by_role("link",name="Manage contacts",exact=True).click()
                     atlas.get_by_role("button",name="Audience Atlas").click()
-                atlas.get_by_label("Search city, place or ZIP").fill("90012")
+                    atlas.get_by_label("Search city, place or ZIP").fill("90012")
                 atlas.get_by_role("button",name="Los Angeles, California 90012").click()
+                assert city_queries == ([["Los Angeles, CA"]] if rehearsal == "direct" else [])
                 assert eligible(in_radius({"areas":["34.0522,-118.2437,10"]})) == 1
                 atlas.get_by_role("button",name="25 mi",exact=True).click()
                 expect(atlas.get_by_label("Radius in miles")).to_have_value("25")
@@ -375,7 +386,8 @@ def check(browser, width, role, rehearsal=None):
                 print("Check subject, message and explanation before closing the window.")
                 page.wait_for_event("close", timeout=0)
                 return
-            assert set(milestones) == {"ZIP lookup","25-mile contacts request","List creation"}
+            lookup = "City lookup" if rehearsal == "direct" else "ZIP lookup"
+            assert set(milestones) == {lookup,"25-mile contacts request","List creation"}
             assert radius_ok, "Saved list missing the 25-mile contacts filter"
             assert correct and len(drafts)==1 and len(writes)==3 and not errors, (writes,errors)
             local[0]["suppressed"] = True
