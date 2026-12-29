@@ -47,6 +47,7 @@ export default function Quickstart() {
           <li>One changed email addresses and another turned off tracking. The other six passed the checks.</li>
         </ul>
         <p>Under <strong>New list name</strong>, enter <strong>LA second night follow-up</strong>. Choose <strong>Save 6 to a new list</strong> within 10 minutes. You’ll find it in <strong>Lists</strong>. Saving sends no email.</p>
+        <p>Choose <strong>Write a follow-up</strong> to open a blank email with that list selected. If six people were on your list and one has since unsubscribed, check the current eligible count before you save the draft. Opening the editor doesn’t save or send anything.</p>
         <p>Say Maya clicks after you save the list but before your follow-up goes out. She won’t join that list. To include later clicks, run a fresh review, save a new list and select it in your draft. If someone turns off tracking, they leave the click list. <Link to="/docs/faq" className="text-brutal-green underline">What if the save is unconfirmed or the count changes?</Link></p>
       </Step>
       <Link to="/dashboard" className="inline-block border border-brutal-fg bg-brutal-yellow px-4 py-2 text-sm font-semibold">Open your workspace</Link>

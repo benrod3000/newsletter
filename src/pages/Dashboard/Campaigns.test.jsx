@@ -97,3 +97,14 @@ describe('starting a broadcast from a saved audience', () => {
     expect(m.create).not.toHaveBeenCalled()
   })
 })
+
+it('stops a click follow-up if the verified list lacks click restrictions', async () => {
+  m.lists.mockResolvedValue({data:{lists:[localList]}})
+  render(<MemoryRouter initialEntries={[{pathname:'/dashboard/campaigns',
+    state:{draftList:{workspaceId:'workspace',id:localList.id,requireClickList:true}}}]}>
+    <CampaignsPage />
+  </MemoryRouter>)
+  expect(await screen.findByRole('alert')).toHaveTextContent('No broadcast was started')
+  expect(screen.queryByLabelText('Audience')).toBeNull()
+  expect(m.create).not.toHaveBeenCalled()
+})

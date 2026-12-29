@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import ClickAudience from './ClickAudience'
@@ -7,7 +8,7 @@ vi.mock('../lib/api', () => ({ analyticsAPI: { clickAudience: vi.fn(), saveClick
 afterEach(() => { cleanup(); vi.resetAllMocks() })
 const row = { campaign_id: 'tour', as_of: '2026-12-27T15:00:00Z', events: 12, linked_ids: 8, unlinked_events: 1, matched: 6 }
 function start() {
-  render(<ClickAudience workspaceId="ws" campaignId="tour" />)
+  render(<MemoryRouter><ClickAudience workspaceId="ws" campaignId="tour" /></MemoryRouter>)
   expect(analyticsAPI.clickAudience).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Review click audience' }))
 }
@@ -45,6 +46,7 @@ it('confirms only a matching list and membership count', async () => {
   analyticsAPI.saveClickList.mockResolvedValueOnce({data:{list_id:'list',added:6}})
   await startSave()
   expect(await screen.findByText(/Saved 6 to/)).toBeVisible()
+  expect(screen.getByRole('button',{name:'Write a follow-up'})).toBeVisible()
 })
 it('requires another review on conflict', async () => {
   analyticsAPI.saveClickList.mockRejectedValueOnce({response:{status:409}})
@@ -56,4 +58,11 @@ it('does not retry an unconfirmed save', async () => {
   await startSave()
   expect(await screen.findByRole('alert')).toHaveTextContent('Save unconfirmed')
   expect(screen.queryByText('Save 6 to a new list')).toBeNull()
+})
+
+it('never offers a follow-up for a different saved list', async () => {
+  analyticsAPI.saveClickList.mockResolvedValueOnce({data:{list_id:'other',added:6}})
+  await startSave()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Save unconfirmed')
+  expect(screen.queryByRole('button',{name:'Write a follow-up'})).toBeNull()
 })

@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { analyticsAPI } from '../lib/api'
 
@@ -11,6 +12,7 @@ function valid(row: Review, id: string) {
 }
 
 export default function ClickAudience({workspaceId, campaignId}: {workspaceId: string; campaignId: string}) {
+  const navigate = useNavigate()
   const [result, setResult] = useState<Review | 'loading' | 'error' | null>(null)
   const [name, setName] = useState('')
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'conflict' | 'unknown'>('idle')
@@ -69,7 +71,16 @@ export default function ClickAudience({workspaceId, campaignId}: {workspaceId: s
     </div>
     {row && row.matched > 0 && typeof row.receipt === 'string' && row.receipt && (
       <div className="border-t border-neutral-200 pt-3 space-y-2">
-        {saveState === 'saved' ? <p role="status" className="font-semibold text-brutal-green break-words">Saved {row.matched.toLocaleString()} to “{name.trim()}”. Find it in Lists.</p>
+        {saveState === 'saved' ? <>
+          <p role="status" className="font-semibold text-brutal-green break-words">Saved {row.matched.toLocaleString()} to “{name.trim()}”. Find it in Lists.</p>
+          <button type="button" className="min-h-11 border border-brutal-fg bg-brutal-yellow px-4 py-2 font-semibold"
+            onClick={() => navigate('/dashboard/campaigns', { state: {
+              draftList: { workspaceId, id: row.receipt?.split('.')[0], requireClickList: true }
+            } })}>
+            Write a follow-up
+          </button>
+          <p className="text-xs text-neutral-600">Opens a blank email with this list selected. Check current eligibility before sending.</p>
+        </>
           : saveState === 'unknown' ? <p role="alert">Save unconfirmed. Check Lists before trying again.</p>
           : saveState === 'conflict' ? <p role="alert">The review expired, the audience changed, or the list already exists. Check Lists and refresh the review.</p>
           : <>
