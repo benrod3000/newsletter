@@ -19,10 +19,10 @@ def check_placement(browser, dashboard, width):
     dashboard.get_by_role("button", name="Embed", exact=True).click()
     dashboard.get_by_text("Install on Squarespace", exact=True).click()
     dashboard.get_by_role("button", name="Copy Squarespace URL").click()
-    expect(dashboard.get_by_text("Link copied.", exact=False)).to_be_visible()
+    expect(dashboard.get_by_text("Link copied. Paste it into your Squarespace button.", exact=True)).to_be_visible()
     url = dashboard.evaluate("navigator.clipboard.readText()")
     assert url == "https://newsletter.brod3000.com/w/tour?source=website"
-    dashboard.get_by_role("button", name="Copy Code", exact=True).click()
+    dashboard.get_by_text("Copy Code", exact=True).click()
     expect(dashboard.get_by_text("Copied!", exact=True)).to_be_visible()
     code = dashboard.evaluate("navigator.clipboard.readText()")
     assert f'src="{url}"' in code and "<script>" in code
@@ -336,7 +336,7 @@ def check(browser, width, role, rehearsal=None):
             data["coordinate_source"]="missing"
         if rehearsal:
             params = parse_qs(u.query)
-            if p.endswith("/analytics"):
+            if p.endswith("/analytics") and not p.endswith("/widgets/analytics"):
                 data["data"].update(located_subscribers=5, reachable_email_subscribers=4,
                     new_subscribers=6, previous={"new_subscribers":4}, period={"days":14,"truncated":False},
                     contact_sources={"forms":3,"imports":2,"unknown":1},
