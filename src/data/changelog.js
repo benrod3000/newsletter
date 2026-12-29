@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 28, 2026',
       items: [
         {
+          title: 'How many people on the list can I email?',
+          body: 'You saved four fans to a list and two could get your email. One unsubscribed overnight. Open the draft today and you’ll see one of four is eligible. You can refresh the count while you write. Broadcast review checks again before sending.',
+        },
+      ],
+    },
+    {
+      date: 'December 28, 2026',
+      items: [
+        {
           title: 'Why only two of four nearby fans can get your email',
           body: 'Four fans live within 25 miles of the venue. One unsubscribed and another hasn’t confirmed. Atlas shows two are eligible. Apply the area to see the breakdown. Saving the list keeps all four together, and Veloce checks permission again before sending.',
         },
