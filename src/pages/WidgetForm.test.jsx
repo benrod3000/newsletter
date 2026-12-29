@@ -247,6 +247,28 @@ describe('File exchange', () => {
     expect(screen.queryByText('Check your inbox!')).not.toBeInTheDocument()
   })
   const signed = 'https://artist.example.test/set?file=a%2Fb&token=abc%2B123%3D'
+  it('copies the original signed link after inbox recovery without another submission', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', {clipboard:{writeText}})
+    await submit({email_sent:true, download_url:signed})
+    expect(screen.queryByText('Copy download link')).toBeNull()
+    fireEvent.click(screen.getByRole('button',{name:'Didn’t get the email?'}))
+    expect(screen.queryByText('Check your inbox!')).toBeNull()
+    fireEvent.click(screen.getByRole('button',{name:'Copy download link'}))
+    expect(await screen.findByText(/Link copied/)).toBeVisible()
+    expect(writeText).toHaveBeenCalledWith(signed)
+    expect(axios.post).toHaveBeenCalledTimes(1)
+  })
+  it('offers manual selection if the clipboard is blocked', async () => {
+    vi.stubGlobal('navigator', {clipboard:{writeText:vi.fn().mockRejectedValue(new Error('blocked'))}})
+    await submit({email_sent:false,download_url:encodeURIComponent(signed)})
+    fireEvent.click(screen.getByRole('button',{name:'Copy download link'}))
+    const input = await screen.findByLabelText('Select and copy the download link')
+    expect(input).toHaveValue(signed)
+    expect(input).toHaveAttribute('readonly')
+    expect(screen.queryByText(/Link copied/)).toBeNull()
+    expect(axios.post).toHaveBeenCalledTimes(1)
+  })
   it.each([signed, encodeURIComponent(signed)])('preserves signed fallback %s', async download_url => {
     await submit({ email_sent: false, download_url })
     expect(screen.getByRole('link', { name: 'Open your download' })).toHaveAttribute('href', signed)
@@ -254,6 +276,7 @@ describe('File exchange', () => {
   it.each([null, 'broken', 'https://artist.example.test/a\nb', 'https%3A%2F%2Fartist.example.test%2F%0A', '%zz', encodeURIComponent('javascript:void(0)'), 'javascript:void(0)', 'https://user:pass@example.test/file'])(
     'avoids inbox promises or unusable fallback %s', async download_url => {
       await submit({ email_sent: false, download_url })
+      expect(screen.queryByText('Copy download link')).toBeNull()
       expect(screen.getByText(/Contact the sender/)).toBeInTheDocument()
       expect(screen.queryByText('Check your inbox!')).not.toBeInTheDocument()
       expect(screen.queryByRole('link')).not.toBeInTheDocument()

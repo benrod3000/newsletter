@@ -5,6 +5,42 @@ import { MapPin, Check, X } from 'lucide-react'
 
 const noop = () => {}
 
+function DownloadActions({ link }) {
+  const [copy, setCopy] = useState('idle')
+  async function copyLink() {
+    setCopy('pending')
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopy('copied')
+    } catch {
+      setCopy('manual')
+    }
+  }
+
+  return (
+    <div className="min-w-0">
+      <a href={link} target="_blank" rel="noopener noreferrer"
+        className="block border-3 border-brutal-fg bg-brutal-yellow px-4 py-3 text-center font-heading text-lg uppercase tracking-wide text-brutal-fg hover:shadow-brutal hover:-translate-y-0.5 transition">
+        Open your download
+      </a>
+      <button type="button" className="min-h-11 text-sm font-semibold text-brutal-green underline underline-offset-2"
+        disabled={copy === 'pending'} onClick={copyLink}>
+        {copy === 'pending' ? 'Copying…' : 'Copy download link'}
+      </button>
+      {copy === 'copied' && <p className="text-sm">Link copied. Paste it into your browser to open the file.</p>}
+      {copy === 'manual' && (
+        <div className="space-y-1 text-sm">
+          <label className="block">Select and copy the download link
+            <input readOnly value={link} className="block w-full min-w-0 min-h-11 border border-brutal-fg px-2 mt-1 text-base"
+              onFocus={event => event.target.select()} onClick={event => event.currentTarget.select()} />
+          </label>
+          <p>Paste it into your browser to open the file.</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** The same presentation is used by embedded forms and the editor. The editor
  * passes preview=true and no submission handler; it never sends a request.
  */
@@ -102,7 +138,7 @@ export default function CaptureFormView({
                 <div className="h-1 w-12" style={{ backgroundColor: widgetType === 'coupon' ? '#f5e642' : '#2b7657' }} />
                 {/* Custom inbox promises are only appropriate after a confirmed send. */}
                 <p className="text-sm font-bold uppercase tracking-wider" style={{ color: widgetType === 'coupon' ? '#b8860b' : '#2b7657' }}>
-                  {isDownload && !emailSent
+                  {isDownload && (!emailSent || showRecovery)
                     ? (fallback ? 'Your download is ready.' : 'Your request was saved.')
                     : widget.success_message || (isDownload ? 'Check your inbox for the link.' : 'Thank you!')}
                 </p>
@@ -118,16 +154,9 @@ export default function CaptureFormView({
                     onClick={() => setShowRecovery(true)}>Didn’t get the email?</button>
                 )}
                 {fallback && (!emailSent || showRecovery) && (
-                  <a
-                    href={fallback}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block border-3 border-brutal-fg bg-brutal-yellow px-4 py-3 text-center font-heading text-lg uppercase tracking-wide text-brutal-fg hover:shadow-brutal hover:-translate-y-0.5 transition"
-                  >
-                    Open your download
-                  </a>
+                  <DownloadActions key={fallback} link={fallback} />
                 )}
-                <p className="text-[10px] text-brutal-muted font-bold uppercase tracking-wider">
+                <p className="text-sm leading-relaxed text-neutral-700">
                   {widgetType === 'feedback'
                     ? 'Thanks for your feedback!'
                     : emailSent && !(fallback && showRecovery)
