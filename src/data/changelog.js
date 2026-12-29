@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'A signup button when WordPress removes the form',
+          body: 'Ever paste a form into WordPress and watch it disappear when you save? Open Install on WordPress in Capture Forms, copy the hosted link and put it behind a “Get tour dates” button. You can do that without installing a plugin.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'A WordPress block for your signup form',
           body: 'You can skip the HTML. Open an active form in Capture Forms and choose Install on WordPress. The test plugin adds a Veloce Form block. Paste your form link there, or copy the shortcode for the classic editor.',
         },
