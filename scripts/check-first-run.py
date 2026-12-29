@@ -22,11 +22,11 @@ def check_placement(browser, dashboard, width):
     expect(dashboard.get_by_text("Link copied. Paste it into your Squarespace button.", exact=True)).to_be_visible()
     url = dashboard.evaluate("navigator.clipboard.readText()")
     assert url == "https://newsletter.brod3000.com/w/tour?source=website"
-    dashboard.get_by_text("Copy Code", exact=True).click()
-    expect(dashboard.get_by_text("Copied!", exact=True)).to_be_visible()
+    dashboard.get_by_role("button", name="Copy Code", exact=True).click()
+    expect(dashboard.get_by_role("button", name="Copied!", exact=True)).to_be_visible()
     code = dashboard.evaluate("navigator.clipboard.readText()")
     assert f'src="{url}"' in code and "<script>" in code
-    assert dashboard.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert dashboard.evaluate("document.documentElement.scrollWidth <= innerWidth"), dashboard.evaluate("[innerWidth,document.documentElement.scrollWidth]")
 
     # The native Button is outside the Code block, even if frames are blocked.
     for mode in ("button", "inline", "stripped", "blocked"):
