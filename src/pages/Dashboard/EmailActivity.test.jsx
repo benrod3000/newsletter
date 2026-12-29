@@ -83,3 +83,25 @@ it('withholds the chart when the hourly totals disagree with the weekday breakdo
   expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load opens')
   expect(screen.queryByText('Busiest weekday and hour')).toBeNull()
 })
+
+it.each([[1,'All 6 opens came on one Tuesday.'],[2,'Those opens were recorded on 2 different Tuesdays.']])(
+  'explains a peak across %i local dates and compares that hour', async (dates, explanation) => {
+    const data = activity([[2,18,6],[3,18,3]])
+    data.matrix[2].activeDates = Array(24).fill(0)
+    data.matrix[2].activeDates[18] = dates
+    analyticsAPI.heatmap.mockResolvedValueOnce({ data })
+    render(<EmailActivity workspaceId="demo" days={14} />)
+    expect(await screen.findByText(explanation)).toBeVisible()
+    fireEvent.click(screen.getByRole('button',{name:'Compare 6pm across weekdays'}))
+    expect(screen.getByLabelText('Compare weekdays by hour')).toHaveValue('18')
+    fireEvent.click(screen.getByRole('button',{name:'Show all hours'}))
+    expect(screen.getByLabelText('Compare weekdays by hour')).toHaveValue('')
+  })
+it('skips impossible date totals without losing the original chart', async () => {
+  const data = activity([[2,18,6]])
+  data.matrix[2].activeDates = Array(24).fill(5)
+  analyticsAPI.heatmap.mockResolvedValueOnce({data})
+  render(<EmailActivity workspaceId="demo" days={14} />)
+  expect(await screen.findByText('Tuesday')).toBeVisible()
+  expect(screen.queryByText(/different Tuesdays/)).toBeNull()
+})

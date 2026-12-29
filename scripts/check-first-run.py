@@ -171,7 +171,7 @@ def check(browser, width, role, rehearsal=None):
             data = {"metric":metric, "totalEvents":17, "bestDay":1, "bestHour":18,
                     "days":[{"day":i,"count":sum(row),"pct":round(sum(row)*100/8)} for i,row in enumerate(matrix)],
                     "hours":[{"hour":i,"count":sum(col),"pct":round(sum(col)*100/9)} for i,col in enumerate(zip(*matrix))],
-                    "matrix":[{"day":i,"counts":row} for i,row in enumerate(matrix)]}
+                    "matrix":[{"day":i,"counts":row,"activeDates":[int(n>0) for n in row]} for i,row in enumerate(matrix)]}
         elif p.endswith("/widgets/analytics"):
             days = int(parse_qs(u.query).get("days",["30"])[0])
             data = {"period":{"days":days},"widgets":[{"id":"tour","impressions":100,"submissions":40,
@@ -412,7 +412,9 @@ def check(browser, width, role, rehearsal=None):
         page.get_by_role("group",name="Email activity type").get_by_role("button",name="Clicks").click()
         expect(page.get_by_text("Tuesday at 6pm · 6 clicks",exact=True)).to_be_visible()
         picker = page.get_by_label("Compare weekdays by hour")
-        picker.select_option("18")
+        expect(page.get_by_text("All 6 clicks came on one Tuesday.",exact=True)).to_be_visible()
+        page.get_by_role("button",name="Compare 6pm across weekdays",exact=True).click()
+        expect(picker).to_have_value("18")
         expect(page.get_by_text("9 clicks · 53% of recorded clicks",exact=True)).to_be_visible()
         fits()
         picker.select_option("")

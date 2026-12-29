@@ -109,6 +109,8 @@ function ActivityChart({ workspaceId, days, metric, timeZone }) {
   if (!total) return <p className="text-sm text-brutal-muted">No recorded {label} in the last {days} days.</p>
 
   const { slot } = heatmap
+  const dates = heatmap.matrix[slot.day].activeDates?.[slot.hour]
+  const showDates = Number.isSafeInteger(dates) && dates > 0 && dates <= slot.count && dates <= Math.floor(days / 7) + 1
   const events = slot.count === 1 ? metric : label
   return (
     <div>
@@ -117,11 +119,20 @@ function ActivityChart({ workspaceId, days, metric, timeZone }) {
       <div className="mb-5 bg-neutral-50 p-3 text-sm space-y-1">
         <p className="font-semibold">Busiest weekday and hour</p>
         {slot.ties === 1 ? (
-          <p><strong>{DAY_NAMES[slot.day]}</strong> at {fmtHour(slot.hour)} · {slot.count.toLocaleString()} {events}</p>
+          <>
+            <p><strong>{DAY_NAMES[slot.day]}</strong> at {fmtHour(slot.hour)} · {slot.count.toLocaleString()} {events}</p>
+            {showDates && slot.count > 1 && <p>{dates === 1
+              ? `All ${slot.count.toLocaleString()} ${label} came on one ${DAY_NAMES[slot.day]}.`
+              : `Those ${label} were recorded on ${dates} different ${DAY_NAMES[slot.day]}s.`}</p>}
+            <button type="button" className="min-h-11 text-brutal-green font-semibold underline underline-offset-2"
+              onClick={() => setSelectedHour(selectedHour === slot.hour ? null : slot.hour)}>
+              {selectedHour === slot.hour ? 'Show all hours' : `Compare ${fmtHour(slot.hour)} across weekdays`}
+            </button>
+          </>
         ) : (
           <p>{slot.ties} weekday and hour combinations tied at {slot.count.toLocaleString()} {events} each.</p>
         )}
-        <p className="text-xs text-neutral-600">Counts group matching hours across the period and can include automated activity. They can’t tell you when to send.</p>
+        <p className="text-xs text-neutral-600">Only tracked events appear here. Repeat and automated activity can count. A busy hour alone can’t tell you when to send.</p>
       </div>
       <div className="mb-5">
         <div className="flex items-center justify-between mb-2">
