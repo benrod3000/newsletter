@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'Google signup is easier to find on a phone',
+          body: 'Google used to sit below the entire email form. It’s now at the top, and the optional Squarespace setup guide has a smaller checkbox row.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'Start with your Squarespace signup button',
           body: 'Check “I use Squarespace” when you create your Veloce account. You’ll land in Capture Forms, where you can create a list and get the link for your button. You still sign up with email, Google or GitHub. Veloce never needs your Squarespace password.',
         },

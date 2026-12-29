@@ -883,8 +883,8 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
 
 
                 <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1.5">Headline</label>
-                  <input
+                  <label htmlFor="capture-headline" className="block text-sm font-medium text-neutral-700 mb-1.5">Headline</label>
+                  <input id="capture-headline"
                     value={form.headline}
                     onChange={e => updateField('headline', e.target.value)}
                     className="w-full px-4 py-2.5 bg-white border border-neutral-300 text-sm focus:outline-none focus:bg-brutal-yellow/10"

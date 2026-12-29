@@ -12,12 +12,46 @@ base = "https://preview.test/dashboard"
 cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*",
         "Access-Control-Allow-Methods": "POST,GET,OPTIONS"}
 
-def check_placement(browser, dashboard, width):
+def check_placement(browser, dashboard, width, lists, published):
     """Use the actual copied values on a synthetic host, never a third-party site."""
     dashboard.context.grant_permissions(["clipboard-read", "clipboard-write"], origin="https://preview.test")
-    dashboard.goto(base + "/widgets")
-    dashboard.get_by_role("button", name="Embed", exact=True).click()
-    dashboard.get_by_text("Install on Squarespace", exact=True).click()
+    dashboard.goto("https://preview.test/signup")
+    google = dashboard.get_by_role("link", name="Continue with Google", exact=True)
+    expect(google).to_be_in_viewport()
+    assert google.bounding_box()["y"] < dashboard.locator("input[type=email]").bounding_box()["y"]
+    assert dashboard.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    dashboard.get_by_role("checkbox", name="I use Squarespace").check()
+    google.click()
+    expect(dashboard.get_by_text("Simulated provider")).to_be_visible()
+    dashboard.goto("https://preview.test/oauth/callback#token=fixture&workspaceId=" + ws +
+                   "&email=owner%40example.invalid&role=owner")
+    expect(dashboard).to_have_url(base + "/widgets?setup=squarespace")
+    create_list = dashboard.get_by_role("button", name="Create “Website signups” list")
+    expect(create_list).to_be_visible()
+    assert not lists and not published
+    create_list.click()
+    expect(create_list).to_have_count(0)
+    assert len(lists) == 1 and lists[0]["name"] == "Website signups"
+    dashboard.get_by_role("button", name="New Form").click()
+    dashboard.get_by_placeholder("My Free Guide").fill("Tour signup")
+    dashboard.get_by_role("combobox", name="Target List").select_option(label="Website signups")
+
+    def design():
+        dashboard.get_by_role("button", name="Next: permission").click()
+        join = dashboard.get_by_role("checkbox", name="Also add them")
+        if not published:
+            expect(join).not_to_be_checked()
+            join.check()
+        expect(join).to_be_checked()
+        dashboard.get_by_role("button", name="Next: design").click()
+
+    design()
+    dashboard.get_by_role("button", name="Next: review").click()
+    assert not published
+    dashboard.get_by_role("button", name="Publish form").click()
+    expect(dashboard.get_by_role("button", name="Copy Squarespace URL")).to_be_visible()
+    assert len(published) == 1 and published[0]["list_id"] == lists[0]["id"]
+    assert published[0]["type"] == "newsletter" and published[0]["subscribe_to_list"] is True
     dashboard.get_by_role("button", name="Copy Squarespace URL").click()
     expect(dashboard.get_by_text("Link copied. Paste it into your Squarespace button.", exact=True)).to_be_visible()
     url = dashboard.evaluate("navigator.clipboard.readText()")
@@ -27,6 +61,16 @@ def check_placement(browser, dashboard, width):
     code = dashboard.evaluate("navigator.clipboard.readText()")
     assert f'src="{url}"' in code and "<script>" in code
     assert dashboard.evaluate("document.documentElement.scrollWidth <= innerWidth"), dashboard.evaluate("[innerWidth,document.documentElement.scrollWidth]")
+
+    # Save an edit after copying. Do not regenerate either placement.
+    dashboard.get_by_role("button", name="Edit", exact=True).click()
+    design()
+    dashboard.get_by_label("Headline", exact=True).fill("Second show added")
+    dashboard.get_by_role("button", name="Next: review").click()
+    dashboard.get_by_role("button", name="Save changes").click()
+    expect(dashboard.get_by_role("button", name="Edit", exact=True)).to_be_visible()
+    assert len(published) == 1 and published[0]["headline"] == "Second show added"
+    print("Fresh workspace through form publication and edit", width, flush=True)
 
     # The native Button is outside the Code block, even if frames are blocked.
     for mode in ("button", "inline", "stripped", "blocked"):
@@ -59,8 +103,7 @@ def check_placement(browser, dashboard, width):
                     return route.fulfill(status=204, headers=cors)
                 if req.method == "POST":
                     posts.append(req.post_data_json)
-                widget = dict(type="newsletter", headline="Tour dates", button_text="Join list",
-                    subscribe_to_list=True, success_message="Signup received", collect_location=False, size="large")
+                widget = published[0]
                 return route.fulfill(headers=cors, json=dict(widget=widget, ok=True, email_sent=False))
             return route.abort()
 
@@ -88,13 +131,14 @@ def check_placement(browser, dashboard, width):
             email = form.locator("input[type=email]")
             email.wait_for()
             assert form.locator("html").evaluate("el => el.scrollWidth <= el.clientWidth")
-            submit = form.get_by_text("Join list", exact=True)
+            expect(form.get_by_text("Second show added", exact=True)).to_be_visible()
+            submit = form.get_by_text(published[0]["button_text"], exact=True)
             submit.click()
             expect(submit).to_be_visible()
             assert not posts
             email.fill("tour@example.invalid")
             submit.click()
-            form.get_by_text("Signup received", exact=True).wait_for()
+            form.get_by_text(published[0]["success_message"], exact=True).wait_for()
             assert len(posts) == 1 and posts[0]["link_source"] == "website"
             assert posts[0]["displayed_subscription"] and not posts[0]["analytics_consent"]
             assert "browser_latitude" not in posts[0]
@@ -110,7 +154,9 @@ def check(browser, width, role, rehearsal=None):
     page.set_default_timeout(7000)
     auth = {"state":{"workspaceId":ws,"email":"owner@example.invalid","role":role,
                      "workspaceName":"Test","token":"fixture"},"version":0}
-    page.add_init_script("localStorage.setItem('auth-storage'," + json.dumps(json.dumps(auth)) + ")")
+    published = []
+    if rehearsal != "placement":
+        page.add_init_script("localStorage.setItem('auth-storage'," + json.dumps(json.dumps(auth)) + ")")
     drafts, lists, batches = [], [], []
     area = "34.0522,-118.2437,25"
     local = [{"id":f"55555555-5555-4555-8555-{i:012d}","email":f"fan{i}@example.invalid","confirmed":i<386} for i in range(501)]
@@ -180,6 +226,23 @@ def check(browser, width, role, rehearsal=None):
             mark("ZIP lookup")
             return route.fulfill(headers=cors,json={"places":[{"place name":"Los Angeles",
                 "state":"California","latitude":"34.0522","longitude":"-118.2437"}]})
+        if rehearsal == "placement":
+            if u.hostname == "preview.test" and p in ("/signup", "/oauth/callback"):
+                return route.fulfill(path="index.html")
+            if u.hostname == "preview-api-unconfigured.invalid":
+                if p == "/api/auth/oauth/google":
+                    return route.fulfill(content_type="text/html", body="<p>Simulated provider</p>")
+                widgets = "/api/clients/" + ws + "/widgets"
+                if req.method == "GET" and p == widgets:
+                    return route.fulfill(headers=cors, json={"widgets":published})
+                if req.method == "POST" and p == widgets:
+                    published.append(dict(req.post_data_json, id="tour", is_active=True))
+                    return route.fulfill(status=201, headers=cors, json={"widget":published[-1]})
+                if req.method == "PATCH" and p == widgets + "/tour":
+                    published[0].update(req.post_data_json)
+                    return route.fulfill(headers=cors, json={"widget":published[0]})
+                if req.method == "GET" and p.endswith("/subscriber-lists"):
+                    return route.fulfill(headers=cors, json={"lists":lists})
         if u.hostname == "preview.test":
             if p in ("/audience-discovery.html", "/audience-discovery.css",
                      "/audience-discovery.js", "/audience-discovery-core.js"):
@@ -191,7 +254,7 @@ def check(browser, width, role, rehearsal=None):
         if u.hostname != "preview-api-unconfigured.invalid":
             return route.abort()
         if req.method == "OPTIONS":
-            return route.fulfill(status=204,headers=cors)
+            return route.fulfill(status=204,headers={**cors, "Access-Control-Allow-Methods":"POST,GET,PATCH,OPTIONS"})
         data = {"data":{}, "campaigns":[], "lists":[], "filters":[], "users":[], "logs":[]}
         search = parse_qs(u.query).get("search", [""])[0]
         if rehearsal == "delivery":
@@ -363,7 +426,7 @@ def check(browser, width, role, rehearsal=None):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,page.url)
     try:
         if rehearsal == "placement":
-            check_placement(browser, page, width)
+            check_placement(browser, page, width, lists, published)
             return
         if rehearsal:
             if rehearsal == "delivery":
@@ -936,7 +999,7 @@ def check_sign_in_return(browser, width):
     try:
         page.goto(origin + "/signup")
         page.get_by_role("checkbox", name="I use Squarespace").check()
-        page.get_by_role("link", name="Google", exact=True).click()
+        page.get_by_role("link", name="Continue with Google", exact=True).click()
         expect(page.get_by_text("Simulated provider")).to_be_visible()
         page.goto(callback + fields + "&role=owner")
         expect(page).to_have_url(origin + "/dashboard/widgets?setup=squarespace")
