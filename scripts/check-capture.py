@@ -118,7 +118,8 @@ with sync_playwright() as pw:
                 widget = dict(type='lead_magnet' if download else 'newsletter',
                               headline='LA studio', button_text='Get file' if download else 'Join list',
                               subscribe_to_list=not download, success_message='Signup received',
-                              collect_location=True, fields={'email':{'required':True},'device_location':{'enabled':False}}, size='large')
+                              collect_location=True, fields={'email':{'required':True},'device_location':{'enabled':False}},
+                              styles={'borderless':download}, size='slim' if download else 'large')
                 if req.method == 'POST':
                     posts.append(req.post_data_json)
                 result = dict(widget=widget, ok=True, email_sent=False)
@@ -142,6 +143,13 @@ with sync_playwright() as pw:
             email.wait_for()
             form.get_by_text('IP address', exact=False).wait_for()
             assert not form.get_by_text('Use my precise location').count()
+            frame_style = form.locator('[data-form-frame]').evaluate("el => [getComputedStyle(el).borderTopWidth, getComputedStyle(el).boxShadow]")
+            if index:
+                assert frame_style == ['0px','none'], frame_style
+                assert email.evaluate("el => parseFloat(getComputedStyle(el).borderTopWidth) > 0")
+                assert form.get_by_role('button',name='Get file').evaluate("el => parseFloat(getComputedStyle(el).borderTopWidth) > 0")
+            else:
+                assert frame_style[0] != '0px', frame_style
             page.wait_for_function("i => document.querySelectorAll('iframe')[i].style.height !== ''",arg=index)
             assert form.locator('html').evaluate('el => el.scrollWidth <= el.clientWidth')
             assert not form.locator('a[href="https://example.invalid/file"]').count()
@@ -152,8 +160,22 @@ with sync_playwright() as pw:
             assert posts[-1]['displayed_subscription'] == (index == 0)
             assert posts[-1]['analytics_consent'] is False
             assert 'browser_latitude' not in posts[-1]
+        # The desktop slim row grows into a taller download panel. Check the
+        # actual iframe viewport after the host processes its resize message.
+        download_link = form.locator('a[href="https://example.invalid/file"]')
+        download_link.evaluate("""el => new Promise((resolve, reject) => {
+          const start = performance.now();
+          function fit() {
+            const rect = el.getBoundingClientRect();
+            if (Math.abs(document.body.getBoundingClientRect().height - innerHeight) <= 1 &&
+                rect.top >= 0 && rect.bottom <= innerHeight) return resolve(true);
+            if (performance.now() - start > 5000) return reject(new Error('Download does not fit resized frame'));
+            requestAnimationFrame(fit);
+          }
+          document.fonts.ready.then(() => requestAnimationFrame(fit));
+        })""")
         with context.expect_page(timeout=8000) as popup:
-            form.locator('a[href="https://example.invalid/file"]').click()
+            download_link.click()
         popup.value.get_by_text('Synthetic file').wait_for(timeout=8000)
         page.locator('a[href$="/fixture-link"]').click()
         page.locator('input[type=email]').wait_for()

@@ -121,6 +121,28 @@ describe('capture form safety', () => {
     expect(screen.getByText('IP estimate only')).toBeVisible()
   })
 
+  it('previews a reversible borderless form and saves the design', async () => {
+    renderWidgets()
+    await startForm()
+    fireEvent.change(screen.getByPlaceholderText('https://example.com/my-guide.pdf'), { target: { value: 'https://example.invalid/guide.pdf' } })
+    fireEvent.click(screen.getByRole('button',{name:/next: permission/i}))
+    fireEvent.click(screen.getByRole('button',{name:'Next: design'}))
+    const toggle = screen.getByRole('checkbox',{name:/Borderless form/i})
+    expect(toggle).not.toBeChecked()
+    const outer = screen.getByLabelText('Outer background hex')
+    fireEvent.change(outer,{target:{value:'#abc123'}})
+    fireEvent.click(toggle)
+    expect(document.querySelector('[data-form-frame="borderless"]')).not.toBeNull()
+    expect(screen.queryByLabelText('Outer background hex')).toBeNull()
+    fireEvent.click(toggle)
+    expect(screen.getByLabelText('Outer background hex')).toHaveValue('#abc123')
+    fireEvent.click(toggle)
+    fireEvent.click(screen.getByRole('button',{name:'Next: review'}))
+    expect(screen.getByText('Borderless')).toBeVisible()
+    await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Publish form'}))})
+    expect(m.create.mock.calls[0][1].styles).toMatchObject({borderless:true,bg_color:'#abc123'})
+  })
+
   it('clears a file URL when changing to a coupon', async () => {
     renderWidgets()
     await startForm()

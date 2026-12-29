@@ -21,6 +21,7 @@ export default function CaptureFormView({
   const [showRecovery, setShowRecovery] = useState(false)
   const fields = widget.fields || { email: { required: true } }
   const styles = widget.styles || {}
+  const borderless = styles.borderless === true
   const widgetType = widget.type || 'lead_magnet'
   if (widgetType === 'sms_list' && (!allowTexts || !fields.phone?.required)) {
     return <p role="status" className="p-4 bg-brutal-bg text-sm font-bold text-brutal-fg">Text signups are currently unavailable.</p>
@@ -73,14 +74,15 @@ export default function CaptureFormView({
   //
   // This route exists only to be embedded, so sizing to content is right at
   // every size, not just for the slim strip that already did it.
-  const pageCls = isSlim
+  const pageCls = borderless ? 'w-full' : isSlim
     ? 'flex items-center justify-center p-1'
     : `flex items-center justify-center ${isSmall ? 'p-2' : 'p-3 @min-[36rem]:p-6'}`
 
   return (
-    <div className={`${pageCls} @container motion-safe:animate-fade-up`} style={{ backgroundColor: styles.bg_color || '#f5f5f0' }}>
+    <div className={`${pageCls} @container motion-safe:animate-fade-up`} style={{ backgroundColor: borderless ? '#fff' : styles.bg_color || '#f5f5f0' }}>
       <div className={`w-full ${sizeCls}`}>
-        <div className={isSlim ? 'border-3' : 'border-3 shadow-brutal'} style={{ borderColor: styles.border_color || '#0a0a0a', backgroundColor: '#fff' }}>
+        <div data-form-frame={borderless ? 'borderless' : 'framed'}
+          className={borderless ? '' : isSlim ? 'border-3' : 'border-3 shadow-brutal'} style={{ borderColor: styles.border_color || '#0a0a0a', backgroundColor: '#fff' }}>
           {/* Header - hidden in compact mode */}
           {!isCompact && (
             <div className={`border-b-3 ${headerPad}`} style={{ backgroundColor: styles.primary_color || '#f5e642', borderColor: styles.border_color || '#0a0a0a' }}>

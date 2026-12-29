@@ -323,7 +323,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
       if (!form.button_text.trim()) errs.button_text = 'Enter a button label.'
       if (!form.success_message.trim()) errs.success_message = 'Enter a success message.'
       if (!['slim', 'small'].includes(form.size) && !form.headline.trim()) errs.headline = 'Enter a headline.'
-      if (Object.values(form.styles || {}).some(value => typeof value !== 'string' || !/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(value))) errs.styles = 'Use valid hexadecimal colors.'
+      if (Object.entries(form.styles || {}).some(([key, value]) => key === 'borderless' ? typeof value !== 'boolean' : typeof value !== 'string' || !/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(value))) errs.styles = 'Use valid hexadecimal colors.'
     }
     setErrors(errs)
     return Object.keys(errs).length === 0
@@ -866,6 +866,15 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                   />
                 </div>
 
+                <label className="flex min-h-11 items-start gap-3 py-2 text-sm">
+                  <input type="checkbox" className="mt-0.5 size-5 shrink-0"
+                    checked={form.styles?.borderless === true}
+                    onChange={event => updateField('styles', { ...form.styles, borderless: event.target.checked })} />
+                  <span><strong>Borderless form</strong>
+                    <span className="block text-xs text-neutral-600">Remove the outer frame, shadow and colored margin. The form stays white with outlined fields and buttons.</span>
+                  </span>
+                </label>
+
                 <CaptureColors styles={form.styles} defaults={DEFAULT_FORM.styles}
                   onChange={styles=>updateField('styles', styles)} />
                 {errors.styles && <p role="alert" className="text-sm text-brutal-red">{errors.styles}</p>}
@@ -905,6 +914,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                     ['Location collection', !form.collect_location ? 'Off' : form.fields?.device_location?.enabled === false ? 'IP estimate only' : 'On: automatic IP enrichment; device location optional'],
                     ['Fields', Object.keys(form.fields || {}).filter(key => form.fields[key]?.required).join(', ')],
                     ['Layout', form.size],
+                    ['Outer frame', form.styles?.borderless === true ? 'Borderless' : 'Framed'],
                   ].map(([label, value]) => <div key={label} className="py-3 space-y-1"><dt className="text-xs text-neutral-600">{label}</dt><dd className="font-medium break-words">{value}</dd></div>)}
                 </dl>
                 <p className="text-sm text-neutral-600">{editingId ? 'Saving updates the existing public form.' : 'Publishing creates a public form you can embed.'} Check both preview widths and the success state. No preview submission is made.</p>
