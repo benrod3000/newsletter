@@ -160,8 +160,22 @@ with sync_playwright() as pw:
             assert posts[-1]['displayed_subscription'] == (index == 0)
             assert posts[-1]['analytics_consent'] is False
             assert 'browser_latitude' not in posts[-1]
+        # The desktop slim row grows into a taller download panel. Check the
+        # actual iframe viewport after the host processes its resize message.
+        download_link = form.locator('a[href="https://example.invalid/file"]')
+        download_link.evaluate("""el => new Promise((resolve, reject) => {
+          const start = performance.now();
+          function fit() {
+            const rect = el.getBoundingClientRect();
+            if (Math.abs(document.body.getBoundingClientRect().height - innerHeight) <= 1 &&
+                rect.top >= 0 && rect.bottom <= innerHeight) return resolve(true);
+            if (performance.now() - start > 5000) return reject(new Error('Download does not fit resized frame'));
+            requestAnimationFrame(fit);
+          }
+          document.fonts.ready.then(() => requestAnimationFrame(fit));
+        })""")
         with context.expect_page(timeout=8000) as popup:
-            form.locator('a[href="https://example.invalid/file"]').click()
+            download_link.click()
         popup.value.get_by_text('Synthetic file').wait_for(timeout=8000)
         page.locator('a[href$="/fixture-link"]').click()
         page.locator('input[type=email]').wait_for()
