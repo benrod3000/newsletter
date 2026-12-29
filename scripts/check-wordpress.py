@@ -82,10 +82,10 @@ def login(browser, username):
     return ctx, page
 
 
-button_url = "https://newsletter.brod3000.com/w/fixture-button?source=website"
+fixture_button_url = "https://newsletter.brod3000.com/w/fixture-button?source=website"
 
 
-def restricted_post(browser):
+def restricted_post(browser, button_url=fixture_button_url):
     ctx, page = login(browser, "authorfixture")
     page.goto(site + "/wp-admin/post-new.php")
     ready = """() => window.wp?.blocks?.getBlockType('core/button')
@@ -211,12 +211,12 @@ def visitors(browser, url, *, button_only=False):
         page.goto(url)
         if button_only:
             button = page.get_by_role('link', name='Get tour dates', exact=True)
-            assert button.get_attribute('href') == button_url
+            assert button.get_attribute('href') == fixture_button_url
             assert not page.locator('iframe').count() and not hosted and not posts
             button.focus()
             button.press('Enter')
             page.locator('input[type=email]').fill('tour@example.invalid')
-            assert page.url == button_url and hosted == ['/w/fixture-button'] and not posts
+            assert page.url == fixture_button_url and hosted == ['/w/fixture-button'] and not posts
             assert page.locator('html').evaluate('el => el.scrollWidth <= el.clientWidth')
             page.get_by_text('Join list', exact=True).click()
             page.get_by_text('Signup received', exact=True).wait_for()
@@ -277,7 +277,9 @@ def visitors(browser, url, *, button_only=False):
 def presale(browser, widget_id):
     """Pass only this disposable form's requests to the parent test over stdio."""
     assert str(uuid.UUID(widget_id)) == widget_id
-    url = edit(browser, widget_id)
+    button = os.environ.get("RC_PRESALE_BUTTON") == "1"
+    target = "https://newsletter.brod3000.com/w/" + widget_id + "?source=website"
+    url = restricted_post(browser, target) if button else edit(browser, widget_id)
     context = browser.new_context(viewport={"width":375, "height":820}, service_workers="block")
     path = "/api/public/forms/" + widget_id
     seen = []
@@ -309,7 +311,14 @@ def presale(browser, widget_id):
     page = context.new_page()
     page.set_default_timeout(15000)
     page.goto(url)
-    frame = page.locator('iframe[data-veloce-form]').first.content_frame
+    if button:
+        link = page.get_by_role('link', name='Get tour dates', exact=True)
+        assert link.get_attribute('href') == target and not seen
+        link.press('Enter')
+        page.wait_for_url(target)
+        frame = page
+    else:
+        frame = page.locator('iframe[data-veloce-form]').first.content_frame
     frame.locator('input[type=email]').fill('signup@example.invalid')
     frame.get_by_text('Join list', exact=True).click()
     frame.get_by_text('Signup received', exact=True).wait_for()
