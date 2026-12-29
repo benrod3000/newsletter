@@ -59,21 +59,79 @@ require 'wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 add_filter('pre_wp_mail', '__return_true');
 wp_install('Veloce CI', 'editorfixture', 'editor@example.invalid', false, '', getenv('TEST_LOGIN'));
+$author = wp_insert_user(array('user_login'=>'authorfixture', 'user_pass'=>getenv('TEST_LOGIN'),
+                               'user_email'=>'author@example.invalid', 'role'=>'author'));
+if (is_wp_error($author) || user_can($author, 'unfiltered_html') || user_can($author, 'install_plugins')) {
+    exit(1);
+}
 echo 'WordPress ' . get_bloginfo('version') . ' / PHP ' . PHP_VERSION . PHP_EOL;
 """)
 
 
 
-def edit(browser, inline_id="fixture-inline?source=website"):
+def login(browser, username):
     ctx = browser.new_context(service_workers="block")
     ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith(site + "/") else r.abort())
     page = ctx.new_page()
     page.set_default_timeout(20000)
     page.goto(site + "/wp-login.php")
-    page.locator("#user_login").fill("editorfixture")
+    page.locator("#user_login").fill(username)
     page.locator("#user_pass").fill(password)
     page.locator("#wp-submit").click()
     page.wait_for_url("**/wp-admin/**")
+    return ctx, page
+
+
+button_url = "https://newsletter.brod3000.com/w/fixture-button?source=website"
+
+
+def restricted_post(browser):
+    ctx, page = login(browser, "authorfixture")
+    page.goto(site + "/wp-admin/post-new.php")
+    ready = """() => window.wp?.blocks?.getBlockType('core/button')
+      && wp.data.select('core/editor')?.getCurrentPostId()"""
+    page.wait_for_function(ready)
+    # Submit the raw embed as this author so the server receives both tags
+    # even if Gutenberg also filters them in the browser.
+    post_id = page.evaluate("""async url => {
+        const embed = '<iframe src="'+url+'"></iframe><script type="application/json"></script>';
+        const content = '<!-- wp:paragraph --><p>Tour dates</p><!-- /wp:paragraph -->'
+            + '<!-- wp:html -->' + embed + '<!-- /wp:html -->';
+        const post = await wp.apiFetch({path:'/wp/v2/posts', method:'POST',
+            data:{title:'Tour signup', status:'draft', content}});
+        return post.id;
+    }""", button_url)
+    reopen = site + "/wp-admin/post.php?post=" + str(post_id) + "&action=edit"
+    page.goto(reopen)
+    page.wait_for_function(ready)
+    saved = page.evaluate("""async id => (await wp.apiFetch({
+        path:'/wp/v2/posts/'+id+'?context=edit'
+    })).content.raw""", post_id)
+    assert 'Tour dates' in saved and '<iframe' not in saved and '<script' not in saved, saved
+    print("Restricted author draft stripped iframe and script", flush=True)
+    published = page.evaluate("""async ([id, url]) => {
+        const button = wp.blocks.createBlock('core/button', {text:'Get tour dates', url});
+        const content = wp.blocks.serialize([wp.blocks.createBlock('core/buttons', {}, [button])]);
+        const post = await wp.apiFetch({path:'/wp/v2/posts/'+id, method:'POST',
+            data:{status:'publish', content}});
+        return [post.status, post.content.raw];
+    }""", [post_id, button_url])
+    assert published[0] == 'publish' and button_url in published[1], published
+    page.goto(reopen)
+    page.wait_for_function(ready)
+    page.wait_for_function("() => wp.data.select('core/block-editor').getBlocks().length > 0")
+    saved = page.evaluate("""() => {
+        const [group] = wp.data.select('core/block-editor').getBlocks();
+        const button = group.innerBlocks[0];
+        return [group.name, group.isValid, button?.name, button?.isValid, button?.attributes.url];
+    }""")
+    assert saved == ['core/buttons', True, 'core/button', True, button_url], saved
+    ctx.close()
+    return site + "/?p=" + str(post_id)
+
+
+def edit(browser, inline_id="fixture-inline?source=website"):
+    ctx, page = login(browser, "editorfixture")
     page.goto(site + "/wp-admin/plugin-install.php?tab=upload")
     page.locator("#pluginzip").set_input_files("assets/veloce-forms-0.2.0.zip")
     page.locator("#install-plugin-submit").click()
@@ -116,7 +174,7 @@ def edit(browser, inline_id="fixture-inline?source=website"):
     return site + "/?page_id=" + str(post_id)
 
 
-def visitors(browser, url):
+def visitors(browser, url, *, button_only=False):
     for width in (375, 1280):
         context = browser.new_context(viewport={'width':width,'height':820}, service_workers='block')
         posts, hosted = [], []
@@ -151,6 +209,23 @@ def visitors(browser, url):
         page = context.new_page()
         page.set_default_timeout(8000)
         page.goto(url)
+        if button_only:
+            button = page.get_by_role('link', name='Get tour dates', exact=True)
+            assert button.get_attribute('href') == button_url
+            assert not page.locator('iframe').count() and not hosted and not posts
+            button.focus()
+            button.press('Enter')
+            page.locator('input[type=email]').fill('tour@example.invalid')
+            assert page.url == button_url and hosted == ['/w/fixture-button'] and not posts
+            assert page.locator('html').evaluate('el => el.scrollWidth <= el.clientWidth')
+            page.get_by_text('Join list', exact=True).click()
+            page.get_by_text('Signup received', exact=True).wait_for()
+            assert len(posts) == 1 and posts[0]['email'] == 'tour@example.invalid'
+            assert posts[0]['link_source'] == 'website' and posts[0]['displayed_subscription']
+            assert posts[0]['analytics_consent'] is False and 'browser_latitude' not in posts[0]
+            print('Restricted author Button signup passed', width, flush=True)
+            context.close()
+            continue
         assert page.locator('iframe').count() == 2
         for index in (0,1):
             element = page.locator('iframe').nth(index)
@@ -249,6 +324,7 @@ try:
         if os.environ.get("RC_PRESALE_WIDGET"):
             presale(browser, os.environ["RC_PRESALE_WIDGET"])
         else:
+            visitors(browser, restricted_post(browser), button_only=True)
             visitors(browser, edit(browser))
         browser.close()
 finally:
