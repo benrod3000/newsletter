@@ -94,7 +94,7 @@ export default function CaptureFormView({
    * shows - it just no longer overrides the container. Someone who wants a narrow
    * widget sets the iframe narrow, which is the one place that decision belongs.
    */
-  const sizeCls = 'w-full'
+  const sizeCls = 'w-full min-w-0 [overflow-wrap:anywhere]'
   const headerPad = isLarge ? 'px-8 py-6' : isCompact ? 'px-3 py-2' : 'px-6 py-4'
   const bodyPad = isSlim ? 'p-2' : isLarge ? 'p-8' : isSmall ? 'p-3' : 'p-6'
   const headlineSize = isLarge ? 'text-3xl @min-[36rem]:text-4xl' : isCompact ? 'text-sm' : 'text-2xl @min-[36rem]:text-3xl'
@@ -178,7 +178,7 @@ export default function CaptureFormView({
                 )}
 
                 <form onSubmit={handleSubmit} style={{ gap }}
-                  className={inline ? 'flex flex-col @min-[24rem]:flex-row items-stretch gap-2' : gap ? 'flex flex-col' : isCompact ? 'space-y-2' : 'space-y-4'}>
+                  className={inline ? 'flex flex-col @min-[24rem]:flex-row @min-[24rem]:flex-wrap items-stretch gap-2' : gap ? 'flex flex-col' : isCompact ? 'space-y-2' : 'space-y-4'}>
                   {fields.first_name?.required && (
                     <div>
                       <label htmlFor={`${prefix}-first-name`} className="sr-only">First name</label>
@@ -211,21 +211,9 @@ export default function CaptureFormView({
                       />
                     </div>
                   )}
-                  {/*
-                    `min-w-0` and `size={1}` are what let this shrink.
-
-                    In the slim layout this sits in a flex row next to a `shrink-0`
-                    button. A flex item defaults to `min-width:auto`, which refuses
-                    to go below its content's intrinsic width, and an <input>'s
-                    intrinsic width comes from its `size` attribute - 20 characters
-                    by default. So the row could not fit its container and the field
-                    was clipped mid-placeholder ("you@examp") on a real embed.
-
-                    Both are needed: `min-w-0` frees the flex item, `size={1}` drops
-                    the intrinsic floor the attribute imposes. `w-full` then fills
-                    whatever space is actually left.
-                  */}
-                  <div className={inline ? 'flex-1 min-w-0' : ''}>
+                  {/* Reserve room for an address before fitting the button on the same line.
+                      A wrapped button grows to fill its own row. */}
+                  <div className={inline ? 'min-w-0 @min-[24rem]:flex-[999_1_13rem]' : ''}>
                     <label htmlFor={`${prefix}-email`} className="sr-only">Email address</label>
                     <input
                       id={`${prefix}-email`}
@@ -270,7 +258,7 @@ export default function CaptureFormView({
                             required={widgetType === 'sms_list'}
                             checked={smsConsent}
                             onChange={e => setSmsConsent(e.target.checked)}
-                            className="w-4 h-4 border-3 border-brutal-fg accent-brutal-green"
+                            className="w-4 h-4 shrink-0 border-3 border-brutal-fg accent-brutal-green"
                           />
                           <span className="text-[10px] font-bold text-brutal-fg/70 uppercase tracking-wider">Text me about events &amp; offers at this number. Existing text preferences stay unchanged.</span>
                         </label>
@@ -334,7 +322,7 @@ export default function CaptureFormView({
                   <button
                     type="submit"
                     disabled={submitting || preview}
-                    className={`${inline ? 'shrink-0 px-4' : 'w-full'} border-3 text-white font-bold ${buttonPad} uppercase tracking-wider hover:shadow-brutal disabled:opacity-50 transition active:translate-y-0.5`}
+                    className={`${inline ? 'px-4 @min-[24rem]:flex-auto' : 'w-full'} min-h-11 min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere] border-3 text-white font-bold ${buttonPad} uppercase tracking-wider hover:shadow-brutal disabled:opacity-50 transition active:translate-y-0.5`}
                     style={{ backgroundColor: styles.primary_color || '#0a0a0a', borderColor: styles.border_color || '#0a0a0a', color: styles.button_text_color || '#ffffff' }}
                   >
                     {submitting ? 'Sending...' : widget.button_text}
