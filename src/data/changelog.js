@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'Write a follow-up right after you save a click list',
+          body: 'You just saved six people who clicked your presale email. Why go looking for the list again? Choose Write a follow-up in Analytics and I’ll open a blank email with that list selected. Check how many people can still get the email. Nothing gets saved or sent just by opening the editor.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'Was it every Tuesday or just one?',
           body: 'Six clicks on Tuesdays at 6pm could all be from the night you announced a show. Email activity now tells you how many different Tuesdays those clicks came from. You can also compare 6pm across the rest of the week in one tap. Repeat clicks count, so six clicks could still be one person.',
         },

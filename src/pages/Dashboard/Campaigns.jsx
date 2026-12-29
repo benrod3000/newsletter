@@ -39,7 +39,7 @@ export default function CampaignsPage() {
       typeof request.id !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(request.id)) {
     return <ListUnavailable />
   }
-  return <ListDraft key={key} {...props} listId={request.id} />
+  return <ListDraft key={key} {...props} listId={request.id} requireClickList={request.requireClickList === true} />
 }
 
 function ListUnavailable({ retry }) {
@@ -54,7 +54,7 @@ function ListUnavailable({ retry }) {
   )
 }
 
-function ListDraft({ listId, ...props }) {
+function ListDraft({ listId, requireClickList, ...props }) {
   const { workspaceId } = props
   const [attempt, setAttempt] = useState(0)
   const [verified, setVerified] = useState(null)
@@ -64,14 +64,15 @@ function ListDraft({ listId, ...props }) {
       try {
         const { data } = await listsAPI.list(workspaceId)
         const matches = data.lists.filter(list => list.id === listId && list.workspace_id === workspaceId)
-        if (current) setVerified(matches.length === 1 && matches[0].name?.trim() ? data.lists : false)
+        if (current) setVerified(matches.length === 1 && matches[0].name?.trim() &&
+          (!requireClickList || matches[0].click_derived === true) ? data.lists : false)
       } catch {
         if (current) setVerified(false)
       }
     }
     verify()
     return () => { current = false }
-  }, [workspaceId, listId, attempt])
+  }, [workspaceId, listId, requireClickList, attempt])
 
   if (verified === null) return <p role="status">Checking your list…</p>
   if (!verified) return <ListUnavailable retry={() => { setVerified(null); setAttempt(n => n + 1) }} />

@@ -24,6 +24,7 @@ def check(browser, width, role, rehearsal=None):
     area = "34.0522,-118.2437,25"
     local = [{"id":f"55555555-5555-4555-8555-{i:012d}","email":f"fan{i}@example.invalid","confirmed":i<386} for i in range(501)]
     click_saves = []
+    follow_up = "88888888-8888-4888-8888-888888888888"
     rows, writes, exports, errors = [], [], [], []
     city_queries = []
     review_id = "77777777-7777-4777-8777-777777777777"
@@ -125,7 +126,7 @@ def check(browser, width, role, rehearsal=None):
                 return route.abort()
             if p.endswith("/click-audience") and req.method == "POST":
                 click_saves.append(req.post_data_json)
-                return route.fulfill(status=201,headers=cors,json={"list_id":"list","added":6})
+                return route.fulfill(status=201,headers=cors,json={"list_id":follow_up,"added":6})
             writes.append(p)
             if p.endswith("/campaigns") and req.method == "POST":
                 saved_at.append(time.monotonic())
@@ -162,7 +163,7 @@ def check(browser, width, role, rehearsal=None):
             rows.append({"id":"b","email":"bob@example.invalid","confirmed":False})
             data = {"processed":1,"existing":1}
         elif p.endswith("/click-audience"):
-            data = {"campaign_id":"tour-email","receipt":"list.review","as_of":"2026-12-27T15:00:00Z","events":12,
+            data = {"campaign_id":"tour-email","receipt":follow_up+".review","as_of":"2026-12-27T15:00:00Z","events":12,
                     "unlinked_events":1,"linked_ids":8,"matched":6}
         elif p.endswith("/analytics/heatmap"):
             metric = parse_qs(u.query).get("metric", ["open"])[0]
@@ -188,8 +189,11 @@ def check(browser, width, role, rehearsal=None):
             key = p.split("/")[-2]
             selected = [row for row in rows if row["id"] in members[key]]
             data = {"workspace_id":ws,"list_id":key,"total":len(selected),"email_eligible":eligible(selected)}
+        elif click_saves and p.endswith("/"+follow_up+"/members"):
+            data = {"workspace_id":ws,"list_id":follow_up,"total":6,"email_eligible":5}
         elif p.endswith("/subscriber-lists"):
-            data = {"lists":lists + [{"id":"66666666-6666-4666-8666-666666666666","workspace_id":ws,
+            saved = [{"id":follow_up,"workspace_id":ws,"name":"LA follow-up","click_derived":True}] if click_saves and role == "editor" else []
+            data = {"lists":lists + saved + [{"id":"66666666-6666-4666-8666-666666666666","workspace_id":ws,
                                       "name":"Presale clicks","click_derived":True}]}
         elif p.endswith("/campaigns"):
             data = {"campaigns":drafts,"total":len(drafts)}
@@ -422,7 +426,7 @@ def check(browser, width, role, rehearsal=None):
         dialog = page.get_by_role("dialog",name="LA presale")
         expect(dialog).to_be_visible()
         review = dialog.get_by_role("button",name="Review click audience")
-        if role == "owner":
+        if role in ("owner","editor"):
             review.click()
             expect(dialog.get_by_text("6 of 8 linked contact IDs passed the checks.")).to_be_visible()
             expect(dialog.get_by_text("Repeat clicks on linked IDs").locator("..").locator("dd")).to_have_text("3")
@@ -430,7 +434,21 @@ def check(browser, width, role, rehearsal=None):
             assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
             dialog.get_by_role("button",name="Save 6 to a new list").click()
             expect(dialog.get_by_text("Saved 6 to",exact=False)).to_be_visible()
-            assert click_saves == [{"name":"LA follow-up","receipt":"list.review"}]
+            assert click_saves == [{"name":"LA follow-up","receipt":follow_up+".review"}]
+            if role == "editor":
+                dialog.get_by_role("button",name="Write a follow-up").click()
+                expect(page.locator("#broadcast-audience")).to_have_value("list:"+follow_up)
+                expect(page.locator("#click-list-note")).to_contain_text("Later clicks won’t add anyone")
+                expect(page.get_by_role("region",name="List email eligibility")).to_contain_text("5 of 6 list contacts eligible for email")
+                assert not drafts and not writes
+                fits()
+                page.get_by_placeholder("Enter a subject line").fill("Second night presale")
+                page.locator(".ProseMirror:visible").fill("Here is the second date.")
+                page.get_by_role("button",name="Save Draft",exact=True).click()
+                expect(page.get_by_text("Saved",exact=True)).to_be_visible()
+                assert len(drafts)==1 and drafts[0]["audience"]=="list:"+follow_up and len(writes)==1 and not errors, (writes,errors)
+                print("Click follow-up draft retained the reviewed list",width)
+                return
         else:
             expect(review).to_have_count(0)
             assert not click_saves
@@ -894,6 +912,7 @@ with sync_playwright() as pw:
             check(browser,width,role,"delivery")
         check(browser,width,"owner","smoke")
         check(browser,width,"owner","direct")
+        check(browser,width,"editor")
         check(browser,width,"owner")
         check(browser,width,"viewer")
     browser.close()
