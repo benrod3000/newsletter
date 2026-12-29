@@ -312,3 +312,26 @@ it.each([
   ['https://example.invalid/file?se=2',false],
   ['invalid',false],
 ])('checks expiry hints on %s', (link, expected) => expect(mayExpire(link)).toBe(expected))
+
+describe('Recovering a public form', () => {
+  it.each([503, undefined])('retries a failed load in place after %s without submitting', async status => {
+    axios.post.mockReset()
+    axios.get.mockRejectedValueOnce({response:{status}}).mockResolvedValueOnce({
+      data:{widget:{type:'newsletter',size:'slim',button_text:'Join',collect_location:false}}
+    })
+    renderWidget()
+    expect(await screen.findByRole('alert')).toHaveTextContent('couldn’t load')
+    expect(screen.queryByText('Not Found')).toBeNull()
+    fireEvent.click(screen.getByRole('button',{name:'Try again'}))
+    expect(await screen.findByLabelText('Email address')).toBeVisible()
+    expect(axios.get).toHaveBeenCalledTimes(2)
+    expect(axios.get.mock.calls[1][0]).toBe(axios.get.mock.calls[0][0])
+    expect(axios.post).not.toHaveBeenCalled()
+  })
+  it('keeps the unavailable state for a missing form', async () => {
+    axios.get.mockRejectedValueOnce({response:{status:404}})
+    renderWidget()
+    expect(await screen.findByText('Not Found')).toBeVisible()
+    expect(screen.queryByRole('button',{name:'Try again'})).toBeNull()
+  })
+})

@@ -50,7 +50,8 @@ function PublicCaptureForm({ id }) {
   const [downloadUrl, setDownloadUrl] = useState(null)
   const [emailSent, setEmailSent] = useState(false)
   const [error, setError] = useState('')
-  const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState(null)
+  const [revision, setRevision] = useState(0)
 
   // Tells the embedding page how tall this render actually is, so the iframe can
   // stop relying on a height guessed when the snippet was copied.
@@ -69,18 +70,27 @@ function PublicCaptureForm({ id }) {
   const collectLocation = widget?.collect_location !== false
 
   const allowTexts = SMS_ENABLED && widget?.sms_enabled === true
-  const loadWidget = useCallback(async () => {
-    try {
-      const { data } = await axios.get(`${API_URL}/api/public/forms/${id}`)
-      setWidget(data.widget)
-    } catch {
-      setNotFound(true)
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    async function load() {
+      try {
+        const { data } = await axios.get(`${API_URL}/api/public/forms/${id}`, { signal, timeout: 15000 })
+        if (signal.aborted) return
+        if (!data?.widget || typeof data.widget !== 'object' || Array.isArray(data.widget)) {
+          setLoadError('temporary')
+        } else {
+          setWidget(data.widget)
+        }
+      } catch (err) {
+        if (!signal.aborted) setLoadError(err?.response?.status === 404 ? 'missing' : 'temporary')
+      } finally {
+        if (!signal.aborted) setLoading(false)
+      }
     }
-  }, [id])
-
-  useEffect(() => { loadWidget() }, [loadWidget])
+    load()
+    return () => controller.abort()
+  }, [id, revision])
 
   // Request precise coordinates only when the visitor chooses to share them.
   const requestGeolocation = useCallback(() => {
@@ -170,7 +180,7 @@ function PublicCaptureForm({ id }) {
         attempt.current = { answers, id: crypto.randomUUID() }
       }
       payload.attempt_id = attempt.current.id
-      const { data } = await axios.post(`${API_URL}/api/public/forms/${id}/submit`, payload)
+      const { data } = await axios.post(`${API_URL}/api/public/forms/${id}/submit`, payload, { timeout: 30000 })
       if (data?.ok !== true) {
         setError('We could not confirm your submission. Please try again.')
         return
@@ -220,7 +230,23 @@ function PublicCaptureForm({ id }) {
     )
   }
 
-  if (notFound || !widget) {
+  if (loadError === 'temporary') {
+    return (
+      <div className="bg-brutal-bg p-3">
+        <div className="mx-auto max-w-sm border-3 border-brutal-fg bg-white p-4 space-y-3">
+          <p role="alert" className="text-base font-semibold">We couldn’t load the form. Check your connection and try again.</p>
+          <button type="button" className="min-h-11 w-full border-2 border-brutal-fg bg-brutal-yellow px-3 font-semibold"
+            onClick={() => {
+              setLoadError(null)
+              setLoading(true)
+              setRevision(value => value + 1)
+            }}>Try again</button>
+        </div>
+      </div>
+    )
+  }
+
+  if (loadError === 'missing' || !widget) {
     return (
       <div className="py-10 bg-brutal-bg flex items-center justify-center p-6">
         <div className="border-3 border-brutal-fg bg-white shadow-brutal p-8 text-center max-w-sm space-y-3">

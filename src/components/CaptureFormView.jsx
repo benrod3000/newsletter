@@ -57,9 +57,10 @@ export default function CaptureFormView({
   const headerPad = isLarge ? 'px-8 py-6' : isCompact ? 'px-3 py-2' : 'px-6 py-4'
   const bodyPad = isSlim ? 'p-2' : isLarge ? 'p-8' : isSmall ? 'p-3' : 'p-6'
   const headlineSize = isLarge ? 'text-3xl @min-[36rem]:text-4xl' : isCompact ? 'text-sm' : 'text-2xl @min-[36rem]:text-3xl'
+  const emailInvalid = error === 'Please enter your email.'
   const inputPad = isLarge ? 'px-4 py-3.5' : isCompact ? 'px-3 py-2' : 'px-4 py-3'
   const buttonPad = isLarge ? 'py-3.5 text-sm' : isCompact ? 'py-2 text-[11px]' : 'py-3 text-sm'
-  const inputCls = `w-full ${isSlim ? 'px-3 py-2' : 'px-4 py-3'} bg-white border-3 border-brutal-fg text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition`
+  const inputCls = `w-full ${isSlim ? 'px-3 py-2' : 'px-4 py-3'} bg-white border-3 border-brutal-fg text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition`
 
   // No min-h-screen, at any size.
   //
@@ -203,10 +204,10 @@ export default function CaptureFormView({
                       value={email}
                       onChange={e => { setEmail(e.target.value); setAnalyticsConsent(false); setError('') }}
                       placeholder={widget.placeholder || 'you@example.com'}
-                      className={`w-full ${inputPad} bg-white border-3 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition ${error ? 'border-brutal-red' : 'border-brutal-fg'}`}
+                      className={`w-full ${inputPad} bg-white border-3 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition ${emailInvalid ? 'border-brutal-red' : 'border-brutal-fg'}`}
                       required
-                      aria-invalid={error ? 'true' : undefined}
-                      aria-describedby={error ? `${prefix}-error` : undefined}
+                      aria-invalid={emailInvalid ? 'true' : undefined}
+                      aria-describedby={emailInvalid ? `${prefix}-error` : undefined}
                     />
                   </div>
                   {fields.phone?.required && (
@@ -266,7 +267,7 @@ export default function CaptureFormView({
                         placeholder="Your feedback..."
                         rows={3}
                         maxLength={2000}
-                        className="w-full px-4 py-3 bg-white border-3 border-brutal-fg text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition resize-y"
+                        className="w-full px-4 py-3 bg-white border-3 border-brutal-fg text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition resize-y"
                       />
                     </div>
                   )}
@@ -291,7 +292,7 @@ export default function CaptureFormView({
                     </div>
                   )}
                   {error && !isSlim && (
-                    <p id={`${prefix}-error`} role="alert" className="text-[10px] font-bold text-brutal-red uppercase tracking-wider">{error}</p>
+                    <p id={`${prefix}-error`} role="alert" className="text-sm font-semibold text-brutal-red break-words">{error}</p>
                   )}
 
                   <button
@@ -319,7 +320,7 @@ export default function CaptureFormView({
                 )}
                 {/* Slim has no room inline, so errors sit under the strip. */}
                 {error && isSlim && (
-                  <p id={`${prefix}-error`} role="alert" className="mt-1 text-[10px] font-bold text-brutal-red uppercase tracking-wider">{error}</p>
+                  <p id={`${prefix}-error`} role="alert" className="mt-1 text-sm font-semibold text-brutal-red break-words">{error}</p>
                 )}
               </>
             )}
