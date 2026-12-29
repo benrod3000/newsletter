@@ -1,3 +1,4 @@
+import { captureSpacing, spacingChoices } from '../../lib/capture-spacing'
 import CaptureColors from '../../components/CaptureColors'
 import WordPressInstall from '../../components/WordPressInstall'
 import { formSources } from '../../lib/form-sources'
@@ -323,7 +324,11 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
       if (!form.button_text.trim()) errs.button_text = 'Enter a button label.'
       if (!form.success_message.trim()) errs.success_message = 'Enter a success message.'
       if (!['slim', 'small'].includes(form.size) && !form.headline.trim()) errs.headline = 'Enter a headline.'
-      if (Object.entries(form.styles || {}).some(([key, value]) => key === 'borderless' ? typeof value !== 'boolean' : typeof value !== 'string' || !/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(value))) errs.styles = 'Use valid hexadecimal colors.'
+      if (Object.entries(form.styles || {}).some(([key, value]) => {
+        if (key === 'borderless') return typeof value !== 'boolean'
+        if (key === 'form_padding' || key === 'field_gap') return captureSpacing(key, value) === undefined
+        return typeof value !== 'string' || !/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(value)
+      })) errs.styles = 'Check the colors and spacing in Design.'
     }
     setErrors(errs)
     return Object.keys(errs).length === 0
@@ -875,6 +880,24 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                   </span>
                 </label>
 
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {Object.entries(spacingChoices).map(([key, choices]) => (
+                    <label key={key} className="min-w-0 text-sm font-medium">
+                      {key === 'form_padding' ? 'Form padding' : 'Space between fields'}
+                      <select className="mt-1 block min-h-11 w-full border border-neutral-300 bg-white px-2 text-base"
+                        value={form.styles?.[key] ?? ''}
+                        onChange={event => {
+                          const styles = { ...form.styles }
+                          if (event.target.value) styles[key] = Number(event.target.value)
+                          else delete styles[key]
+                          updateField('styles', styles)
+                        }}>
+                        <option value="">Layout default</option>
+                        {choices.map(px => <option key={px} value={px}>{px} px</option>)}
+                      </select>
+                    </label>
+                  ))}
+                </div>
                 <CaptureColors styles={form.styles} defaults={DEFAULT_FORM.styles}
                   onChange={styles=>updateField('styles', styles)} />
                 {errors.styles && <p role="alert" className="text-sm text-brutal-red">{errors.styles}</p>}
@@ -914,6 +937,8 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                     ['Location collection', !form.collect_location ? 'Off' : form.fields?.device_location?.enabled === false ? 'IP estimate only' : 'On: automatic IP enrichment; device location optional'],
                     ['Fields', Object.keys(form.fields || {}).filter(key => form.fields[key]?.required).join(', ')],
                     ['Layout', form.size],
+                    ['Form padding', form.styles?.form_padding ? form.styles.form_padding + ' px' : 'Layout default'],
+                    ['Space between fields', form.styles?.field_gap ? form.styles.field_gap + ' px' : 'Layout default'],
                     ['Outer frame', form.styles?.borderless === true ? 'Borderless' : 'Framed'],
                   ].map(([label, value]) => <div key={label} className="py-3 space-y-1"><dt className="text-xs text-neutral-600">{label}</dt><dd className="font-medium break-words">{value}</dd></div>)}
                 </dl>
