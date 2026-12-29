@@ -118,7 +118,8 @@ with sync_playwright() as pw:
                 widget = dict(type='lead_magnet' if download else 'newsletter',
                               headline='LA studio', button_text='Get file' if download else 'Join list',
                               subscribe_to_list=not download, success_message='Signup received',
-                              collect_location=True, fields={'email':{'required':True},'device_location':{'enabled':False}}, size='large')
+                              collect_location=True, fields={'email':{'required':True},'device_location':{'enabled':False}},
+                              styles={'borderless':download}, size='slim' if download else 'large')
                 if req.method == 'POST':
                     posts.append(req.post_data_json)
                 result = dict(widget=widget, ok=True, email_sent=False)
@@ -142,6 +143,13 @@ with sync_playwright() as pw:
             email.wait_for()
             form.get_by_text('IP address', exact=False).wait_for()
             assert not form.get_by_text('Use my precise location').count()
+            frame_style = form.locator('[data-form-frame]').evaluate("el => [getComputedStyle(el).borderTopWidth, getComputedStyle(el).boxShadow]")
+            if index:
+                assert frame_style == ['0px','none'], frame_style
+                assert email.evaluate("el => parseFloat(getComputedStyle(el).borderTopWidth) > 0")
+                assert form.get_by_role('button',name='Get file').evaluate("el => parseFloat(getComputedStyle(el).borderTopWidth) > 0")
+            else:
+                assert frame_style[0] != '0px', frame_style
             page.wait_for_function("i => document.querySelectorAll('iframe')[i].style.height !== ''",arg=index)
             assert form.locator('html').evaluate('el => el.scrollWidth <= el.clientWidth')
             assert not form.locator('a[href="https://example.invalid/file"]').count()

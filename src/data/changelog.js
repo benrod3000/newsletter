@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'Skip the box around a signup form',
+          body: 'My résumé form already sits inside a white panel. A second box around the email field and button felt like one too many. Check Borderless form in Design to remove the outside border, shadow and colored margin. The fields and button keep their outlines.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'Keep the IP estimate and skip the location button',
           body: 'If someone’s asking for my résumé, I don’t need their exact location. In Capture Forms, leave IP enrichment on and uncheck Offer precise location sharing. Visitors still see what’s collected when they submit. Turn off IP enrichment to disable both options.',
         },

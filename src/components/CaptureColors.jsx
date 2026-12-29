@@ -32,7 +32,7 @@ export default function CaptureColors({styles, defaults, onChange}) {
     </div>
   }
   return <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-    {fields.map(([key,label])=><div className="min-w-0" key={key}>
+    {fields.filter(([key]) => key !== 'bg_color' || styles?.borderless !== true || !valid(colors[key])).map(([key,label])=><div className="min-w-0" key={key}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium">{label}</span>
         <button type="button" className="text-xs underline min-h-10" aria-label={'Reset '+label}
