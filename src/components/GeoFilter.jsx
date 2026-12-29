@@ -783,7 +783,7 @@ export default function GeoFilter({
             {reviewCity && (
               <div className="mt-2 space-y-2">
                 {locations.length >= MAX_LOCATIONS ? <p role="status">Remove an area before adding another city.</p> : <>
-                  <p className="text-sm">Check the city from your CSV or enter a U.S. venue ZIP. Pick a result, then set the radius.</p>
+                  <p className="text-sm">Check the city or enter a U.S. venue ZIP. Pick a result, then set the radius.</p>
                   {locations.length > 0 && <p className="text-sm">This will add an area alongside the ones already on your map.</p>}
                   <button type="button" disabled={query.trim().length < 3} onClick={() => handleQueryChange(query)}
                     className="min-h-11 px-4 py-2 border-3 border-brutal-fg bg-brutal-yellow font-bold text-sm disabled:opacity-50">
