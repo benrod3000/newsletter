@@ -91,36 +91,41 @@ def restricted_post(browser):
     ready = """() => window.wp?.blocks?.getBlockType('core/button')
       && wp.data.select('core/editor')?.getCurrentPostId()"""
     page.wait_for_function(ready)
+    # Submit the raw embed as this author so the server receives both tags
+    # even if Gutenberg also filters them in the browser.
     post_id = page.evaluate("""async url => {
-        const edit = wp.data.dispatch('core/editor');
-        const content = '<p>Tour dates</p><iframe src="'+url+'"></iframe><script type="application/json"></script>';
-        wp.data.dispatch('core/block-editor').resetBlocks([wp.blocks.createBlock('core/html', {content})]);
-        edit.editPost({title:'Tour signup',status:'draft'});
-        await edit.savePost();
-        return wp.data.select('core/editor').getCurrentPostId();
+        const embed = '<iframe src="'+url+'"></iframe><script type="application/json"></script>';
+        const content = '<!-- wp:paragraph --><p>Tour dates</p><!-- /wp:paragraph -->'
+            + '<!-- wp:html -->' + embed + '<!-- /wp:html -->';
+        const post = await wp.apiFetch({path:'/wp/v2/posts', method:'POST',
+            data:{title:'Tour signup', status:'draft', content}});
+        return post.id;
     }""", button_url)
     reopen = site + "/wp-admin/post.php?post=" + str(post_id) + "&action=edit"
     page.goto(reopen)
     page.wait_for_function(ready)
-    page.wait_for_function("() => wp.data.select('core/editor').getEditedPostContent().includes('Tour dates')")
-    saved = page.evaluate("() => wp.data.select('core/editor').getEditedPostContent()")
-    assert '<iframe' not in saved and '<script' not in saved, saved
+    saved = page.evaluate("""async id => (await wp.apiFetch({
+        path:'/wp/v2/posts/'+id+'?context=edit'
+    })).content.raw""", post_id)
+    assert 'Tour dates' in saved and '<iframe' not in saved and '<script' not in saved, saved
     print("Restricted author draft stripped iframe and script", flush=True)
-    page.evaluate("""async url => {
-        const edit = wp.data.dispatch('core/editor');
+    published = page.evaluate("""async ([id, url]) => {
         const button = wp.blocks.createBlock('core/button', {text:'Get tour dates', url});
-        wp.data.dispatch('core/block-editor').resetBlocks([wp.blocks.createBlock('core/buttons', {}, [button])]);
-        edit.editPost({status:'publish'});
-        await edit.savePost();
-    }""", button_url)
+        const content = wp.blocks.serialize([wp.blocks.createBlock('core/buttons', {}, [button])]);
+        const post = await wp.apiFetch({path:'/wp/v2/posts/'+id, method:'POST',
+            data:{status:'publish', content}});
+        return [post.status, post.content.raw];
+    }""", [post_id, button_url])
+    assert published[0] == 'publish' and button_url in published[1], published
     page.goto(reopen)
     page.wait_for_function(ready)
-    page.wait_for_function("""url => {
+    page.wait_for_function("() => wp.data.select('core/block-editor').getBlocks().length > 0")
+    saved = page.evaluate("""() => {
         const [group] = wp.data.select('core/block-editor').getBlocks();
-        const button = group?.innerBlocks[0];
-        return group?.name === 'core/buttons' && group.isValid && button?.name === 'core/button'
-          && button.isValid && button.attributes.url === url;
-    }""", arg=button_url)
+        const button = group.innerBlocks[0];
+        return [group.name, group.isValid, button?.name, button?.isValid, button?.attributes.url];
+    }""")
+    assert saved == ['core/buttons', True, 'core/button', True, button_url], saved
     ctx.close()
     return site + "/?p=" + str(post_id)
 
