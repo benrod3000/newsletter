@@ -16,6 +16,7 @@ export default function SquarespaceInstall({ url }: { url: string }) {
           <div className="space-y-2 py-2">
             <p>Use this option only if your plan supports iframes and JavaScript. <a className="underline" href="https://support.squarespace.com/hc/en-us/articles/206543167-Code-blocks" target="_blank" rel="noopener noreferrer">Check Squarespace code support</a></p>
             <p>Choose <strong>Copy Code</strong> above. Add a <strong>Code</strong> block to the page, set Mode to HTML and turn Display Source off. Paste the full code and save.</p>
+            <p>For a backup, add a separate Button block below the Code block. Label it “Open signup form” and paste the same hosted URL. Visitors can still sign up if the form is blocked or cut off.</p>
             <p>An inline form shares the visitor’s IP address with Veloce when it loads. A button waits until they follow the link.</p>
           </div>
         </details>
