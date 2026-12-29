@@ -1,28 +1,6 @@
 import { useState } from 'react'
 
-function CopyHostedLink({ url }) {
-  const [status, setStatus] = useState('')
-  async function copy() {
-    setStatus('pending')
-    try {
-      await navigator.clipboard.writeText(url)
-      setStatus('copied')
-    } catch {
-      setStatus('manual')
-    }
-  }
-  return (
-    <div>
-      <button type="button" className="min-h-11 border-2 border-black px-3 font-semibold" onClick={copy} disabled={status === 'pending'}>
-        Copy hosted form link
-      </button>
-      <p role="status">
-        {status === 'copied' && 'Link copied. Paste it into your WordPress button.'}
-        {status === 'manual' && 'Select the hosted form link above and copy it manually.'}
-      </p>
-    </div>
-  )
-}
+import HostedFormLink from './HostedFormLink'
 
 export default function WordPressInstall({ url }) {
   const [host, setHost] = useState('')
@@ -56,10 +34,7 @@ export default function WordPressInstall({ url }) {
         </details>
         <p>To show the form inline without a plugin, add a <strong>Custom HTML</strong> block and paste the embed code. Save a draft, reopen it and check that both the iframe and script remain.</p>
         <p>If WordPress removes the embed or cuts it off, replace it with a <strong>Buttons</strong> block. Label the button “Get tour dates” and paste the hosted form link into its link field. Save and reopen the post to check the link. No plugin needed.</p>
-        <label className="block">Hosted form link
-          <input className="block w-full border p-2 text-base mt-1" readOnly value={url} onFocus={e => e.target.select()} />
-        </label>
-        <CopyHostedLink key={url} url={url} />
+        <HostedFormLink key={url} url={url} platform="WordPress" />
         <a className="inline-block underline py-2" href={url} target="_blank" rel="noopener noreferrer">Open live form in a new tab</a>
         <p>Submissions here are real. Use the editor preview to try the success screen without signing up.</p>
         <p className="font-semibold">After publishing</p>

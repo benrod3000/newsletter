@@ -1,5 +1,6 @@
 import { captureSpacing, spacingChoices } from '../../lib/capture-spacing'
 import CaptureColors from '../../components/CaptureColors'
+import SquarespaceInstall from '../../components/SquarespaceInstall'
 import WordPressInstall from '../../components/WordPressInstall'
 import { formSources } from '../../lib/form-sources'
 import { downloadLink, mayExpire } from '../../lib/download-link'
@@ -1084,8 +1085,9 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                           onChange={event => { setLabelWebsite(event.target.checked); setCopiedId(null) }} />
                         Label submissions as Website
                       </label>
-                      <p className="text-sm text-neutral-700">This choice applies to the code and WordPress link below. Replace older embeds to change future reports. A forwarded link keeps its label.</p>
+                      <p className="text-sm text-neutral-700">This choice applies to the code and both platform links below. Replace older links and embeds to change future reports. A forwarded link keeps its label.</p>
                       <WordPressInstall url={w.is_active === false ? null : embedUrl(w.id)} />
+                      {w.is_active !== false && <SquarespaceInstall url={embedUrl(w.id)} />}
                       <pre className="bg-brutal-fg text-brutal-yellow p-4 text-xs font-mono overflow-x-auto whitespace-pre select-all">
 {buildEmbedCode(w.id, w.size, Object.keys(w.fields || { email: {} }).filter(key => key !== 'device_location').length)}
                       </pre>
