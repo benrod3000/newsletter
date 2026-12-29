@@ -287,7 +287,8 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
     setForm(prev => ({
       ...prev,
       type: value,
-      fields: { ...(TYPE_FIELD_PRESETS[value] || { email: { required: true } }) },
+      fields: { ...(TYPE_FIELD_PRESETS[value] || { email: { required: true } }),
+        ...(prev.fields?.device_location ? { device_location: prev.fields.device_location } : {}) },
       // The column is shared but the meaning is not - a file URL left over from
       // Lead Magnet is not a coupon code, and showing it under the new label
       // would present stale input as if it had been entered for this type.
@@ -767,7 +768,17 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                   )
                 })}
               </div>
-              <p className="mt-2 text-xs text-neutral-600">New forms automatically collect IP-derived geographic information on submission by default. Visitors may separately choose to share device coordinates. Disable IP enrichment if your form should not retain this information. Existing forms retain their settings.</p>
+              <p className="mt-2 text-sm text-neutral-600">IP enrichment saves the visitor’s IP address and an approximate location when available. Turn it off to disable both IP and device location collection.</p>
+              {form.collect_location && (
+                <label className="flex items-start gap-3 mt-3 py-2 text-sm">
+                  <input type="checkbox" className="mt-0.5 size-5 shrink-0"
+                    checked={form.fields?.device_location?.enabled !== false}
+                    onChange={event => updateField('fields', { ...form.fields, device_location: { enabled: event.target.checked } })} />
+                  <span>Offer precise location sharing
+                    <span className="block text-xs text-neutral-600">Visitors choose whether to share. Uncheck this to keep the IP estimate without a location button.</span>
+                  </span>
+                </label>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-3 pt-2">
@@ -891,7 +902,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                     ['Type', WIDGET_TYPES.find(t => t.value === form.type)?.label || form.type],
                     ['Target list', lists.find(l => l.id === form.list_id)?.name || 'Unavailable'],
                     ['Add contacts to list', form.subscribe_to_list ? 'On' : 'Off'],
-                    ['Location collection', form.collect_location ? 'On: automatic IP enrichment; device location optional' : 'Off'],
+                    ['Location collection', !form.collect_location ? 'Off' : form.fields?.device_location?.enabled === false ? 'IP estimate only' : 'On: automatic IP enrichment; device location optional'],
                     ['Fields', Object.keys(form.fields || {}).filter(key => form.fields[key]?.required).join(', ')],
                     ['Layout', form.size],
                   ].map(([label, value]) => <div key={label} className="py-3 space-y-1"><dt className="text-xs text-neutral-600">{label}</dt><dd className="font-medium break-words">{value}</dd></div>)}
@@ -985,7 +996,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                         </p>
                         {w.collect_location !== false && (
                           <p className="text-[10px] font-bold text-brutal-green uppercase tracking-wider mt-1">
-                            Approximate location from IP; device location optional
+                            {w.fields?.device_location?.enabled === false ? 'IP estimate only' : 'Approximate location from IP; device location optional'}
                           </p>
                         )}
                       </div>
@@ -1016,7 +1027,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                           <button
                             onClick={() => {
                               const fields = w.fields || { email: { required: true } }
-                              const count = Object.keys(fields).length
+                              const count = Object.keys(fields).filter(key => key !== 'device_location').length
                               copyEmbed(w.id, w.size, count)
                             }}
                             className="px-3 py-1 border-3 border-brutal-fg bg-brutal-green text-white font-bold text-xs uppercase tracking-wider hover:shadow-brutal transition"
@@ -1033,13 +1044,13 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                       </div>
                       <WordPressInstall url={w.is_active === false ? null : EMBED_BASE + '/' + encodeURIComponent(w.id)} />
                       <pre className="bg-brutal-fg text-brutal-yellow p-4 text-xs font-mono overflow-x-auto whitespace-pre select-all">
-{buildEmbedCode(w.id, w.size, Object.keys(w.fields || { email: {} }).length)}
+{buildEmbedCode(w.id, w.size, Object.keys(w.fields || { email: {} }).filter(key => key !== 'device_location').length)}
                       </pre>
                       <p className="text-[10px] font-bold text-brutal-muted uppercase">
                         Automatic resizing requires the script. Check the published page after saving.
                       </p>
                       {w.collect_location !== false && <p className="text-[10px] font-bold text-brutal-green uppercase">
-                        Approximate location is collected from IP. Sharing device location is optional.
+                        Approximate location is collected from IP.{w.fields?.device_location?.enabled !== false && ' Sharing device location is optional.'}
                       </p>}
                     </div>
                   )}

@@ -67,7 +67,7 @@ function PublicCaptureForm({ id }) {
   useEmbedHeight(!loading)
 
   const widgetType = widget?.type || 'lead_magnet'
-  const collectLocation = widget?.collect_location !== false
+  const allowDeviceLocation = widget?.collect_location !== false && widget?.fields?.device_location?.enabled !== false
 
   const allowTexts = SMS_ENABLED && widget?.sms_enabled === true
   useEffect(() => {
@@ -94,7 +94,7 @@ function PublicCaptureForm({ id }) {
 
   // Request precise coordinates only when the visitor chooses to share them.
   const requestGeolocation = useCallback(() => {
-    if (!collectLocation || geoCoords || geoLoading || submitLock.current) return
+    if (!allowDeviceLocation || geoCoords || geoLoading || submitLock.current) return
     const request = ++geoRequest.current
     setGeoRequested(true)
     setGeoLoading(true)
@@ -117,7 +117,7 @@ function PublicCaptureForm({ id }) {
     } catch {
       finish()
     }
-  }, [collectLocation, geoCoords, geoLoading])
+  }, [allowDeviceLocation, geoCoords, geoLoading])
 
   function clearGeolocation() {
     if (submitLock.current) return
@@ -170,7 +170,7 @@ function PublicCaptureForm({ id }) {
         payload.sms_notice = 'sms-checkbox-v1'
       }
       if (message.trim()) payload.message = message.trim();
-      if (collectLocation && geoCoords) {
+      if (allowDeviceLocation && geoCoords) {
         payload.device_location_consent = true;
         payload.browser_latitude = geoCoords.latitude;
         payload.browser_longitude = geoCoords.longitude;

@@ -130,6 +130,21 @@ describe('Visitor location preference', () => {
     expect(axios.post.mock.calls[0][1]).toMatchObject({ device_location_consent: true, browser_latitude: 0, browser_longitude: -1 })
   })
 
+  it('retains the IP notice without requesting device location in IP-only mode', async () => {
+    const getCurrentPosition = vi.fn()
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
+    axios.get.mockResolvedValueOnce({data:{widget:{...widget,fields:{device_location:{enabled:false}}}}})
+    axios.post.mockReset().mockResolvedValueOnce({data:{ok:true}})
+    renderWidget()
+    const email = await screen.findByLabelText('Email address')
+    expect(screen.getByText(/IP address/)).toBeVisible()
+    expect(screen.queryByText(/precise location/i)).toBeNull()
+    fireEvent.change(email,{target:{value:'fan@example.invalid'}})
+    await act(async()=>{fireEvent.submit(email.closest('form'))})
+    expect(getCurrentPosition).not.toHaveBeenCalled()
+    expect(axios.post.mock.calls[0][1]).not.toHaveProperty('device_location_consent')
+  })
+
   it('omits location sharing on disabled forms', async () => {
     axios.get.mockResolvedValueOnce({ data: { widget: { ...widget, collect_location: false } } })
     renderWidget()
