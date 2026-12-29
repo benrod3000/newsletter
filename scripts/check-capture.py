@@ -83,6 +83,44 @@ with sync_playwright() as pw:
   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
   print('Autofill retry passed',width)
   page.close()
+ # Check the layout near the one-row breakpoint and inside a narrow sidebar.
+ for width,label,stacked in [(280,'Request resume',True),(400,'Download the complete Los Angeles live recording',True),
+                              (416,'ACCESS' * 12,True),(640,'Get file',False)]:
+  page=b.new_page(viewport={'width':width,'height':820},service_workers='block')
+  page.set_default_timeout(8000)
+  submitted=[]
+  def slim(route):
+   req=route.request
+   if urlparse(req.url).hostname!='preview-api-unconfigured.invalid':
+    return handle(route)
+   if req.method=='POST':submitted.append(req.post_data_json)
+   return route.fulfill(headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST,GET,OPTIONS'},
+     json={'widget':{'type':'lead_magnet','size':'slim','button_text':label,'collect_location':False,
+                     'styles':{'form_padding':16,'field_gap':12},'success_message':'THANKYOU'*12},
+           'ok':True,'email_sent':True,'download_url':'https://example.invalid/file'})
+  page.route('**/*',slim)
+  page.goto('https://preview.test/w/demo')
+  email=page.locator('input[type=email]')
+  email.wait_for()
+  page.evaluate('async () => { await document.fonts.ready; await Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)) }')
+  button=page.locator('button[type=submit]')
+  field=email.bounding_box()
+  box=button.bounding_box()
+  assert (box['y'] >= field['y'] + field['height']) == stacked, (width,field,box)
+  assert field['width'] >= 200 and box['height'] >= 44
+  if stacked:assert abs(box['width']-field['width']) < 1
+  assert button.evaluate('el => el.scrollWidth <= el.clientWidth')
+  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+  email.fill('fan@example.invalid')
+  button.click()
+  recover=page.get_by_role('button',name='Didn’t get the email?')
+  recover.wait_for()
+  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+  recover.click()
+  page.get_by_role('link',name='Open your download').wait_for()
+  assert len(submitted)==1 and page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+  print('Slim layout and download passed',width)
+  page.close()
  print('passed')
 
 # Markup rendered by WordPress draft 6 and the bundled Veloce Forms 0.2.0 listener.

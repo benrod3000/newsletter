@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'Room for an email address in a narrow column',
+          body: '“Get file” fits beside an email field in places where “Download the complete Los Angeles live recording” won’t. The slim form now moves a long button below the field when it needs more room. Long confirmation messages and coupon codes wrap inside the form, too.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'Take the download link with you',
           body: 'If the browser inside a social app won’t open your file, tap Copy download link and paste it into Safari or Chrome. If the app blocks copying too, I’ll show you the link so you can select it yourself. You don’t have to fill out the form twice.',
         },
