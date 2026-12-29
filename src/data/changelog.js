@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 29, 2026',
       items: [
         {
+          title: 'A WordPress block for your signup form',
+          body: 'You can skip the HTML. Open an active form in Capture Forms and choose Install on WordPress. The test plugin adds a Veloce Form block. Paste your form link there, or copy the shortcode for the classic editor.',
+        },
+      ],
+    },
+    {
+      date: 'December 29, 2026',
+      items: [
+        {
           title: 'Room for an email address in a narrow column',
           body: '“Get file” fits beside an email field in places where “Download the complete Los Angeles live recording” won’t. The slim form now moves a long button below the field when it needs more room. Long confirmation messages and coupon codes wrap inside the form, too.',
         },

@@ -16,7 +16,21 @@ export default function WordPressInstall({ url }) {
         </label>
         {host === 'com' && <p>Check whether your plan and hosting settings allow frames and scripts. <a className="underline" href="https://wordpress.com/support/code/" target="_blank" rel="noopener noreferrer">WordPress.com code support</a></p>}
         {host === 'self' && <p>Your editor permissions or site settings may remove frames or scripts when you save.</p>}
-        <p>To show the form inline, add a <strong>Custom HTML</strong> block and paste the embed code. Save a draft, reopen it and check that both the iframe and script remain.</p>
+        <details className="border border-neutral-300 p-3 space-y-3">
+          <summary className="cursor-pointer font-semibold py-1">Use the Veloce Forms plugin</summary>
+          <p>For sites that allow plugin uploads. Requires WordPress 6.3 or later and PHP 7.4 or later.</p>
+          <a className="inline-block underline py-2" href="/assets/veloce-forms-0.2.0.zip" download>Download Veloce Forms 0.2.0 (test ZIP)</a>
+          <ol className="list-decimal pl-5 space-y-2">
+            <li>In WordPress, go to <strong>Plugins → Add Plugin → Upload Plugin</strong>. Choose the ZIP, then Install Now and Activate.</li>
+            <li>Edit a page, add the <strong>Veloce Form</strong> block and paste the hosted form link below. No API key needed.</li>
+            <li>Preview the page and check the form and its backup link. Submissions in WordPress previews are real.</li>
+          </ol>
+          <p>An inline form shares the visitor’s IP address with Veloce when it loads. Choose link only in the block to wait until they click.</p>
+          <label className="block">Classic editor shortcode
+            <input className="block w-full border p-2 text-base mt-1" readOnly value={`[veloce_form url="${url}"]`} onFocus={e => e.target.select()} />
+          </label>
+        </details>
+        <p>To show the form inline without a plugin, add a <strong>Custom HTML</strong> block and paste the embed code. Save a draft, reopen it and check that both the iframe and script remain.</p>
         <p>If either disappears or the form gets cut off, replace the block with a <strong>Button</strong> and use this link instead.</p>
         <label className="block">Hosted form link
           <input className="block w-full border p-2 text-base mt-1" readOnly value={url} onFocus={e => e.target.select()} />

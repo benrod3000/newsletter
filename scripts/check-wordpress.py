@@ -2,6 +2,7 @@
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
+from zipfile import ZipFile
 import json
 import os
 import secrets
@@ -44,7 +45,12 @@ def setup():
             time.sleep(1)
     else:
         raise RuntimeError("WordPress did not start")
-    docker("cp", str(plugin), wp + ":/var/www/html/wp-content/plugins/veloce-forms")
+    with ZipFile("assets/veloce-forms-0.2.0.zip") as archive:
+        names = ["veloce-forms.php", "editor.js", "view.js", "readme.txt"]
+        assert sorted(archive.namelist()) == sorted("veloce-forms/" + name for name in names)
+        for name in names:
+            assert archive.read("veloce-forms/" + name) == (plugin / name).read_bytes()
+        assert b"Version: 0.2.0" in archive.read("veloce-forms/veloce-forms.php")
     docker("exec", "-i", "-u", "www-data", "-e", "TEST_LOGIN=" + password, wp, "php", stdin="""<?php
 $_SERVER['HTTP_HOST'] = '127.0.0.1:8877';
 $_SERVER['REQUEST_URI'] = '/wp-admin/install.php';
@@ -55,12 +61,7 @@ add_filter('pre_wp_mail', '__return_true');
 wp_install('Veloce CI', 'editorfixture', 'editor@example.invalid', false, '', getenv('TEST_LOGIN'));
 echo 'WordPress ' . get_bloginfo('version') . ' / PHP ' . PHP_VERSION . PHP_EOL;
 """)
-    docker("exec", "-i", "-u", "www-data", wp, "php", stdin="""<?php
-require 'wp-load.php';
-require_once ABSPATH . 'wp-admin/includes/plugin.php';
-$result = activate_plugin('veloce-forms/veloce-forms.php');
-if (is_wp_error($result)) { exit(1); }
-""")
+
 
 
 def edit(browser, inline_id="fixture-inline?source=website"):
@@ -73,6 +74,12 @@ def edit(browser, inline_id="fixture-inline?source=website"):
     page.locator("#user_pass").fill(password)
     page.locator("#wp-submit").click()
     page.wait_for_url("**/wp-admin/**")
+    page.goto(site + "/wp-admin/plugin-install.php?tab=upload")
+    page.locator("#pluginzip").set_input_files("assets/veloce-forms-0.2.0.zip")
+    page.locator("#install-plugin-submit").click()
+    page.locator('a[href*="action=activate"][href*="veloce-forms"]').first.click()
+    page.wait_for_url("**/wp-admin/plugins.php**")
+    print("WordPress uploaded and activated the packaged ZIP", flush=True)
     page.goto(site + "/wp-admin/options-general.php?page=veloce-forms")
     assert "Preview submissions are real" in page.locator("body").inner_text()
     page.goto(site + "/wp-admin/post-new.php?post_type=page")
