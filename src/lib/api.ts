@@ -15,6 +15,20 @@ export function oauthUrl(provider: 'google' | 'github'): string {
   return `${API_BASE}/api/auth/oauth/${provider}`
 }
 
+// Private, same-origin cookie exchange. Never forward a previous bearer token.
+export async function exchangeWordPressPreview() {
+  const response = await fetch('/api/auth/oauth/wordpress/exchange', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15000),
+  })
+  if (!response.ok) throw new Error('Signup expired')
+  return response.json()
+}
+
 /** Centralized auth token reader - single source of truth for JWT retrieval. */
 export function getAuthToken(): string | null {
   return useAuthStore.getState().token
