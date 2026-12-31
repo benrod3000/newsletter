@@ -29,9 +29,12 @@ const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const DemoPage = lazy(() => import('./pages/Demo'))
 const WidgetFormPage = lazy(() => import('./pages/WidgetForm'))
 const PublicNewsletterPage = lazy(() => import('./pages/PublicNewsletterPage'))
-const WordPressContinue = wordpressLoginEnabled
-  ? lazy(() => import('./pages/WordPressContinue'))
-  : null
+// Keep the build flags directly beside the import so Vite can discard the
+// dependency before it splits chunks. The route also checks the runtime host.
+const WordPressContinue = (
+  (import.meta.env.MODE === 'wordpress-preview' && import.meta.env.VITE_WORDPRESS_PREVIEW === 'true') ||
+  (import.meta.env.MODE === 'production' && import.meta.env.VITE_WORDPRESS_LOGIN_ENABLED === 'true')
+) ? lazy(() => import('./pages/WordPressContinue')) : null
 const OAuthCallbackPage = lazy(() => import('./pages/OAuthCallbackPage'))
 const DashboardLayout = lazy(() => import('./layouts/DashboardLayout'))
 const DashboardHome = lazy(() => import('./pages/Dashboard/Home'))
