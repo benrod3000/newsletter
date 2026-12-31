@@ -1,3 +1,4 @@
+import { wordpressLoginEnabled } from '../lib/wordpressLogin'
 import { rememberSetup, signupDestination } from '../lib/signup-setup'
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
@@ -88,7 +89,7 @@ export default function SignupPage() {
             onChange={e => setSquarespace(e.target.checked)} />
           <span><strong>I use Squarespace.</strong> Show setup after signup.</span>
         </label>
-          {import.meta.env.MODE === 'wordpress-preview' && import.meta.env.VITE_WORDPRESS_PREVIEW === 'true' && window.location.protocol === 'https:' && import.meta.env.VITE_API_URL === window.location.origin && (
+          {wordpressLoginEnabled && (
             <a href="/api/auth/oauth/wordpress" onClick={() => rememberSetup(squarespace)} className="flex w-full min-h-12 items-center justify-center border-3 border-brutal-fg bg-white text-sm font-bold hover:shadow-brutal">
               Continue with WordPress.com
             </a>

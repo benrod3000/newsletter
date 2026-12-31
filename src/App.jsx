@@ -1,3 +1,4 @@
+import { wordpressLoginEnabled } from './lib/wordpressLogin'
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import * as Sentry from '@sentry/react'
 import { withSentryReactRouterV7Routing } from '@sentry/react'
@@ -28,7 +29,12 @@ const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const DemoPage = lazy(() => import('./pages/Demo'))
 const WidgetFormPage = lazy(() => import('./pages/WidgetForm'))
 const PublicNewsletterPage = lazy(() => import('./pages/PublicNewsletterPage'))
-const WordPressContinue = lazy(() => import('./pages/WordPressContinue'))
+// Keep the build flags directly beside the import so Vite can discard the
+// dependency before it splits chunks. The route also checks the runtime host.
+const WordPressContinue = (
+  (import.meta.env.MODE === 'wordpress-preview' && import.meta.env.VITE_WORDPRESS_PREVIEW === 'true') ||
+  (import.meta.env.MODE === 'production' && import.meta.env.VITE_WORDPRESS_LOGIN_ENABLED === 'true')
+) ? lazy(() => import('./pages/WordPressContinue')) : null
 const OAuthCallbackPage = lazy(() => import('./pages/OAuthCallbackPage'))
 const DashboardLayout = lazy(() => import('./layouts/DashboardLayout'))
 const DashboardHome = lazy(() => import('./pages/Dashboard/Home'))
@@ -240,7 +246,7 @@ function App() {
 
           {/* Public newsletter archive // no layout wrapper */}
           <Route path="/newsletter/:slug" element={<ErrorBoundary><PublicNewsletterPage /></ErrorBoundary>} />
-          {import.meta.env.MODE === 'wordpress-preview' && import.meta.env.VITE_WORDPRESS_PREVIEW === 'true' && window.location.protocol === 'https:' && import.meta.env.VITE_API_URL === window.location.origin && (
+          {wordpressLoginEnabled && (
             <Route path="/oauth/wordpress/continue" element={<ErrorBoundary><WordPressContinue /></ErrorBoundary>} />
           )}
           <Route path="/oauth/callback" element={<ErrorBoundary><OAuthCallbackPage /></ErrorBoundary>} />

@@ -1,3 +1,4 @@
+import { wordpressLoginEnabled } from '../lib/wordpressLogin'
 import { rememberSetup } from '../lib/signup-setup'
 import { useState, useEffect } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
@@ -13,6 +14,7 @@ import { ShieldCheck } from 'lucide-react'
 
 /** Keyed by the oauth_error values the two callback routes redirect with. */
 const OAUTH_ERROR_MESSAGES = {
+  wordpress: 'WordPress.com sign-in didn’t finish. If you already have a Veloce account, use your usual sign-in method.',
   csrf: 'That sign-in link expired or was tampered with. Please try again.',
   access_denied: 'Sign-in was cancelled.',
   no_code: "Sign-in didn't complete. Please try again.",
@@ -360,7 +362,7 @@ export default function LoginPage({ pendingChallenge = '' }) {
             <span className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">or continue with</span>
             <span className="flex-1 h-px bg-brutal-fg/15" />
           </div>
-          {import.meta.env.MODE === 'wordpress-preview' && import.meta.env.VITE_WORDPRESS_PREVIEW === 'true' && window.location.protocol === 'https:' && import.meta.env.VITE_API_URL === window.location.origin && (
+          {wordpressLoginEnabled && (
             <a href="/api/auth/oauth/wordpress" className="flex w-full min-h-12 items-center justify-center border-3 border-brutal-fg bg-white text-sm font-bold hover:shadow-brutal">
               Continue with WordPress.com
             </a>
