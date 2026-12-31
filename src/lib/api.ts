@@ -16,7 +16,7 @@ export function oauthUrl(provider: 'google' | 'github'): string {
 }
 
 // Private, same-origin cookie exchange. Never forward a previous bearer token.
-export async function exchangeWordPressPreview() {
+export async function exchangeWordPressLogin() {
   const response = await fetch('/api/auth/oauth/wordpress/exchange', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

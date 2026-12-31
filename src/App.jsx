@@ -1,3 +1,4 @@
+import { wordpressLoginEnabled } from './lib/wordpressLogin'
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import * as Sentry from '@sentry/react'
 import { withSentryReactRouterV7Routing } from '@sentry/react'
@@ -240,7 +241,7 @@ function App() {
 
           {/* Public newsletter archive // no layout wrapper */}
           <Route path="/newsletter/:slug" element={<ErrorBoundary><PublicNewsletterPage /></ErrorBoundary>} />
-          {import.meta.env.MODE === 'wordpress-preview' && import.meta.env.VITE_WORDPRESS_PREVIEW === 'true' && window.location.protocol === 'https:' && import.meta.env.VITE_API_URL === window.location.origin && (
+          {wordpressLoginEnabled && (
             <Route path="/oauth/wordpress/continue" element={<ErrorBoundary><WordPressContinue /></ErrorBoundary>} />
           )}
           <Route path="/oauth/callback" element={<ErrorBoundary><OAuthCallbackPage /></ErrorBoundary>} />

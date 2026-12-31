@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
 import LoginPage from './LoginPage'
 
-import { exchangeWordPressPreview } from '../lib/api'
+import { exchangeWordPressLogin } from '../lib/api'
 
 export default function WordPressContinue() {
   const request = useRef(null)
@@ -15,7 +15,7 @@ export default function WordPressContinue() {
   useEffect(() => {
     let active = true
     // React can repeat effects during mounting. Redeem this cookie only once.
-    request.current ??= exchangeWordPressPreview()
+    request.current ??= exchangeWordPressLogin()
     request.current.then(data => {
       if (!active) return
       const { step, token, partialToken, workspaceId, email, role } = data
