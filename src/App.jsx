@@ -29,7 +29,9 @@ const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const DemoPage = lazy(() => import('./pages/Demo'))
 const WidgetFormPage = lazy(() => import('./pages/WidgetForm'))
 const PublicNewsletterPage = lazy(() => import('./pages/PublicNewsletterPage'))
-const WordPressContinue = lazy(() => import('./pages/WordPressContinue'))
+const WordPressContinue = wordpressLoginEnabled
+  ? lazy(() => import('./pages/WordPressContinue'))
+  : null
 const OAuthCallbackPage = lazy(() => import('./pages/OAuthCallbackPage'))
 const DashboardLayout = lazy(() => import('./layouts/DashboardLayout'))
 const DashboardHome = lazy(() => import('./pages/Dashboard/Home'))
@@ -241,7 +243,7 @@ function App() {
 
           {/* Public newsletter archive // no layout wrapper */}
           <Route path="/newsletter/:slug" element={<ErrorBoundary><PublicNewsletterPage /></ErrorBoundary>} />
-          {wordpressLoginEnabled && (
+          {WordPressContinue && (
             <Route path="/oauth/wordpress/continue" element={<ErrorBoundary><WordPressContinue /></ErrorBoundary>} />
           )}
           <Route path="/oauth/callback" element={<ErrorBoundary><OAuthCallbackPage /></ErrorBoundary>} />
