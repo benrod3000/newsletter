@@ -243,7 +243,7 @@ function App() {
 
           {/* Public newsletter archive // no layout wrapper */}
           <Route path="/newsletter/:slug" element={<ErrorBoundary><PublicNewsletterPage /></ErrorBoundary>} />
-          {WordPressContinue && (
+          {wordpressLoginEnabled && (
             <Route path="/oauth/wordpress/continue" element={<ErrorBoundary><WordPressContinue /></ErrorBoundary>} />
           )}
           <Route path="/oauth/callback" element={<ErrorBoundary><OAuthCallbackPage /></ErrorBoundary>} />
