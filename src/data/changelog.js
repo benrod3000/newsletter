@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 31, 2026',
       items: [
         {
+          title: 'See how many fans two cities share',
+          body: 'You can email 72 fans in Los Angeles and 54 in Anaheim. That adds up to 84 people because 42 chose both cities. The demo now shows the math when you review the audience, and you can go back to compare another city.',
+        },
+      ],
+    },
+    {
+      date: 'December 31, 2026',
+      items: [
+        {
           title: 'Sign up with WordPress.com',
           body: 'Choose WordPress.com when you create your Veloce account, then use it again to sign in. Veloce asks for your profile and email. You decide where to add a signup form on your site.',
           list: [

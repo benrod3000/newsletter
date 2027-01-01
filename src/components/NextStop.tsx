@@ -11,7 +11,7 @@ const fans = groups.flatMap(group => Array.from({ length: group.count },
   () => ({ picks: group.picks, eligible: !group.excluded })))
 
 type Plan = { first: number; picks: number[]; consent: boolean }
-type Draft = { label: string; subject: string; count: number }
+type Draft = { label: string; subject: string; count: number; explanation: string }
 type Look = { dark: boolean; mode: string; color: string }
 const paper = { backgroundColor: '#f7f0df', color: '#263c30', fontFamily: 'Georgia, serif', radius: 20, accent: '#215239' }
 const night = { backgroundColor: '#171825', color: '#faf8ff', fontFamily: 'Arial, sans-serif', radius: 4, accent: '#c4acff' }
@@ -219,12 +219,13 @@ export default function NextStop({ look, saveLook, placement, onPlace, plan, onC
               aria-label={'Review ' + market.total + ' fans in ' + market.name + ' only'}
               className="border-2 border-brutal-fg font-bold min-h-11 px-3 text-sm disabled:opacity-50"
               onClick={() => onReview({ count: market.total, label: 'Next Stop · ' + market.name,
-                subject: 'Westbound tee drop in ' + market.name })}>
+                subject: 'Westbound tee drop in ' + market.name,
+                explanation: `${market.interested} fans picked ${market.name}. Of those, ${market.interested - market.total} lack email permission, leaving ${market.total} you can email.` })}>
               Review {market.total} fans
             </button>
           </div>)}
         </section>
-        <h3 className="font-bold text-sm">Compare second stops</h3>
+        <h3 id="compare-stops" tabIndex={-1} className="font-bold text-sm scroll-mt-24">Compare second stops</h3>
         <label className="flex items-center flex-wrap gap-3 text-sm">First stop
           <select className="min-h-11 p-2 border border-neutral-400 bg-white text-base" value={first}
             onChange={e => update({ ...plan, first: Number(e.target.value) })}>
@@ -244,7 +245,8 @@ export default function NextStop({ look, saveLook, placement, onPlace, plan, onC
           <p className="text-sm">{stop.total} eligible · {stop.shared} already counted</p>
           <button type="button" className="bg-brutal-yellow border-2 border-brutal-fg font-bold px-3 py-2 min-h-11 text-sm"
             onClick={() => onReview({ count: base + stop.added, label: 'Next Stop · ' + cities[first] + ' + ' + stop.name,
-              subject: 'Westbound tee drop in ' + cities[first] + ' and ' + stop.name })}>
+              subject: 'Westbound tee drop in ' + cities[first] + ' and ' + stop.name,
+              explanation: `${base} fans can receive email for ${cities[first]}. Of the ${stop.total} eligible for ${stop.name}, ${stop.shared} already count toward ${cities[first]}. That adds ${stop.added} for a total of ${base + stop.added}.` })}>
             Review {base + stop.added} fans with {stop.name}
           </button>
         </div>)}

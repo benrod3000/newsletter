@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Users, MapPin, Mail, Share2, BarChart3, Target, Route, Ticket, Fingerprint, HeartPulse, ClipboardList } from 'lucide-react'
 import GeoFilter from '../components/GeoFilter'
 import AudienceLens from '../components/AudienceLens'
@@ -65,7 +65,8 @@ function ContactTable({ rows, onInspect }) {
 
 export default function DemoPage() {
   useEffect(() => { document.title = 'Interactive Demo | Veloce' }, [])
-  const [tab, setTab] = useState('lens')
+  const { search } = useLocation()
+  const [tab, setTab] = useState(() => new URLSearchParams(search).get('section') === 'next-stop' ? 'next-stop' : 'lens')
   const [passportId, setPassportId] = useState('sample-2')
   const [healthCohort, setHealthCohort] = useState('all')
   function chooseSection(id) { if (id === 'health') setHealthCohort('all'); setTab(id) }
@@ -182,6 +183,19 @@ export default function DemoPage() {
           </>}
           {tab === 'broadcast' && <>
             <h2 id="sample-review" tabIndex={-1} className="text-xl font-semibold scroll-mt-24">Review before sending</h2>
+            {audienceMode === 'drop' && (
+              <section aria-label="Local drop audience" className="border-l-4 border-brutal-green bg-neutral-50 px-4 pt-3 text-sm">
+                {drop && <>
+                  <h3 className="font-bold">{drop.label}</h3>
+                  <p className="mt-1">{drop.explanation}</p>
+                  <p className="mt-1 text-neutral-600">Each fictional fan counts once. A city choice shows interest and doesn’t predict attendance.</p>
+                </>}
+                <button type="button" className="min-h-11 font-semibold text-brutal-green underline" onClick={() => {
+                  setTab('next-stop')
+                  requestAnimationFrame(() => document.getElementById('compare-stops')?.focus())
+                }}>Back to city comparison</button>
+              </section>
+            )}
             <p className="text-sm text-neutral-600">This simulation uses local sample counts. It never contacts an email provider.</p>
             <label className="block text-sm space-y-1">Subject<input className="block w-full border border-neutral-300 px-3 py-2" value={subject} onChange={e => { setSubject(e.target.value); setReviewedSubject(null); setReviewed(false); setSimulated(false) }}/></label>
             <label className="block text-sm space-y-1">Audience<select className="block w-full border border-neutral-300 px-3 py-2" value={audienceMode} onChange={e => { if (e.target.value === 'clicks') setSubject(presaleSubject); else if (e.target.value === 'drop') setSubject(drop?.subject ?? ''); else if (e.target.value === 'lens') setSubject(lensSnapshot?.subject ?? ''); else if (audienceMode === 'clicks' || audienceMode === 'drop' || audienceMode === 'lens') setSubject(''); setAudienceMode(e.target.value); setReviewedSubject(null); setReviewed(false); setSimulated(false) }}><option value="all">All confirmed email-eligible contacts</option><option value="local" disabled={!applied.length}>Applied geographic selection</option><option value="clicks">{clickLabel}</option>{lensSnapshot && <option value="lens">{lensSnapshot.label}</option>}{blueprintSnapshot && <option value="blueprint">{blueprintSnapshot.label}</option>}{(drop || audienceMode === 'drop') && <option value="drop" disabled={!drop}>{drop?.label ?? 'Choose stops again in Next Stop'}</option>}{tourSnapshot && <option value="tour">{tourSnapshot.label}</option>}</select></label>
