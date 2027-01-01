@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'January 1, 2027',
       items: [
         {
+          title: 'Back to your WordPress form',
+          body: 'If you opened Veloce from WordPress and had to sign in, you landed on Overview. Veloce Forms 0.2.1 takes you to Capture Forms so you can copy your link and get back to the page you were editing.',
+        },
+      ],
+    },
+    {
+      date: 'January 1, 2027',
+      items: [
+        {
           title: 'Check a stalled broadcast before sending another copy',
           body: 'Your email provider can accept a presale email just before the connection drops. If a broadcast still says Sending, open Check delivery. You’ll see what to look for in your provider’s activity and when to leave the broadcast alone.',
         },
@@ -571,6 +580,15 @@ export const CHANGELOG = [
         {
           title: "Same email, different capital letters",
           body: "Somebody unsubscribes. A few months later you import an old list and their email is in all caps. That shouldn’t sign them back up. I fixed both CSV importers so they keep the contact you already have and leave their email preferences alone.",
+        },
+      ],
+    },
+    {
+      date: "December 24, 2026",
+      items: [
+        {
+          title: "What’s in a contact download?",
+          body: "I narrowed the contact download to specific fields and added a note about what’s left out. Confirmation and unsubscribe tokens stay out of the file. If someone requests all their data, the download is only part of that review.",
         },
       ],
     },

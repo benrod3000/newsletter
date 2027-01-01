@@ -21,7 +21,7 @@ export default function WordPressInstall({ url }) {
         <details className="border border-neutral-300 p-3 space-y-3">
           <summary className="cursor-pointer font-semibold py-1">Use the Veloce Forms plugin</summary>
           <p>For sites that allow plugin uploads. Requires WordPress 6.3 or later and PHP 7.4 or later.</p>
-          <a className="inline-block underline py-2" href="/assets/veloce-forms-0.2.0.zip" download>Download Veloce Forms 0.2.0 (test ZIP)</a>
+          <a className="inline-block underline py-2" href="/assets/veloce-forms-0.2.1.zip" download>Download Veloce Forms 0.2.1 (test ZIP)</a>
           <ol className="list-decimal pl-5 space-y-2">
             <li>In WordPress, go to <strong>Plugins → Add Plugin → Upload Plugin</strong>. Choose the ZIP, then Install Now and Activate.</li>
             <li>Edit a page, add the <strong>Veloce Form</strong> block and paste the hosted form link below. No API key needed.</li>

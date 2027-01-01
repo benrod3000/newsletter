@@ -45,12 +45,12 @@ def setup():
             time.sleep(1)
     else:
         raise RuntimeError("WordPress did not start")
-    with ZipFile("assets/veloce-forms-0.2.0.zip") as archive:
+    with ZipFile("assets/veloce-forms-0.2.1.zip") as archive:
         names = ["veloce-forms.php", "editor.js", "view.js", "readme.txt"]
         assert sorted(archive.namelist()) == sorted("veloce-forms/" + name for name in names)
         for name in names:
             assert archive.read("veloce-forms/" + name) == (plugin / name).read_bytes()
-        assert b"Version: 0.2.0" in archive.read("veloce-forms/veloce-forms.php")
+        assert b"Version: 0.2.1" in archive.read("veloce-forms/veloce-forms.php")
     docker("exec", "-i", "-u", "www-data", "-e", "TEST_LOGIN=" + password, wp, "php", stdin="""<?php
 $_SERVER['HTTP_HOST'] = '127.0.0.1:8877';
 $_SERVER['REQUEST_URI'] = '/wp-admin/install.php';
@@ -133,13 +133,17 @@ def restricted_post(browser, button_url=fixture_button_url):
 def edit(browser, inline_id="fixture-inline?source=website"):
     ctx, page = login(browser, "editorfixture")
     page.goto(site + "/wp-admin/plugin-install.php?tab=upload")
-    page.locator("#pluginzip").set_input_files("assets/veloce-forms-0.2.0.zip")
+    page.locator("#pluginzip").set_input_files("assets/veloce-forms-0.2.1.zip")
     page.locator("#install-plugin-submit").click()
     page.locator('a[href*="action=activate"][href*="veloce-forms"]').first.click()
     page.wait_for_url("**/wp-admin/plugins.php**")
     print("WordPress uploaded and activated the packaged ZIP", flush=True)
     page.goto(site + "/wp-admin/options-general.php?page=veloce-forms")
     assert "Preview submissions are real" in page.locator("body").inner_text()
+    for path in ("dashboard/widgets", "signup"):
+        target = "https://newsletter.brod3000.com/" + path + "?setup=wordpress"
+        assert page.locator('a[href="' + target + '"]').count() == 1
+        assert target.encode() in (plugin / "editor.js").read_bytes()
     page.goto(site + "/wp-admin/post-new.php?post_type=page")
     ready = """() => window.wp?.blocks?.getBlockType('veloce/form')
       && wp.data.select('core/editor')?.getCurrentPostId()"""

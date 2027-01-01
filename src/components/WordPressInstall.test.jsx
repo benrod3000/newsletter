@@ -32,7 +32,7 @@ it('offers the plugin and preserves the form source in the classic shortcode', (
   fireEvent.click(screen.getByText('Use the Veloce Forms plugin'))
   const zip = screen.getByRole('link', { name: /Download Veloce Forms/ })
   expect(zip).toHaveAttribute('download')
-  expect(zip).toHaveAttribute('href', '/assets/veloce-forms-0.2.0.zip')
+  expect(zip).toHaveAttribute('href', '/assets/veloce-forms-0.2.1.zip')
   expect(screen.getByLabelText('Classic editor shortcode')).toHaveValue(`[veloce_form url="${url}"]`)
 })
 

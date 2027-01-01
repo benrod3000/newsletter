@@ -123,7 +123,7 @@ with sync_playwright() as pw:
   page.close()
  print('passed')
 
-# Markup rendered by WordPress draft 6 and the bundled Veloce Forms 0.2.0 listener.
+# Markup rendered by WordPress draft 6 and the bundled Veloce Forms 0.2.1 listener.
 # Refresh these fixtures when the plugin markup or listener changes.
 host = """<!doctype html><meta name="viewport" content="width=device-width">
 <div class="wp-block-veloce-form"><iframe data-veloce-form title="Veloce signup form" src="https://newsletter.brod3000.com/w/fixture-inline?source=website" width="100%" height="420" style="display:block;border:0;max-width:100%" loading="lazy" referrerpolicy="no-referrer"></iframe><a href="https://newsletter.brod3000.com/w/fixture-inline?source=website">Open signup form</a></div>

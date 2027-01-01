@@ -1012,6 +1012,21 @@ def check_sign_in_return(browser, width):
         assert page.evaluate("sessionStorage.getItem('veloce:squarespace-setup')") is None
         page.evaluate("localStorage.clear()")
         print("Synthetic Google signup with Squarespace setup passed", width)
+        # Start from the actual two plugin paths. No live providers or stores.
+        for entry, role, expected in (("/dashboard/widgets", "editor", "/dashboard/widgets"),
+                                      ("/signup", "owner", "/dashboard/widgets"),
+                                      ("/signup", "viewer", "/dashboard")):
+            page.goto(origin + entry + "?setup=wordpress")
+            if entry == "/dashboard/widgets":
+                expect(page).to_have_url(origin + "/login?setup=wordpress")
+            link = "Google" if entry == "/dashboard/widgets" else "Continue with Google"
+            page.get_by_role("link", name=link, exact=True).click()
+            expect(page.get_by_text("Simulated provider")).to_be_visible()
+            page.goto(callback + fields + "&role=" + role)
+            expect(page).to_have_url(origin + expected)
+            assert page.evaluate("sessionStorage.getItem('veloce:wordpress-setup')") is None
+            page.evaluate("localStorage.clear()")
+        print("WordPress plugin sign-in, signup and viewer returns passed", width)
         page.goto(callback + fields)
         expect(page).to_have_url(origin + "/login?oauth_error=missing_params")
         expect(page.locator("#login-error")).to_contain_text("Sign-in didn't complete")
