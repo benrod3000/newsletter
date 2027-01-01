@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'December 31, 2026',
       items: [
         {
+          title: 'CSV warnings keep contact details out of view',
+          body: 'If a birthday is in the wrong format, the warning tells you which row to check and shows the format to use. You can share a screenshot of the warning without sharing the birthday.',
+        },
+      ],
+    },
+    {
+      date: 'December 31, 2026',
+      items: [
+        {
           title: 'See how many fans two cities share',
           body: 'You can email 72 fans in Los Angeles and 54 in Anaheim. That adds up to 84 people because 42 chose both cities. The demo now shows the math when you review the audience, and you can go back to compare another city.',
         },
