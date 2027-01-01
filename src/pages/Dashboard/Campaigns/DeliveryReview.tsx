@@ -48,7 +48,7 @@ export default function DeliveryReview({ workspaceId, campaignId, role }: Props)
           </ol>
           <p className="mt-2">For example, if your presale email timed out but the provider accepted it, a replacement could give fans two copies.</p>
         </details>
-      )
+      )}
     </div>
   )
 }
