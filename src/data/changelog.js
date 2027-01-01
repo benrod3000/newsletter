@@ -30,6 +30,18 @@
  */
 export const CHANGELOG = [
     {
+      date: 'December 31, 2026',
+      items: [
+        {
+          title: 'Sign up with WordPress.com',
+          body: 'Choose WordPress.com when you create your Veloce account, then use it again to sign in. Veloce asks for your profile and email. You decide where to add a signup form on your site.',
+          list: [
+            'Already use Veloce with the same email? Keep signing in the way you usually do. Matching email addresses won’t link the two accounts.',
+          ],
+        },
+      ],
+    },
+    {
       date: 'December 29, 2026',
       items: [
         {
