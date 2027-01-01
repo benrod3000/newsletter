@@ -443,7 +443,12 @@ def check(browser, width, role, rehearsal=None):
                     button.press("Enter")
                     warning = page.get_by_text("1 attempt needs review",exact=False)
                     expect(warning).to_be_visible()
-                    expect(warning).to_contain_text("Check your provider’s activity before resending")
+                    expect(warning).to_contain_text("Don’t resend")
+                    expect(warning).to_contain_text("01:00:00 GMT")
+                    page.get_by_text("How to verify delivery",exact=True).press("Enter")
+                    expect(page.get_by_text("Match the original message",exact=False)).to_be_visible()
+                    expect(page.get_by_text("a replacement could give fans two copies",exact=False)).to_be_visible()
+                    assert reads == [review_path] and not writes
                     fits()
                     again = page.get_by_role("button",name="Check again",exact=True)
                     again.click()
@@ -453,6 +458,7 @@ def check(browser, width, role, rehearsal=None):
                     clear = page.get_by_text("No unresolved attempts older than 15 minutes",exact=False)
                     expect(clear).to_be_visible()
                     expect(clear).to_contain_text("Recent sends may still be processing")
+                    expect(clear).to_contain_text("can’t confirm receipt")
                 fits()
                 assert reads == ([] if role=="viewer" else [review_path]*3), reads
                 assert not writes and not errors, (writes,errors)
