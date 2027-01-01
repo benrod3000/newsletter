@@ -24,6 +24,14 @@ The attitude of an independent record label, the precision of an audience intell
 7. Start with mobile. Test keyboard access, readable type, long labels, loading, empty and failure states. Avoid horizontal page overflow.
 8. No new paid services or dependencies unless there is a demonstrated need and explicit approval.
 
+## Contact information
+
+- Show where a location came from and when it was recorded. Keep a fan’s stated preferences separate from an estimated signup location.
+- Never infer identity, age, gender, occupation, social profiles or interests from an address, username or location. Review any proposed external enrichment before sharing identifiers or collecting more data.
+- Label recorded activity accurately. Automated tools can open emails and follow links. A missing event tells us little about a person’s interest.
+- Keep manual tags separate from automated tags. Preserve older tags of unknown origin.
+- Check the current audience before sending. Tags cannot grant permission or override an opt-out.
+
 ## Signature experiences
 
 These are design directions, not commitments to build new modules.

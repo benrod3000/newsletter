@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Veloce Forms
  * Description: Add a hosted Veloce signup form or download offer with a block or shortcode.
- * Version: 0.2.0
+ * Version: 0.2.1
  * Requires at least: 6.3
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -25,8 +25,8 @@ function veloce_forms_render( $attributes ) {
 }
 
 add_action( 'init', function () {
-    wp_register_script( 'veloce-forms-editor', plugins_url( 'editor.js', __FILE__ ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n' ), '0.2.0', true );
-    wp_register_script( 'veloce-forms-view', plugins_url( 'view.js', __FILE__ ), array(), '0.2.0', true );
+    wp_register_script( 'veloce-forms-editor', plugins_url( 'editor.js', __FILE__ ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n' ), '0.2.1', true );
+    wp_register_script( 'veloce-forms-view', plugins_url( 'view.js', __FILE__ ), array(), '0.2.1', true );
     register_block_type( 'veloce/form', array(
         'api_version' => 3,
         'editor_script' => 'veloce-forms-editor',
@@ -64,8 +64,8 @@ function veloce_forms_setup() {
         <div class="card">
             <h2>1. Get your form link</h2>
             <p>Publish a form in Veloce, then choose Copy Link. Already have a form? Use its existing link.</p>
-            <p><a class="button button-primary" target="_blank" rel="noopener noreferrer" href="https://newsletter.brod3000.com/dashboard/widgets">Open Capture Forms ↗</a>
-            <a class="button" target="_blank" rel="noopener noreferrer" href="https://newsletter.brod3000.com/signup">Create a Veloce account ↗</a></p>
+            <p><a class="button button-primary" target="_blank" rel="noopener noreferrer" href="https://newsletter.brod3000.com/dashboard/widgets?setup=wordpress">Open Capture Forms ↗</a>
+            <a class="button" target="_blank" rel="noopener noreferrer" href="https://newsletter.brod3000.com/signup?setup=wordpress">Create a Veloce account ↗</a></p>
         </div>
         <div class="card">
             <h2>2. Add the block</h2>

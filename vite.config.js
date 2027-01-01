@@ -38,7 +38,7 @@ export default defineConfig({
         ])
         this.emitFile({
           type: 'asset',
-          fileName: 'assets/veloce-forms-0.2.0.zip',
+          fileName: 'assets/veloce-forms-0.2.1.zip',
           source: zipSync(Object.fromEntries(entries), { mtime: new Date(2026, 0, 1) }),
         })
       },

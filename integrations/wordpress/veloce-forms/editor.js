@@ -19,14 +19,14 @@
       }
       return el('div', wp.blockEditor.useBlockProps({style:{border:'1px solid #bbb',padding:'20px'}}),
         el('strong', null, t('Veloce Form')),
-        el('p', null, el('a',{href:'https://newsletter.brod3000.com/dashboard/widgets',target:'_blank',rel:'noopener noreferrer'},t('Open Capture Forms ↗')), t(' and copy the public link. Never paste an API key.')),
+        el('p', null, el('a',{href:'https://newsletter.brod3000.com/dashboard/widgets?setup=wordpress',target:'_blank',rel:'noopener noreferrer'},t('Open Capture Forms ↗')), t(' and copy the public link. Never paste an API key.')),
         el(wp.components.TextControl, {label:t('Form link'), value:draft,
           onChange:update, placeholder:'https://newsletter.brod3000.com/w/…'}),
         url && !valid && el('p',{role:'alert'},attributes.url ? t('Invalid link. The previous form is still selected. Clear the field to remove it.') : t('Paste a public Veloce form link. This value will not be saved.')),
         el(wp.components.ToggleControl,{label:t('Show only a link'), checked:attributes.linkOnly,
           onChange:value=>setAttributes({linkOnly:value})}),
         el('p',null,attributes.linkOnly ? t('Visitors open the form on Veloce.') : t('The page will load a form from Veloce. Use Preview to check it.')),
-        el('a',{href:valid ? url : 'https://newsletter.brod3000.com/signup',target:'_blank',rel:'noopener noreferrer'},
+        el('a',{href:valid ? url : 'https://newsletter.brod3000.com/signup?setup=wordpress',target:'_blank',rel:'noopener noreferrer'},
           valid ? t('Check live form ↗') : t('Create a Veloce account ↗')));
     },
     save: () => null
