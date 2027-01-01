@@ -34,7 +34,7 @@ export const CHANGELOG = [
       items: [
         {
           title: 'One example from the product page to the email list',
-          body: 'Next Stop opened with a ticket presale for 200 contacts, then showed a tour shirt and a different group of fans. Now the demo follows the shirt through the email review and explains why a fan who picks two cities counts once.',
+          body: 'Next Stop opened with a ticket presale for 200 contacts, then showed a tour shirt and a different group of fans. Now the demo follows the shirt through the email review and explains why a fan who picks two cities counts once. Go back and your keyboard focus returns to the city comparison.',
         },
       ],
     },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Users, MapPin, Mail, Share2, BarChart3, Target, Route, Ticket, Fingerprint, HeartPulse, ClipboardList } from 'lucide-react'
 import GeoFilter from '../components/GeoFilter'
@@ -67,6 +67,13 @@ export default function DemoPage() {
   useEffect(() => { document.title = 'Interactive Demo | Veloce' }, [])
   const { search } = useLocation()
   const [tab, setTab] = useState(() => new URLSearchParams(search).get('section') === 'next-stop' ? 'next-stop' : 'lens')
+  // Move focus once React has mounted the destination, before the next key press.
+  const dropFocus = useRef(null)
+  useLayoutEffect(() => {
+    const target = dropFocus.current
+    dropFocus.current = null
+    if (target) document.getElementById(target)?.focus()
+  }, [tab])
   const [passportId, setPassportId] = useState('sample-2')
   const [healthCohort, setHealthCohort] = useState('all')
   function chooseSection(id) { if (id === 'health') setHealthCohort('all'); setTab(id) }
@@ -150,8 +157,8 @@ export default function DemoPage() {
             setReviewedSubject(null)
             setReviewed(false)
             setSimulated(false)
+            dropFocus.current = 'sample-review'
             setTab('broadcast')
-            requestAnimationFrame(() => document.getElementById('sample-review')?.focus())
           }}/>}
           {tab === 'tour' && <TourPlanner onReview={snapshot => { setTourSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('tour'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }}/>}
           {tab === 'passport' && <AudiencePassport contacts={contacts} selectedId={passportId} onSelect={setPassportId} onExplore={()=>setTab('lens')}/>}
@@ -197,8 +204,8 @@ export default function DemoPage() {
                   <p className="mt-1 text-neutral-600">Each fictional fan counts once. A city choice shows interest and doesn’t predict attendance.</p>
                 </>}
                 <button type="button" className="min-h-11 font-semibold text-brutal-green underline" onClick={() => {
+                  dropFocus.current = 'compare-stops'
                   setTab('next-stop')
-                  requestAnimationFrame(() => document.getElementById('compare-stops')?.focus())
                 }}>Back to city comparison</button>
               </section>
             )}
