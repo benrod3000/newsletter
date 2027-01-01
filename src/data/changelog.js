@@ -30,6 +30,15 @@
  */
 export const CHANGELOG = [
     {
+      date: 'January 1, 2027',
+      items: [
+        {
+          title: 'Check a stalled broadcast before sending another copy',
+          body: 'Your email provider can accept a presale email just before the connection drops. If a broadcast still says Sending, open Check delivery. You’ll see what to look for in your provider’s activity and when to leave the broadcast alone.',
+        },
+      ],
+    },
+    {
       date: 'December 31, 2026',
       items: [
         {
