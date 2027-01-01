@@ -105,7 +105,13 @@ export default function DemoPage() {
     <header className="space-y-2 max-w-3xl">
       <p className="text-xs font-semibold uppercase tracking-widest text-brutal-green">Veloce / Interactive demo</p>
       <h1 className="text-4xl sm:text-5xl font-heading tracking-tight leading-none">Find your people. <span className="text-brutal-green">Make your next move.</span></h1>
-      <p className="text-sm sm:text-base text-neutral-600">You added a second night in LA. Start with 200 fictional contacts. Offer the presale to everyone eligible nearby or just the fans who clicked an earlier email.</p>
+      <p className="text-sm sm:text-base text-neutral-600">
+        {tab === 'next-stop'
+          ? 'You’re selling the Westbound tour tee. Preview a local drop alert on the product page and compare where fans want to pick up their shirts.'
+          : tab === 'broadcast' && audienceMode === 'drop'
+            ? 'Check how many fans you can email about the Westbound tour tee. A fan who chose two cities still counts once.'
+            : 'You added a second night in LA. Start with 200 fictional contacts. Offer the presale to everyone eligible nearby or just the fans who clicked an earlier email.'}
+      </p>
       <p className="text-xs text-neutral-600">Sample data only. No account required, no contacts saved, no emails sent. Tour Planner and Next Stop each use separate fictional audiences. Audience Atlas may use external map and place-search services.</p>
     </header>
     <section className="border border-neutral-200 bg-white" aria-label="Interactive sample workspace">

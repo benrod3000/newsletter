@@ -16,15 +16,22 @@ describe('interactive sample workspace', () => {
   it('opens the merchant demo directly and explains overlap without changing the saved placement', () => {
     render(<MemoryRouter initialEntries={['/demo?section=next-stop']}><DemoPage /></MemoryRouter>)
     const click = name => fireEvent.click(screen.getByRole('button', { name }))
+    expect(screen.getByText(/selling the Westbound tour tee/)).toBeInTheDocument()
+    expect(screen.queryByText(/200 fictional contacts/)).not.toBeInTheDocument()
     const placement = screen.getByLabelText('Product page placement')
     fireEvent.change(placement, { target: { value: 'Below price' } })
     click('Save placement')
     click('Review 84 fans with Anaheim')
+    expect(screen.getByText(/A fan who chose two cities/)).toBeInTheDocument()
+    expect(screen.queryByText(/200 fictional contacts/)).not.toBeInTheDocument()
     expect(screen.getByText(/42 already count toward Los Angeles/)).toHaveTextContent('That adds 12 for a total of 84.')
     click('Back to city comparison')
     expect(screen.getByLabelText('Product page placement')).toHaveValue('Below price')
     click('Review 34 fans in San Diego only')
     expect(screen.getByText(/52 fans picked San Diego/)).toHaveTextContent('18 lack email permission')
+    fireEvent.change(screen.getByLabelText('Audience', { selector: 'select' }), { target: { value: 'all' } })
+    expect(screen.queryByText(/A fan who chose two cities/)).not.toBeInTheDocument()
+    expect(screen.getByText(/200 fictional contacts/)).toBeInTheDocument()
   })
 
   it('keeps all eleven experiences reachable through the compact section selector', () => {
