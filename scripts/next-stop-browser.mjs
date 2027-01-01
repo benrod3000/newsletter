@@ -112,6 +112,15 @@ try {
     await page.locator('#sample-review:focus').waitFor()
     assert.equal(await count.innerText(), '36')
     await checkWidth('presale')
+    await page.goto(origin + '/demo?section=next-stop')
+    await placement.selectOption({ label: 'Below price' })
+    await button('Save placement').press('Enter')
+    await button('Review 104 fans with San Diego').press('Enter')
+    await page.getByText(/2 already count toward Los Angeles\. That adds 32 for a total of 104/).waitFor()
+    await checkWidth('local drop review')
+    await button('Back to city comparison').press('Enter')
+    await page.locator('#compare-stops:focus').waitFor()
+    assert.equal(await placement.inputValue(), 'Below price')
     await page.close()
   }
 } finally {

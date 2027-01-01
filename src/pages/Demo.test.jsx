@@ -13,6 +13,20 @@ function renderDemo() {
 }
 
 describe('interactive sample workspace', () => {
+  it('opens the merchant demo directly and explains overlap without changing the saved placement', () => {
+    render(<MemoryRouter initialEntries={['/demo?section=next-stop']}><DemoPage /></MemoryRouter>)
+    const click = name => fireEvent.click(screen.getByRole('button', { name }))
+    const placement = screen.getByLabelText('Product page placement')
+    fireEvent.change(placement, { target: { value: 'Below price' } })
+    click('Save placement')
+    click('Review 84 fans with Anaheim')
+    expect(screen.getByText(/42 already count toward Los Angeles/)).toHaveTextContent('That adds 12 for a total of 84.')
+    click('Back to city comparison')
+    expect(screen.getByLabelText('Product page placement')).toHaveValue('Below price')
+    click('Review 34 fans in San Diego only')
+    expect(screen.getByText(/52 fans picked San Diego/)).toHaveTextContent('18 lack email permission')
+  })
+
   it('keeps all eleven experiences reachable through the compact section selector', () => {
     renderDemo()
     const selector=screen.getByLabelText('Explore the sample workspace')
