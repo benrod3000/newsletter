@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'January 1, 2027',
       items: [
         {
+          title: 'One example from the product page to the email list',
+          body: 'Next Stop opened with a ticket presale for 200 contacts, then showed a tour shirt and a different group of fans. Now the demo follows the shirt through the email review and explains why a fan who picks two cities counts once. Go back and your keyboard focus returns to the city comparison.',
+        },
+      ],
+    },
+    {
+      date: 'January 1, 2027',
+      items: [
+        {
           title: 'Back to your WordPress form',
           body: 'If you opened Veloce from WordPress and had to sign in, you landed on Overview. Veloce Forms 0.2.1 takes you to Capture Forms so you can copy your link and get back to the page you were editing.',
         },

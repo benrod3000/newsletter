@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Users, MapPin, Mail, Share2, BarChart3, Target, Route, Ticket, Fingerprint, HeartPulse, ClipboardList } from 'lucide-react'
 import GeoFilter from '../components/GeoFilter'
@@ -67,6 +67,13 @@ export default function DemoPage() {
   useEffect(() => { document.title = 'Interactive Demo | Veloce' }, [])
   const { search } = useLocation()
   const [tab, setTab] = useState(() => new URLSearchParams(search).get('section') === 'next-stop' ? 'next-stop' : 'lens')
+  // Move focus once React has mounted the destination, before the next key press.
+  const dropFocus = useRef(null)
+  useLayoutEffect(() => {
+    const target = dropFocus.current
+    dropFocus.current = null
+    if (target) document.getElementById(target)?.focus()
+  }, [tab])
   const [passportId, setPassportId] = useState('sample-2')
   const [healthCohort, setHealthCohort] = useState('all')
   function chooseSection(id) { if (id === 'health') setHealthCohort('all'); setTab(id) }
@@ -105,7 +112,13 @@ export default function DemoPage() {
     <header className="space-y-2 max-w-3xl">
       <p className="text-xs font-semibold uppercase tracking-widest text-brutal-green">Veloce / Interactive demo</p>
       <h1 className="text-4xl sm:text-5xl font-heading tracking-tight leading-none">Find your people. <span className="text-brutal-green">Make your next move.</span></h1>
-      <p className="text-sm sm:text-base text-neutral-600">You added a second night in LA. Start with 200 fictional contacts. Offer the presale to everyone eligible nearby or just the fans who clicked an earlier email.</p>
+      <p className="text-sm sm:text-base text-neutral-600">
+        {tab === 'next-stop'
+          ? 'You’re selling the Westbound tour tee. Preview a local drop alert on the product page and compare where fans want to pick up their shirts.'
+          : tab === 'broadcast' && audienceMode === 'drop'
+            ? 'Check how many fans you can email about the Westbound tour tee. A fan who chose two cities still counts once.'
+            : 'You added a second night in LA. Start with 200 fictional contacts. Offer the presale to everyone eligible nearby or just the fans who clicked an earlier email.'}
+      </p>
       <p className="text-xs text-neutral-600">Sample data only. No account required, no contacts saved, no emails sent. Tour Planner and Next Stop each use separate fictional audiences. Audience Atlas may use external map and place-search services.</p>
     </header>
     <section className="border border-neutral-200 bg-white" aria-label="Interactive sample workspace">
@@ -144,8 +157,8 @@ export default function DemoPage() {
             setReviewedSubject(null)
             setReviewed(false)
             setSimulated(false)
+            dropFocus.current = 'sample-review'
             setTab('broadcast')
-            requestAnimationFrame(() => document.getElementById('sample-review')?.focus())
           }}/>}
           {tab === 'tour' && <TourPlanner onReview={snapshot => { setTourSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('tour'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }}/>}
           {tab === 'passport' && <AudiencePassport contacts={contacts} selectedId={passportId} onSelect={setPassportId} onExplore={()=>setTab('lens')}/>}
@@ -191,8 +204,8 @@ export default function DemoPage() {
                   <p className="mt-1 text-neutral-600">Each fictional fan counts once. A city choice shows interest and doesn’t predict attendance.</p>
                 </>}
                 <button type="button" className="min-h-11 font-semibold text-brutal-green underline" onClick={() => {
+                  dropFocus.current = 'compare-stops'
                   setTab('next-stop')
-                  requestAnimationFrame(() => document.getElementById('compare-stops')?.focus())
                 }}>Back to city comparison</button>
               </section>
             )}
