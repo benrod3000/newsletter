@@ -140,6 +140,7 @@ function PublicCaptureForm({ id }) {
       phone: read('tel'), postal_code: read('postal-code'),
     }
     // Preserve the same answers when an interrupted request re-renders the form.
+    if (contact.email !== email.trim()) setAnalyticsConsent(false)
     setEmail(contact.email)
     setFirstName(contact.first_name)
     setLastName(contact.last_name)

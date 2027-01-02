@@ -96,6 +96,7 @@ with sync_playwright() as pw:
    if req.method=='POST':submitted.append(req.post_data_json)
    return route.fulfill(headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST,GET,OPTIONS'},
      json={'widget':{'type':'lead_magnet','size':'slim','button_text':label,'collect_location':False,
+                     'email_download':True,'subscribe_to_list':False,
                      'styles':{'form_padding':16,'field_gap':12},'success_message':'THANKYOU'*12},
            'ok':True,'email_sent':True,'download_url':'https://example.invalid/file'})
   page.route('**/*',slim)
@@ -112,6 +113,9 @@ with sync_playwright() as pw:
   assert button.evaluate('el => el.scrollWidth <= el.clientWidth')
   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
   email.fill('fan@example.invalid')
+  choice=page.get_by_role('checkbox', name='Allow the sender to measure',exact=False)
+  assert choice.is_visible() and not choice.is_checked()
+  if width==640:choice.check()
   button.click()
   recover=page.get_by_role('button',name='Didn’t get the email?')
   recover.wait_for()
@@ -119,6 +123,8 @@ with sync_playwright() as pw:
   recover.click()
   page.get_by_role('link',name='Open your download').wait_for()
   assert len(submitted)==1 and page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+  assert submitted[0]['analytics_consent'] is False
+  assert submitted[0].get('download_measurement')==('download-v1' if width==640 else None)
   print('Slim layout and download passed',width)
   page.close()
  print('passed')
@@ -163,7 +169,7 @@ with sync_playwright() as pw:
                 download = 'fixture-classic' in req.frame.url
                 widget = dict(type='lead_magnet' if download else 'newsletter',
                               headline='LA studio', button_text='Get file' if download else 'Join list',
-                              subscribe_to_list=not download, success_message='Signup received',
+                              subscribe_to_list=not download, email_download=download, success_message='Signup received',
                               collect_location=True, fields={'email':{'required':True},'device_location':{'enabled':False}},
                               styles={'borderless':download,'form_padding':4,'field_gap':12}, size='slim' if download else 'large')
                 if req.method == 'POST':
