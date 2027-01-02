@@ -1128,6 +1128,9 @@ function WorkspaceContacts({ workspaceId, storageKey, entry, role, openImport })
         offer to make a list of every contact in the workspace by default.
       */}
       {filterActive && <AudienceReceipt
+        key={filterKey}
+        workspaceId={workspaceId}
+        selection={geoFilter?.locations?.length ? { areas: activeFilterParams().areas, coordinate_source: coordinateSource } : undefined}
         total={total}
         emailReach={emailReach}
         exclusions={exclusions}

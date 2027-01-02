@@ -161,6 +161,8 @@ def check(browser, width, role, rehearsal=None):
     area = "34.0522,-118.2437,25"
     local = [{"id":f"55555555-5555-4555-8555-{i:012d}","email":f"fan{i}@example.invalid","confirmed":i<386} for i in range(501)]
     click_saves = []
+    local_saves = []
+    local_id = "99999999-9999-4999-8999-999999999999"
     follow_up = "88888888-8888-4888-8888-888888888888"
     rows, writes, exports, errors = [], [], [], []
     city_queries = []
@@ -278,6 +280,15 @@ def check(browser, width, role, rehearsal=None):
                 any(p.endswith("/subscriber-lists/"+key+"/members") for key in members)
             )):
                 return route.abort()
+            if p == f"/api/clients/{ws}/subscribers/radius-clicks" and req.method == "POST":
+                payload = req.post_data_json
+                selection = {"areas":area, "coordinate_source":"all"}
+                if payload == selection:
+                    return route.fulfill(headers=cors,json={"eligible":386,"matched":12,"broadcasts":3,
+                        "as_of":"2027-01-02T12:00:00Z","receipt":local_id+".review"})
+                assert payload == {**selection, "save":{"name":"Nearby clicks","receipt":local_id+".review"}}
+                local_saves.append(local_id)
+                return route.fulfill(status=201,headers=cors,json={"list_id":local_id,"added":12})
             if p.endswith("/click-audience") and req.method == "POST":
                 click_saves.append(req.post_data_json)
                 return route.fulfill(status=201,headers=cors,json={"list_id":follow_up,"added":6})
@@ -343,10 +354,14 @@ def check(browser, width, role, rehearsal=None):
             key = p.split("/")[-2]
             selected = [row for row in rows if row["id"] in members[key]]
             data = {"workspace_id":ws,"list_id":key,"total":len(selected),"email_eligible":eligible(selected)}
+        elif local_saves and p.endswith("/"+local_id+"/members"):
+            data = {"workspace_id":ws,"list_id":local_id,"total":12,"email_eligible":11}
         elif click_saves and p.endswith("/"+follow_up+"/members"):
             data = {"workspace_id":ws,"list_id":follow_up,"total":6,"email_eligible":5}
         elif p.endswith("/subscriber-lists"):
             saved = [{"id":follow_up,"workspace_id":ws,"name":"LA follow-up","click_derived":True}] if click_saves and role == "editor" else []
+            if local_saves:
+                saved.append({"id":local_id,"workspace_id":ws,"name":"Nearby clicks","click_derived":True})
             data = {"lists":lists + saved + [{"id":"66666666-6666-4666-8666-666666666666","workspace_id":ws,
                                       "name":"Presale clicks","click_derived":True}]}
         elif p.endswith("/campaigns"):
@@ -650,6 +665,7 @@ def check(browser, width, role, rehearsal=None):
             expect(page.get_by_text("fan0@example.invalid",exact=True).first).to_be_visible()
             expect(page.get_by_role("checkbox",name="Select fan0@example.invalid")).to_have_count(0)
             expect(page.get_by_role("checkbox",name="Select all contacts on this page")).to_have_count(0)
+            expect(page.get_by_role("checkbox",name="Only contacts who clicked")).to_have_count(0)
             print("Viewer checks passed",width)
             return
         page.goto("https://preview.test/docs/changelog")
@@ -971,6 +987,21 @@ def check(browser, width, role, rehearsal=None):
         expect(note).to_have_count(0)
         assert len(writes)==14 and not errors, (writes,errors)
         print("Handpicked list and click list guidance passed",width)
+        # Use the full applied radius, not the current page of contacts.
+        page.goto(base+"/subscribers?area="+area)
+        receipt.get_by_role("checkbox",name="Only contacts who clicked").check()
+        expect(receipt.get_by_text("12 of 386 eligible contacts had a recorded click.")).to_be_visible()
+        expect(receipt.get_by_role("button",name="Create list from these")).to_have_count(0)
+        receipt.get_by_label("New list name").fill("Nearby clicks")
+        fits()
+        receipt.get_by_role("button",name="Save 12 to a new list").click()
+        receipt.get_by_role("button",name="Write a follow-up").click()
+        expect(audience).to_have_value("list:"+local_id)
+        expect(note).to_be_visible()
+        expect(page.get_by_role("region",name="List email eligibility")).to_contain_text("11 of 12 list contacts eligible for email")
+        assert local_saves==[local_id] and len(writes)==14 and len(drafts)==2 and not errors, (writes,errors)
+        fits()
+        print("Radius click review, protected list and draft selection passed",width)
         print("First-run checks passed",width)
     except Exception:
         if not timed:
