@@ -61,8 +61,10 @@ export default function PresalePreview({ radius, onRadiusChange, demoPath }: Pro
             className="accent-brutal-green min-w-0 flex-1 h-11 cursor-pointer" />
           <span className="font-bold tabular-nums text-sm w-12 text-right">{radius} mi</span>
         </div>
-        <p id="presale-explanation" className="text-xs leading-relaxed text-neutral-700">
-          Green dots show fans you can email. Of those, {clicked.length} clicked a link in at least one of the last three emails.
+        <p id="presale-explanation" className="text-xs leading-relaxed text-neutral-700 min-h-10">
+          {eligible.length
+            ? <>Green dots show who you can email. {clicked.length} of {eligible.length} eligible {eligible.length === 1 ? 'fan' : 'fans'} clicked a link in the last three emails.</>
+            : 'No fans in this radius are eligible for email. Try a wider area.'}
         </p>
         <Link to={demoPath} className="inline-flex items-center min-h-11 text-sm font-bold text-brutal-green underline underline-offset-4">
           Open this audience in the demo
