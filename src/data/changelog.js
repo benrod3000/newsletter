@@ -33,6 +33,19 @@ export const CHANGELOG = [
       date: 'January 2, 2027',
       items: [
         {
+          title: 'Who near the venue clicked an email?',
+          body: 'Say you can email 48 people within 10 miles of the venue. You want to follow up with the 12 who clicked a link. In Contacts, apply the radius and check Only contacts who clicked. Name the list and choose Write a follow-up.',
+          list: [
+            'Veloce checks up to three recent email broadcasts. Three clicks from the same fan still count as one person. Automated clicks can count, too.',
+            'The list requires email and tracking permission. If someone opts out of either, they drop off the list.',
+          ],
+        },
+      ],
+    },
+    {
+      date: 'January 2, 2027',
+      items: [
+        {
           title: 'Who gets the LA presale code?',
           body: 'You add a second night in LA. How many more fans could you email if you went from 10 miles to 25? Move the slider on the homepage to find out. Open the demo and it keeps the radius you picked.',
           list: [

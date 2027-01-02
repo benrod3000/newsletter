@@ -1,6 +1,21 @@
 import { useNavigate } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
-import { analyticsAPI } from '../lib/api'
+import { analyticsAPI, type RadiusSelection } from '../lib/api'
+import type { ReactNode } from 'react'
+
+type NearbyReview = { eligible: number; matched: number; broadcasts: number; as_of: string; receipt: string | null }
+type Props = { workspaceId: string } & (
+  { campaignId: string; radius?: never; children?: never } |
+  { campaignId?: never; radius: { selection: RadiusSelection; eligible: number }; children: ReactNode }
+)
+
+function validNearby(row: NearbyReview) {
+  return typeof row?.as_of === 'string' && Number.isFinite(Date.parse(row.as_of))
+    && [row.eligible, row.matched, row.broadcasts].every(n => Number.isSafeInteger(n) && n >= 0)
+    && row.matched <= row.eligible && row.broadcasts <= 3 && (!row.matched || row.broadcasts > 0)
+    && (row.matched > 0 && row.matched <= 5000
+      ? typeof row.receipt === 'string' && Boolean(row.receipt.trim()) : row.receipt === null)
+}
 
 type Review = { receipt?: string; campaign_id: string; as_of: string; events: number; linked_ids: number; unlinked_events: number; matched: number }
 
@@ -11,9 +26,9 @@ function valid(row: Review, id: string) {
     && (row.linked_ids > 0 || row.events === row.unlinked_events)
 }
 
-export default function ClickAudience({workspaceId, campaignId}: {workspaceId: string; campaignId: string}) {
+export default function ClickAudience({workspaceId, campaignId, radius, children}: Props) {
   const navigate = useNavigate()
-  const [result, setResult] = useState<Review | 'loading' | 'error' | null>(null)
+  const [result, setResult] = useState<Review | NearbyReview | 'changed' | 'loading' | 'error' | null>(null)
   const [name, setName] = useState('')
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'conflict' | 'unknown'>('idle')
   const saving = useRef(false)
@@ -27,8 +42,14 @@ export default function ClickAudience({workspaceId, campaignId}: {workspaceId: s
     request.current = controller
     setResult('loading')
     try {
-      const {data} = await analyticsAPI.clickAudience(workspaceId, campaignId, controller.signal)
-      if (!controller.signal.aborted) setResult(valid(data, campaignId) ? data : 'error')
+      if (radius) {
+        const {data} = await analyticsAPI.radiusClicks(workspaceId, radius.selection, controller.signal)
+        if (!controller.signal.aborted) setResult(!validNearby(data) ? 'error'
+          : data.eligible === radius.eligible ? data : 'changed')
+      } else {
+        const {data} = await analyticsAPI.clickAudience(workspaceId, campaignId, controller.signal)
+        if (!controller.signal.aborted) setResult(valid(data, campaignId) ? data : 'error')
+      }
     } catch {
       if (!controller.signal.aborted) setResult('error')
     }
@@ -39,7 +60,9 @@ export default function ClickAudience({workspaceId, campaignId}: {workspaceId: s
     saving.current = true
     setSaveState('saving')
     try {
-      const {data} = await analyticsAPI.saveClickList(workspaceId, campaignId, name.trim(), row.receipt)
+      const {data} = radius
+        ? await analyticsAPI.radiusClicks(workspaceId, radius.selection, undefined, { name: name.trim(), receipt: row.receipt })
+        : await analyticsAPI.saveClickList(workspaceId, campaignId, name.trim(), row.receipt)
       setSaveState(data?.list_id === row.receipt.split('.')[0] && data?.added === row.matched ? 'saved' : 'unknown')
     } catch (error) {
       const status = (error as {response?: {status?: number}})?.response?.status
@@ -49,13 +72,40 @@ export default function ClickAudience({workspaceId, campaignId}: {workspaceId: s
     }
   }
   return <section className="border-t border-neutral-200 pt-3 text-sm space-y-2">
+    {radius && <div>
+      <label className="flex items-center gap-3 min-h-11 font-semibold cursor-pointer">
+        <input type="checkbox" className="w-5 h-5 accent-brutal-green shrink-0" checked={result !== null}
+          disabled={saveState === 'saving'} onChange={event => {
+            if (event.target.checked) { review(); return }
+            request.current?.abort()
+            setResult(null)
+            setName('')
+            setSaveState('idle')
+          }} />
+        Only contacts who clicked
+      </label>
+      <p className="text-sm text-neutral-600">Check for a link click in any of your last three email broadcasts. This narrows the new list only. The Contacts table stays the same.</p>
+    </div>}
+    {radius && result === null ? children : <>
     <button type="button" className="min-h-11 px-3 border border-brutal-fg bg-brutal-yellow font-semibold"
       onClick={review} disabled={result === 'loading' || saveState === 'saving'}>
-      {result === 'loading' ? 'Checking…' : row ? 'Refresh click audience' : 'Review click audience'}
+      {result === 'loading' ? 'Checking…' : radius ? 'Refresh nearby clicks' : row ? 'Refresh click audience' : 'Review click audience'}
     </button>
     <div role="status" className="space-y-2">
       {result === 'error' && <p>Couldn’t verify this audience. Try again later.</p>}
-      {row && <>
+      {result === 'changed' && <p>The eligible count changed. Reload Contacts and check the area again.</p>}
+      {row && 'broadcasts' in row && <>
+        {row.broadcasts === 0 ? <p>No sent email broadcasts with a send date to check yet.</p> : <>
+          <p className="font-semibold text-lg leading-snug">
+            {row.matched.toLocaleString()} of {row.eligible.toLocaleString()} eligible contacts had a recorded click.
+          </p>
+          <p>Checked {row.broadcasts} {row.broadcasts === 1 ? 'email broadcast' : 'email broadcasts'}. Each person counts once, even across overlapping areas. Only contacts with tracking permission qualify.</p>
+          <p className="text-xs text-neutral-600">Checked {new Date(row.as_of).toLocaleString()}. Automated clicks can count. Saving sends no email.</p>
+          {row.matched === 0 && <p>Try a wider radius or uncheck the click filter.</p>}
+          {row.matched > 5000 && <p>Narrow your area to save up to 5,000 contacts at a time.</p>}
+        </>}
+      </>}
+      {row && 'campaign_id' in row && <>
         <p className="font-semibold">{row.linked_ids === 0 ? 'No linked contacts to check.' :
           `${row.matched.toLocaleString()} of ${row.linked_ids.toLocaleString()} linked contact IDs passed the checks.`}</p>
         <p>Each match has the same email on file, a confirmed address, permission for email marketing and tracking, and no suppression.</p>
@@ -85,7 +135,7 @@ export default function ClickAudience({workspaceId, campaignId}: {workspaceId: s
           : saveState === 'conflict' ? <p role="alert">The review expired, the audience changed, or the list already exists. Check Lists and refresh the review.</p>
           : <>
             <label className="block font-medium">New list name
-              <input className="block mt-1 w-full min-h-11 border border-neutral-300 px-2 text-base" maxLength={100}
+              <input className="block mt-1 min-w-0 w-full min-h-11 border border-neutral-300 px-2 text-base" maxLength={100}
                 placeholder="LA presale follow-up" value={name} disabled={saveState === 'saving'}
                 onChange={event => setName(event.target.value)} />
             </label>
@@ -97,5 +147,6 @@ export default function ClickAudience({workspaceId, campaignId}: {workspaceId: s
           </>}
       </div>
     )}
+    </>}
   </section>
 }

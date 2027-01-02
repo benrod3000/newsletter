@@ -281,7 +281,12 @@ export const auditAPI = {
     api.get<ApiResponse>(`/api/clients/${workspaceId}/audit-logs`, { params: { limit, offset } }),
 }
 
+export type RadiusSelection = { areas: string; coordinate_source: string }
+
 export const analyticsAPI = {
+  radiusClicks: (workspaceId: string, selection: RadiusSelection, signal?: AbortSignal,
+    save?: { name: string; receipt: string }) =>
+    api.post(`/api/clients/${workspaceId}/subscribers/radius-clicks`, { ...selection, save }, { signal, timeout: 30000 }),
   saveClickList: (workspaceId: string, id: string, name: string, receipt: string) =>
     api.post(`/api/clients/${workspaceId}/campaigns/${id}/click-audience`, { name, receipt }, { timeout: 30000 }),
   clickAudience: (workspaceId: string, id: string, signal: AbortSignal) =>
