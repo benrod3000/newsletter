@@ -59,10 +59,18 @@ describe('Capture Form tracking choice', () => {
     expect(change).toHaveBeenCalledWith(true)
     expect(screen.getByRole('link', { name: 'Privacy notice' })).toHaveAttribute('href', '/privacy')
   })
-  it('keeps a one-time delivery free of subscription and analytics prompts', () => {
+  it('skips measurement when a file email is unavailable', () => {
     render(<CaptureFormView widget={{...signup, type: 'lead_magnet', subscribe_to_list: false}} />)
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(screen.queryByText(/agree to receive emails/)).not.toBeInTheDocument()
+  })
+  it('offers a separate, unchecked choice only for the requested file', () => {
+    render(<CaptureFormView widget={{ ...signup, type: 'lead_magnet', subscribe_to_list: false, email_download: true }} />)
+    const checkbox = screen.getByRole('checkbox', { name: /for this email only/i })
+    expect(checkbox).not.toBeChecked()
+    expect(checkbox).not.toBeRequired()
+    expect(screen.queryByText(/agree to receive emails/)).not.toBeInTheDocument()
+    expect(screen.getByText(/get the file either way/i)).toBeInTheDocument()
   })
   it('clears the choice when the email address changes', () => {
     const change = vi.fn()

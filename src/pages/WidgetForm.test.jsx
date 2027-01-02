@@ -373,3 +373,23 @@ describe('Recovering a public form', () => {
     expect(screen.queryByRole('button',{name:'Try again'})).toBeNull()
   })
 })
+
+describe('One-time file measurement', () => {
+  it.each(['unchecked', 'checked', 'autofill'])('keeps marketing separate when %s', async mode => {
+    axios.get.mockResolvedValueOnce({ data: { widget: { size: 'slim', type: 'lead_magnet',
+      button_text: 'Get the file', email_download: true, subscribe_to_list: false, collect_location: false } } })
+    axios.post.mockReset().mockResolvedValueOnce({ data: { ok: true, email_sent: true } })
+    renderWidget()
+    const choice = await screen.findByRole('checkbox', { name: /this email only/i })
+    const node = choice.closest('form')
+    const address = node.elements.namedItem('email')
+    fireEvent.change(address, { target: { value: 'request@example.invalid' } })
+    if (mode !== 'unchecked') fireEvent.click(choice)
+    if (mode === 'autofill') address.value = 'second@example.invalid'
+    await act(async () => { fireEvent.submit(node) })
+    expect(axios.post).toHaveBeenCalledTimes(1)
+    const body = axios.post.mock.calls[0][1]
+    expect(body).toMatchObject({ displayed_subscription: false, analytics_consent: false })
+    expect(body.download_measurement).toBe(mode === 'checked' ? 'download-v1' : undefined)
+  })
+})

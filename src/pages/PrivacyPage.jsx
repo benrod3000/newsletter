@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       </div>
       <div className="flex-1 max-w-3xl mx-auto px-4 sm:px-8 py-12 sm:py-20 space-y-6">
         <h1 className="text-4xl font-heading uppercase tracking-tight">Privacy Policy</h1>
-        <p className="text-sm text-brutal-muted">Last updated: December 2026</p>
+        <p className="text-sm text-brutal-muted">Updated January 1, 2027</p>
         <div className="space-y-4 text-sm leading-relaxed">
           <h2 className="font-heading text-2xl uppercase mt-8">1. Who We Are</h2>
           <p>Veloce is an email newsletter platform operated in California. This policy explains how we handle personal information when you use our platform, whether you are a workspace operator or a newsletter subscriber.</p>
@@ -22,6 +22,7 @@ export default function PrivacyPage() {
           <h2 className="font-heading text-2xl uppercase mt-8">2. Information We Collect</h2>
           <p><strong>Account information:</strong> When you create an account, we collect your email address and workspace name. Passwords are hashed and never stored in plain text. A welcome email is sent to your address after signup.</p>
           <p><strong>Subscriber information:</strong> When someone submits a capture form, we collect their email address and any configured fields they provide. When IP enrichment is enabled, we automatically collect the observed network IP address and available approximate geographic information, such as country, region, city, postal code, coordinates and time zone. Device location is shared only when the visitor chooses to provide it. IP location may be inaccurate and is not a verified home address. Marketing permission is separate from location collection.</p>
+          <p><strong>Download emails</strong> · We record when you submit a request and whether the email provider accepts the message. If you choose to allow measurement for a one-time download, the sender can see when the email image first loads and when the download link is first followed. This choice applies only to that email and does not subscribe you to marketing. Leave the box unchecked to get the same file without measurement.</p>
           <p><strong>Email tracking:</strong> When a Capture Form subscribes a new contact to emails, the visitor can separately allow measurement of email opens, link clicks and download clicks. The checkbox starts unchecked. Submitting the form again does not change saved email or tracking choices. To turn off tracking while keeping your subscription, follow the unsubscribe link in an email and choose “Turn off tracking only.” Unsubscribing also turns off tracking. These actions preserve previously recorded activity.</p>
           <p><strong>Private Audience Discovery:</strong> The separate CSV analyzer processes selected files in the browser and does not transmit the file or results to Veloce. It does not load analytics or session replay SDKs. Normal hosting requests are still made when opening the page and loading its assets. Clear the analysis or close the page to discard its in-memory results. Downloaded reports remain on your device until you delete them.</p>
           <p><strong>Usage data:</strong> Email opens, link clicks, and campaign engagement metrics.</p>

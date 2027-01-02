@@ -77,7 +77,9 @@ export default function CaptureFormView({
   const isLarge = widget.size === 'large'
   const isCompact = isSlim || isSmall
   const subscribes = widget.subscribe_to_list === true
-  const inline = isSlim && !subscribes && !fields.first_name?.required && !fields.last_name?.required && !fields.phone?.required && !fields.postal_code?.required && widgetType !== 'feedback'
+  const oneTimeDownload = !subscribes && widget.type === 'lead_magnet' &&
+    (widget.email_download === true || (preview && !!(widget.asset_id || widget.download_url)))
+  const inline = isSlim && !oneTimeDownload && !subscribes && !fields.first_name?.required && !fields.last_name?.required && !fields.phone?.required && !fields.postal_code?.required && widgetType !== 'feedback'
   const offerDevice = fields.device_location?.enabled !== false
   const locationNotice = collectLocation && !submitted
   /*
@@ -293,6 +295,21 @@ export default function CaptureFormView({
                         maxLength={2000}
                         className="w-full px-4 py-3 bg-white border-3 border-brutal-fg text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brutal-green focus:bg-brutal-yellow/10 placeholder:text-brutal-muted transition resize-y"
                       />
+                    </div>
+                  )}
+                  {oneTimeDownload && (
+                    <div className="space-y-1 text-left text-xs leading-relaxed text-neutral-800">
+                      <label className="flex items-start gap-2 py-1 cursor-pointer">
+                        <input type="checkbox" checked={analyticsConsent}
+                          onChange={e => setAnalyticsConsent(e.target.checked)}
+                          disabled={preview || submitting} aria-describedby={`${prefix}-download-help`}
+                          className="mt-0.5 size-4 shrink-0 accent-brutal-green" />
+                        <span>Allow the sender to measure opens and download clicks for this email only. (Optional)</span>
+                      </label>
+                      <p id={`${prefix}-download-help`} className="text-neutral-600">
+                        You’ll get the file either way. This won’t subscribe you to a list.
+                        {!collectLocation && <> <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline">Privacy notice</a></>}
+                      </p>
                     </div>
                   )}
                   {subscribes && (

@@ -16,6 +16,7 @@ import Btn from '../../components/ui/Button'
 import ConfirmModal from '../../components/ConfirmModal'
 import { SMS_ENABLED } from '../../lib/features'
 import CapturePreview from '../../components/CapturePreview'
+import FormEmailActivity from '../../components/FormEmailActivity'
 import CaptureIntelligence from '../../components/CaptureIntelligence'
 import { Download, Mail, Calendar, Ticket, MessageSquare, Phone, Check } from 'lucide-react'
 
@@ -1103,6 +1104,7 @@ function WorkspaceWidgets({ workspaceId, role, reportDays, setReportDays }) {
                     </div>
                   </div>
 
+                  {canEdit && w.type === 'lead_magnet' && <FormEmailActivity workspaceId={workspaceId} widgetId={w.id} />}
                   <FormPerformance canCopy={canEdit && w.is_active !== false} row={currentReport?.rows.find(row => row.id === w.id)} />
                   {canEdit && <div className="border-t border-neutral-200 px-4 py-2 flex justify-end"><button type="button" disabled={removingId !== null} onClick={()=>setConfirmDelete(w)} className="min-h-11 text-sm text-neutral-600 underline underline-offset-2 hover:text-brutal-red disabled:opacity-50">{removingId===w.id?'Deleting…':'Delete form'}</button></div>}
                   {(role === "owner" || role === "editor") && <div className="border-t border-neutral-200 px-4 py-2"><button type="button" aria-expanded={intelligenceId === w.id} onClick={()=>setIntelligenceId(prev=>prev===w.id?null:w.id)} className="min-h-10 text-sm font-semibold text-brutal-green underline underline-offset-2">{intelligenceId===w.id?"Hide signup details":"See where your signups came from"}</button></div>}

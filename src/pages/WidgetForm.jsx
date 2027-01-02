@@ -155,12 +155,16 @@ function PublicCaptureForm({ id }) {
     setGeoLoading(false)
     setSubmitting(true)
     try {
+      // Autofill can replace the address without firing the change handler.
+      const optedIn = analyticsConsent === true && contact.email === email.trim()
       const payload = {
         ...(source ? { link_source: source } : {}),
         email: contact.email,
         permission_version: 'capture-analytics-v1',
         displayed_subscription: widget.subscribe_to_list === true,
-        analytics_consent: widget.subscribe_to_list === true && analyticsConsent === true,
+        analytics_consent: widget.subscribe_to_list === true && optedIn,
+        ...(widget.type === 'lead_magnet' && widget.email_download === true &&
+          widget.subscribe_to_list === false && optedIn ? { download_measurement: 'download-v1' } : {}),
       };
       for (const key of ['first_name', 'last_name', 'phone', 'postal_code']) {
         if (contact[key]) payload[key] = contact[key]
