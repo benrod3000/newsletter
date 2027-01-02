@@ -33,6 +33,19 @@ export const CHANGELOG = [
       date: 'January 1, 2027',
       items: [
         {
+          title: 'Which download emails got a click?',
+          body: 'I wanted to see who clicked the download link without going through each request. In Capture Forms, open Recent download emails and choose Download click. You can check open signals separately.',
+          list: [
+            'The filters cover up to 10 recent requests linked to current contacts. You can see how many have email status and how many had measurement turned on.',
+            'The form total includes repeat requests and submissions from contacts you’ve since removed.',
+          ],
+        },
+      ],
+    },
+    {
+      date: 'January 1, 2027',
+      items: [
+        {
           title: 'What happened after someone requested a file?',
           body: 'I could see when someone filled out my résumé form, but I couldn’t tell what happened to the email. Open Capture Forms and choose Recent download emails to see when the provider accepted each request.',
           list: [
