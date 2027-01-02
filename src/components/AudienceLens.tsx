@@ -5,8 +5,10 @@ import { milesBetween } from '../lib/geo-count'
 type Contact = { history?: { clicked: boolean }[]; id: string; latitude: number | null; longitude: number | null; status: string; coordinate_source?: string | null }
 type Snapshot = { ids: string[]; label: string; subject: string; message: string }
 const CENTER = { lat: 34.0522, lng: -118.2437 }
+export const PRESALE_RADIUS = 25
+export const MAX_RADIUS = 30
 const scenarios = [
-  { label: 'LA presale', radius: 25, subject: 'We added a second night in LA', message: 'You get first dibs. Use code SECONDLA at 10 a.m. Friday for tickets to our second Los Angeles show.', description: 'Who gets the presale code?' },
+  { label: 'LA presale', radius: PRESALE_RADIUS, subject: 'We added a second night in LA', message: 'You get first dibs. Use code SECONDLA at 10 a.m. Friday for tickets to our second Los Angeles show.', description: 'Who gets the presale code?' },
   { label: 'Neighborhood event', radius: 5, subject: 'Join us in the neighborhood this weekend', message: 'Bring a friend to our neighborhood block party this Saturday at noon.', description: 'Who’s nearby for the block party?' },
   { label: 'Store opening', radius: 12, subject: 'Come celebrate our new store', message: 'Our Los Angeles shop opens Saturday at 10 a.m. Come by for coffee and a first look.', description: 'Who can you invite to opening day?' },
 ]
@@ -25,36 +27,52 @@ export function selectLensAudience(contacts: Contact[], radius: number, source: 
   const inRange = contacts.filter(c => { const d = distance(c); return d !== null && Number.isFinite(d) && d <= radius })
   const matching = inRange.filter(c => source === 'all' || (source === 'unknown' ? c.coordinate_source == null : c.coordinate_source === source))
   const eligible = matching.filter(c => c.status === 'Eligible')
-  return { inRange, matching, eligible }
+  const clicked = eligible.filter(contact => contact.history?.some(send => send.clicked))
+  return { inRange, matching, eligible, clicked }
 }
 
-function Radar({ contacts, radius, selected }: { contacts: Contact[]; radius: number; selected: Set<string> }) {
+export function Radar({ contacts, radius, selected, compact = false }: {
+  contacts: Contact[]; radius: number; selected: Set<string>; compact?: boolean
+}) {
   const scale = 4.25
   return <svg viewBox="0 0 300 300" role="img" aria-label="Schematic showing fictional contacts around a selected Los Angeles radius" className="w-full max-w-[390px] mx-auto block">
-    <rect width="300" height="300" fill="#f5f5f0"/>
-    {[5, 10, 15, 20, 25, 30].map(mi => <circle key={mi} cx="150" cy="150" r={mi*scale} fill="none" stroke="#d4d4ce" strokeDasharray="2 4"/>)}
+    {!compact && <rect width="300" height="300" fill="#f5f5f0"/>}
+    {[5, 10, 15, 20, 25, 30].map(mi => <circle key={mi} cx="150" cy="150" r={mi*scale} fill="none" stroke={compact ? "#bebeb6" : "#d4d4ce"} strokeDasharray="2 4"/>)}
     <path d="M 150 12 V 288 M 12 150 H 288" stroke="#d4d4ce" strokeDasharray="3 4"/>
-    <circle cx="150" cy="150" r={radius*scale} fill="#2f7f5f" fillOpacity=".12" stroke="#2f7f5f" strokeWidth="1.5"/>
+    <circle cx="150" cy="150" r={radius*scale} fill="#2f7f5f" fillOpacity=".12" stroke="#2b7657" strokeWidth={compact ? 2 : 1.5}/>
     {contacts.map(c => {
       const d = distance(c)
       if (d === null || !Number.isFinite(d) || c.latitude === null || c.longitude === null) return null
       const angle = Math.atan2(CENTER.lat-c.latitude, (c.longitude-CENTER.lng)*Math.cos(CENTER.lat*Math.PI/180))
-      return <circle key={c.id} cx={150+Math.cos(angle)*d*scale} cy={150+Math.sin(angle)*d*scale} r={selected.has(c.id) ? 2.6 : 1.8} fill={selected.has(c.id) ? '#2f7f5f' : '#a8aaa3'} opacity={selected.has(c.id) ? 1 : .65}/>
+      const active = selected.has(c.id)
+      return <circle key={c.id} cx={150+Math.cos(angle)*d*scale} cy={150+Math.sin(angle)*d*scale}
+        r={active ? (compact ? 3.6 : 2.6) : 1.8} fill={active ? '#2b7657' : '#93958f'}/>
     })}
-    <circle cx="150" cy="150" r="4" fill="#171717" stroke="#fff" strokeWidth="1.5"/>
-    <text x="150" y="166" fontSize="9" fontWeight="600" textAnchor="middle" fill="#171717">Los Angeles</text>
-    <text x="150" y="10" fontSize="9" textAnchor="middle" fill="#525252">N</text>
-    <text x="150" y="294" fontSize="9" textAnchor="middle" fill="#525252">30 mi reference ring</text>
+    {compact ? <>
+      <path d="M150 150c-3-5-12-14-12-22a12 12 0 1 1 24 0c0 8-9 17-12 22Z"
+        fill="#f5e642" stroke="#0a0a0a" strokeWidth="2.5"/>
+      <circle cx="150" cy="128" r="4.5" fill="#0a0a0a"/>
+      <path d="M24 38l6-19 6 19-6-4Z" fill="#0a0a0a"/>
+      <text x="30" y="54" textAnchor="middle" fontWeight="bold" fontSize="14">N</text>
+    </> : <>
+      <circle cx="150" cy="150" r="4" fill="#171717" stroke="#fff" strokeWidth="1.5"/>
+      <text x="150" y="166" fontSize="9" fontWeight="600" textAnchor="middle" fill="#171717">Los Angeles</text>
+      <text x="150" y="10" fontSize="9" textAnchor="middle" fill="#525252">N</text>
+      <text x="150" y="294" fontSize="9" textAnchor="middle" fill="#525252">{MAX_RADIUS} mi reference ring</text>
+    </>}
   </svg>
 }
 
-export default function AudienceLens({ contacts, onReview }: { contacts: Contact[]; onReview: (snapshot: Snapshot) => void }) {
+export default function AudienceLens({ contacts, onReview, initialRadius = PRESALE_RADIUS }: {
+  contacts: Contact[]; onReview: (snapshot: Snapshot) => void; initialRadius?: number
+}) {
   const [scenario, setScenario] = useState(0)
-  const [radius, setRadius] = useState(scenarios[0].radius)
+  const [radius, setRadius] = useState(
+    Number.isInteger(initialRadius) && initialRadius >= 1 && initialRadius <= MAX_RADIUS ? initialRadius : PRESALE_RADIUS
+  )
   const [source, setSource] = useState('all')
-  const { inRange, matching, eligible } = selectLensAudience(contacts, radius, source)
+  const { inRange, matching, eligible, clicked } = selectLensAudience(contacts, radius, source)
   const [clickedOnly, setClickedOnly] = useState(false)
-  const clicked = eligible.filter(contact => contact.history?.some(send => send.clicked))
   const recipients = clickedOnly ? clicked : eligible
   const excluded = matching.length-eligible.length
   const missing = contacts.filter(c => distance(c) === null).length
@@ -94,8 +112,8 @@ export default function AudienceLens({ contacts, onReview }: { contacts: Contact
         <p className="text-xs text-neutral-600 mt-2">Schematic, not a street map. All locations are fictional. No map service is used here.</p>
       </div>
       <div className="p-4 sm:p-5 space-y-4">
-        <label className="block text-sm font-medium" htmlFor="lens-radius">Radius <span className="float-right tabular-nums">{radius} miles</span></label>
-        <input id="lens-radius" aria-valuetext={radius+' miles'} type="range" min="1" max="30" step="1" value={radius} onChange={e=>setRadius(Number(e.target.value))} className="w-full accent-brutal-green"/>
+        <label className="block text-sm font-medium" htmlFor="lens-radius">Radius <span className="float-right tabular-nums">{radius} {radius === 1 ? 'mile' : 'miles'}</span></label>
+        <input id="lens-radius" aria-valuetext={radius+(radius===1 ? ' mile' : ' miles')} type="range" min="1" max={MAX_RADIUS} step="1" value={radius} onChange={e=>setRadius(Number(e.target.value))} className="w-full accent-brutal-green"/>
         <label htmlFor="lens-source" className="block text-sm font-medium">Saved location source</label>
         <select id="lens-source" value={source} onChange={e=>setSource(e.target.value)} className="w-full border border-neutral-300 px-3 py-2 text-sm bg-white">{sources.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}</select>
         <div className="space-y-3" aria-label="Audience selection breakdown">

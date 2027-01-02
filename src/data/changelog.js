@@ -30,6 +30,19 @@
  */
 export const CHANGELOG = [
     {
+      date: 'January 2, 2027',
+      items: [
+        {
+          title: 'Who gets the LA presale code?',
+          body: 'You add a second night in LA. How many more fans could you email if you went from 10 miles to 25? Move the slider on the homepage to find out. Open the demo and it keeps the radius you picked.',
+          list: [
+            'The map uses 200 fictional contacts. You can see how many are nearby, how many you can email and how many of those fans clicked a link in the last three emails.',
+            'In the separate four-person example, unsubscribe Ben and download the sample CSV to see how the opt-out travels with the contact.',
+          ],
+        },
+      ],
+    },
+    {
       date: 'January 1, 2027',
       items: [
         {

@@ -1,52 +1,30 @@
-import AlgorithmSwitch from './LandingPage/AlgorithmSwitch'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useReveal, useScrollReveal, useTerminalReveal } from '../hooks/use-gsap.jsx'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import Badge from '../components/ui/Badge'
 import Btn from '../components/ui/Button'
 import { Annotation, Section } from '../components/ux'
+import { PRESALE_RADIUS } from '../components/AudienceLens'
+import PresalePreview from './LandingPage/PresalePreview'
+import SignupExample from './LandingPage/SignupExample'
 import {
   NAV_ITEMS, FOOTER_LINKS,
-  AUDIENCE_QUESTIONS, REACHABILITY_STATES, HOW_IT_WORKS, PROVIDERS, PLANNED_CHANNELS,
+  AUDIENCE_QUESTIONS, REACHABILITY_STATES, HOW_IT_WORKS, PROVIDERS,
 } from './LandingPage/data'
-import {
-  Mail, Users, BarChart3, Menu, X, ArrowRight, Share2, MapPin,
-} from 'lucide-react'
-
-gsap.registerPlugin(ScrollTrigger)
-
-/* ═══════════════════════════════════════════════════════
-   COMPONENT
-   ═══════════════════════════════════════════════════════ */
+import { Menu, X, ArrowRight } from 'lucide-react'
 
 export default function LandingPage() {
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [sampleOptOut, setSampleOptOut] = useState(false)
-  const sampleEligible = sampleOptOut ? 8641 : 8642
-  const [eligibleOnly, setEligibleOnly] = useState(false)
+  const [radius, setRadius] = useState(PRESALE_RADIUS)
+  const demoPath = radius === PRESALE_RADIUS ? '/demo' : '/demo?radius=' + radius
+  const route = href => href === '/demo' ? demoPath : href
   const menuRef = useRef(null)
   const heroRef = useRef(null)
-  const dashboardRef = useRef(null)
 
   useReveal(heroRef, { stagger: 0.08, y: 20 })
   useScrollReveal('.reveal-step', { stagger: 0.06, y: 20, start: 'top 92%' })
   useTerminalReveal('.annotation', { stagger: 0.08 })
-
-  useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return
-    if (dashboardRef.current) {
-      const ctx = gsap.context(() => {
-        gsap.fromTo(dashboardRef.current,
-          { opacity: 0, y: 32 },
-          { opacity: 1, y: 0, duration: 0.7, delay: 0.35, ease: 'power3.out' }
-        )
-      }, dashboardRef)
-      return () => ctx.revert()
-    }
-  }, [])
 
   return (
     <>
@@ -66,10 +44,10 @@ export default function LandingPage() {
           {/* Desktop nav */}
           <div className="hidden md:flex items-center gap-6">
             {NAV_ITEMS.map((item) => (
-              <Link key={item.label} to={item.href} onClick={(e) => { if (item.href.startsWith('/#')) { e.preventDefault(); document.getElementById(item.href.slice(2))?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth' }) } }} className="text-xs font-bold uppercase tracking-wider text-brutal-fg/60 hover:text-brutal-fg transition-colors">{item.label}</Link>
+              <Link key={item.label} to={route(item.href)} onClick={(e) => { if (item.href.startsWith('/#')) { e.preventDefault(); document.getElementById(item.href.slice(2))?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth' }) } }} className="text-xs font-bold uppercase tracking-wider text-brutal-fg/60 hover:text-brutal-fg transition-colors">{item.label}</Link>
             ))}
             <span className="w-px h-5 bg-brutal-fg/15" aria-hidden="true" />
-            <Link to="/login" className="text-xs font-bold uppercase tracking-wider text-brutal-fg/50 hover:text-brutal-fg transition-colors">Sign In</Link>
+            <Link to="/login" className="text-xs font-bold uppercase tracking-wider text-brutal-muted hover:text-brutal-fg transition-colors">Sign In</Link>
             <Btn variant="primary" size="md" onClick={() => navigate('/signup')}>Create Free Account</Btn>
           </div>
 
@@ -85,10 +63,10 @@ export default function LandingPage() {
         {mobileOpen && (
           <div id="mobile-navigation" className="md:hidden border-t border-neutral-200 bg-brutal-bg px-4 py-2 space-y-1 max-h-[70vh] overflow-y-auto">
             {NAV_ITEMS.map((item) => (
-              <Link key={item.label} to={item.href} onClick={(e) => { setMobileOpen(false); if (item.href.startsWith('/#')) { e.preventDefault(); document.getElementById(item.href.slice(2))?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth' }) } }} className="flex min-h-11 items-center text-xs font-bold uppercase tracking-wider text-brutal-fg/70 hover:text-brutal-fg">{item.label}</Link>
+              <Link key={item.label} to={route(item.href)} onClick={(e) => { setMobileOpen(false); if (item.href.startsWith('/#')) { e.preventDefault(); document.getElementById(item.href.slice(2))?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth' }) } }} className="flex min-h-11 items-center text-xs font-bold uppercase tracking-wider text-brutal-fg/70 hover:text-brutal-fg">{item.label}</Link>
             ))}
             <hr className="border-brutal-fg/15" />
-            <Link to="/login" onClick={() => setMobileOpen(false)} className="flex min-h-11 items-center text-xs font-bold uppercase tracking-wider text-brutal-fg/50 hover:text-brutal-fg">Sign In</Link>
+            <Link to="/login" onClick={() => setMobileOpen(false)} className="flex min-h-11 items-center text-xs font-bold uppercase tracking-wider text-brutal-muted hover:text-brutal-fg">Sign In</Link>
             <Btn variant="primary" size="md" fullWidth onClick={() => { navigate('/signup'); setMobileOpen(false) }}>Create Free Account</Btn>
           </div>
         )}
@@ -96,307 +74,118 @@ export default function LandingPage() {
 
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
 
-      {/* ═══ 1. HERO ═══════════════════════════════════════
-          The switch below leads into the sample workspace. */}
-      <Section padding="py-7 sm:py-10" className="bg-white">
-        <div ref={heroRef} className="max-w-4xl mx-auto space-y-5">
-          <Badge variant="muted">Audience intelligence and email marketing</Badge>
-
-          <h1 className="text-display leading-[0.85]">
-            Stop Renting{' '}
-            <span className="text-brutal-green">Your Audience.</span>
-          </h1>
-
-          <p className="text-xl sm:text-2xl font-bold leading-tight max-w-2xl">
-            Own your contacts. Understand your audience. Control how you reach them.
-          </p>
-
-          <p className="text-base sm:text-lg text-brutal-fg/70 leading-relaxed max-w-2xl">
-            Collect signups, find fans by location and send newsletters through your own email provider.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center pt-1">
-            <Btn variant="primary" size="lg" icon={<ArrowRight size={16} />} onClick={() => navigate('/signup')}>
-              Create Free Account
-            </Btn>
-            <Btn variant="ghost" size="lg" onClick={() => navigate('/demo')}>
-              Explore the demo
-            </Btn>
-          </div>
-
-          <a href="/audience-discovery.html" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">Check your CSV privately. No upload. <ArrowRight size={15} aria-hidden="true"/></a>
-
-          <p className="text-[10px] text-brutal-muted font-bold uppercase tracking-wider">
-            Free to start · Bring your own provider · Provider sending costs apply
-          </p>
-        </div>
-
-      </Section>
-
-      <AlgorithmSwitch eligible={sampleEligible} />
-
-      <Section padding="py-6 sm:py-10" className="bg-white">
-        {/* Product visual */}
-        <div ref={dashboardRef} className="max-w-6xl mx-auto">
-          <div className="border border-neutral-200 bg-white shadow-sm overflow-hidden">
-            {/* Window chrome */}
-            <div className="border-b-3 border-brutal-fg bg-brutal-surface px-4 py-2 flex items-center gap-3">
-              <div className="flex gap-1.5" aria-hidden="true">
-                <span className="w-3 h-3 border-2 border-brutal-fg bg-brutal-red" />
-                <span className="w-3 h-3 border-2 border-brutal-fg bg-brutal-yellow" />
-                <span className="w-3 h-3 border-2 border-brutal-fg bg-brutal-green" />
+        <Section padding="py-5 sm:py-9 lg:py-12" className="bg-white border-b-3 border-brutal-fg">
+          <div className="grid gap-5 sm:gap-8 lg:gap-12 lg:grid-cols-2 items-center max-w-2xl lg:max-w-[76rem] mx-auto">
+            <div ref={heroRef} className="min-w-0 flex flex-col gap-3 sm:gap-5 lg:gap-6">
+              <p className="hidden sm:flex items-center gap-2.5 text-xs text-brutal-green font-bold uppercase tracking-wider">
+                <span className="inline-block w-7 h-1 bg-brutal-green" aria-hidden="true" />
+                Audience intelligence and email marketing
+              </p>
+              <h1 className="text-display text-[clamp(3rem,15vw,5.75rem)] lg:text-[clamp(4.25rem,8.5vw,7rem)] break-words">
+                Stop Renting{' '}
+                <span className="block text-brutal-green">Your Audience.</span>
+              </h1>
+              <p className="text-lg sm:text-2xl font-bold leading-tight max-w-lg">
+                Know who they are. Where they are.{' '}<span className="inline-block">What they’re interested in.</span>
+              </p>
+              <p className="text-base sm:text-lg text-neutral-700 leading-snug sm:leading-relaxed max-w-lg">
+                Collect contacts, understand your audience and send emails that matter to them.
+              </p>
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <Btn variant="primary" size="md" className="min-h-12 max-sm:px-2! max-sm:tracking-normal! grow sm:grow-0" onClick={() => navigate(demoPath)}>
+                  Explore the demo <ArrowRight className="hidden sm:block" size={16} aria-hidden="true" />
+                </Btn>
+                <Btn variant="secondary" size="md" className="min-h-12 max-sm:px-2! max-sm:tracking-normal! grow sm:grow-0" onClick={() => navigate('/signup')}>
+                  Create Free Account
+                </Btn>
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-brutal-fg/75 flex-1 text-center">Veloce · Sample workspace</span>
-              <span className="text-[10px] font-mono text-brutal-muted hidden sm:inline">Illustrative data</span>
+              <p className="text-xs sm:text-sm text-neutral-600">Try the demo without an account. No emails are sent.</p>
+            </div>
+            <PresalePreview radius={radius} onRadiusChange={setRadius} demoPath={demoPath} />
+          </div>
+        </Section>
+
+        <Section id="features" padding="py-9 sm:py-14" className="scroll-mt-20">
+          <SignupExample optedOut={sampleOptOut} onToggle={() => setSampleOptOut(value => !value)} />
+        </Section>
+
+        <Section id="workflow" padding="py-10 sm:py-14" className="scroll-mt-20 border-t border-neutral-200 bg-white">
+          <div className="max-w-6xl mx-auto flex flex-col gap-5">
+            <h2 className="font-heading text-4xl sm:text-5xl uppercase leading-none">Ready to <span className="text-brutal-green">send?</span></h2>
+            <p className="text-sm text-neutral-700">Collect signups for free. You only need an email provider when you’re ready to send. Your provider’s sending costs apply.</p>
+            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+              {HOW_IT_WORKS.map((step) => (
+                <div key={step.id} className="reveal-step space-y-2.5">
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-brutal-muted">{step.number}</p>
+                  <div className="flex items-center gap-2">
+                    <step.icon size={18} className="text-brutal-green shrink-0" aria-hidden="true" />
+                    <h3 className="font-heading text-2xl uppercase tracking-tight leading-none">{step.title}</h3>
+                  </div>
+                  <p className="text-sm text-brutal-fg/70 leading-relaxed">{step.body}</p>
+                </div>
+              ))}
             </div>
 
-            <div className="flex">
-              {/* Sidebar */}
-              <div className="hidden lg:block w-56 shrink-0 bg-brutal-fg text-white p-4">
-                {[
-                  { icon: BarChart3, label: 'Analytics' },
-                  { icon: Users, label: 'Audience' },
-                  { icon: Mail, label: 'Broadcasts' },
-                  { icon: Share2, label: 'Capture forms' },
-                  { icon: MapPin, label: 'Location targeting' },
-                ].map((item) => (
-                  <div key={item.label} className={`flex items-center gap-2 px-3 py-2 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${item.label === 'Audience' ? 'bg-brutal-yellow/20 border-l-3 border-brutal-yellow' : 'opacity-60'}`}>
-                    <item.icon size={14} aria-hidden="true" />
-                    {item.label}
-                  </div>
-                ))}
+            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 border-t border-neutral-300 pt-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-bold">
+                {PROVIDERS.map(provider => <span key={provider}>{provider}</span>)}
               </div>
-
-              {/* Main content: the reachability view, because that is the thesis */}
-              <div className="flex-1 min-w-0 p-2 sm:p-6 space-y-3">
-                <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                  {[
-                    { label: 'In audience', short: 'Audience', value: 10310, tone: 'text-brutal-fg' },
-                    { label: 'Email-eligible', short: 'Eligible', value: sampleEligible, tone: 'text-brutal-green' },
-                    { label: 'Location coverage', short: 'Located', value: 8660, tone: 'text-brutal-yellow-text' },
-                  ].map((kpi) => (
-                    <div key={kpi.label} className="border-2 border-brutal-fg p-1 sm:p-3">
-                      <p className="text-[10px] font-bold uppercase text-brutal-muted">
-                        <span className="sm:hidden">{kpi.short}</span>
-                        <span className="hidden sm:inline">{kpi.label}</span>
-                      </p>
-                      <p className={`text-xl sm:text-2xl font-heading ${kpi.tone}`}>{kpi.value.toLocaleString('en-US')}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <p className="text-sm font-medium">Example contacts</p>
-                  <label className="flex min-h-11 items-center gap-2 text-xs font-medium"><input type="checkbox" checked={eligibleOnly} onChange={e => setEligibleOnly(e.target.checked)} className="accent-brutal-green" /> Email-eligible only</label>
-                </div>
-                <div className="border-2 border-brutal-fg">
-                  <div className="border-b-2 border-brutal-fg bg-brutal-surface px-3 py-2 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider">Audience</span>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-brutal-muted truncate"><span className="sm:hidden">Status</span><span className="hidden sm:inline">Consent source</span></span>
-                  </div>
-                  {[
-                    { name: 'ben@example.com', where: 'Los Angeles, CA', state: sampleOptOut ? 'Unsubscribed' : 'Reachable', src: sampleOptOut ? 'Unsubscribed · Today' : 'Capture form · 12 Mar', tone: sampleOptOut ? 'text-brutal-red' : 'text-brutal-green' },
-                    { name: 'dana@example.com', where: 'Portland, OR', state: 'Reachable', src: 'CSV import · 04 Jan', tone: 'text-brutal-green' },
-                    { name: 'sam@example.com', where: 'Denver, CO', state: 'Pending', src: 'Manual entry · 28 Aug', tone: 'text-brutal-yellow-text' },
-                    { name: 'rae@example.com', where: 'Los Angeles, CA', state: 'Unsubscribed', src: 'Unsubscribed · 02 Sep', tone: 'text-brutal-red' },
-                  ].filter(row => !eligibleOnly || row.state === 'Reachable').map((row) => (
-                    <div key={row.name} className="flex flex-wrap items-center justify-between gap-2 px-2 py-2.5 border-b border-brutal-fg/20 last:border-0">
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold truncate">{row.name}</p>
-                        <p className="text-[11px] text-brutal-muted truncate">{row.where}</p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className={`text-[10px] font-bold uppercase tracking-wider ${row.tone}`}>{row.state}</p>
-                        <p className="text-[11px] text-brutal-muted hidden sm:block">{row.src}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <a href="/audience-discovery.html" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">
+                Check your CSV privately. No upload. <ArrowRight size={15} aria-hidden="true"/>
+              </a>
             </div>
           </div>
-        </div>
-      </Section>
+        </Section>
 
-      <Section id="features" padding="py-8 sm:py-10" className="scroll-mt-20 bg-brutal-surface/40 border-t border-neutral-200">
-        <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-6">
-          <h2 className="font-heading text-4xl uppercase leading-none">Who can you <span className="text-brutal-green">email?</span></h2>
-          <div className="divide-y divide-neutral-300">
-            <details>
-              <summary className="cursor-pointer py-3 text-sm font-bold">Why are some contacts excluded?</summary>
-              <dl className="pb-4 space-y-3 text-sm">
-                {REACHABILITY_STATES.map(state => (
-                  <div key={state.id}>
-                    <dt className="font-bold">{state.label}</dt>
-                    <dd>{state.detail}</dd>
-                  </div>
-                ))}
-              </dl>
-            </details>
-            {AUDIENCE_QUESTIONS.map(q => (
-              <details key={q.id}>
-                <summary className="cursor-pointer py-3 text-sm font-bold">{q.question}</summary>
-                <p className="pb-4 text-sm leading-relaxed">{q.body}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </Section>
-
-      <Section padding="py-8 sm:py-12" className="border-t border-neutral-200">
-        <div className="max-w-5xl mx-auto space-y-5">
-          <div className="max-w-2xl space-y-5">
-            <Badge variant="muted">Evidence</Badge>
-            <h2 className="text-3xl sm:text-5xl font-heading uppercase tracking-tight leading-none">
-              What happens when a fan{' '}
-              <span className="text-brutal-green">changes their mind?</span>
-            </h2>
-            <p className="text-base text-brutal-fg/70 leading-relaxed">
-              A fan joins your list before a Los Angeles show. Try unsubscribing them below to see what changes before your next announcement.
-            </p>
-          </div>
-
-          <p className="text-xs text-neutral-600">Illustrative contact record and consent timeline. This simulation only changes the sample on this page.</p>
-          {/* One large product visual rather than several small ones */}
-          <div className="border border-neutral-200 bg-white shadow-sm">
-            <div className="border-b-3 border-brutal-fg bg-brutal-surface px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 border-2 border-brutal-fg bg-brutal-yellow flex items-center justify-center font-heading text-lg uppercase shrink-0">B</div>
-                <div className="min-w-0">
-                  <p className="font-heading text-lg uppercase leading-none truncate">Example contact</p>
-                  <p className="text-[10px] text-brutal-muted uppercase tracking-wider truncate">ben@example.com</p>
-                </div>
-              </div>
-              <span className={`text-xs font-bold uppercase border-2 px-2 py-1 shrink-0 ${sampleOptOut ? 'text-brutal-red border-brutal-red' : 'text-brutal-green border-brutal-green'}`}>{sampleOptOut ? 'Unsubscribed' : 'Reachable'}</span>
-            </div>
-
-            <div className="grid lg:grid-cols-2">
-              {/* Consent */}
-              <div className="p-5 sm:p-7 space-y-4 border-b-3 lg:border-b-0 lg:border-r-3 border-brutal-fg">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Original signup</p>
-                <div className="border-l-3 border-brutal-green pl-4 space-y-1">
-                  <p className="text-sm leading-relaxed">
-                    &ldquo;By submitting, you agree to receive emails from this sender.&rdquo;
-                  </p>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Agreed 12 March 2026</p>
-                </div>
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs pt-1">
-                  {[
-                    ['Source', 'Capture form, footer'],
-                    ['Signup method', 'Single opt-in'],
-                    ['Email permission', sampleOptOut ? 'Withdrawn' : 'Granted'],
-                    ['Location', 'Los Angeles, CA'],
-                  ].map(([k, v]) => (
-                    <div key={k} className="min-w-0">
-                      <dt className="text-[11px] font-bold uppercase tracking-wider text-brutal-muted">{k}</dt>
-                      <dd className="font-bold break-words">{v}</dd>
+        <Section padding="py-8 sm:py-10" className="bg-brutal-bg border-t border-neutral-200">
+          <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-6">
+            <h2 className="font-heading text-4xl uppercase leading-none">Who can you <span className="text-brutal-green">email?</span></h2>
+            <div className="divide-y divide-neutral-300">
+              <details>
+                <summary className="cursor-pointer py-3 text-sm font-bold">Why are some contacts excluded?</summary>
+                <dl className="pb-4 space-y-3 text-sm">
+                  {REACHABILITY_STATES.map(state => (
+                    <div key={state.id}>
+                      <dt className="font-bold">{state.label}</dt>
+                      <dd>{state.detail}</dd>
                     </div>
                   ))}
                 </dl>
-                <p className="text-xs text-neutral-600">Single opt-in records the signup without verifying who controls the inbox.</p>
-              </div>
-
-              {/* Timeline */}
-              <div className="p-5 sm:p-7 space-y-4">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted">Sample history</p>
-                <ol className="space-y-0">
-                  {[
-                    { when: '12 Mar', what: 'Signed up through the footer capture form' },
-                    { when: '12 Mar', what: 'Opted in to email tracking' },
-                    { when: '02 Apr', what: 'Show announcement open recorded' },
-                    { when: '02 Apr', what: 'Ticket link click recorded' },
-                    { when: '19 Aug', what: 'Added to the Los Angeles list' },
-                    ...(sampleOptOut ? [{ when: 'Today', what: 'Unsubscribed from marketing emails' }] : []),
-                  ].map((ev, i, arr) => (
-                    <li key={i} className="flex gap-3">
-                      <div className="flex flex-col items-center shrink-0">
-                        <span className="w-2.5 h-2.5 bg-brutal-green mt-1.5" aria-hidden="true" />
-                        {i < arr.length - 1 && <span className="w-px flex-1 bg-brutal-fg/20" aria-hidden="true" />}
-                      </div>
-                      <div className="pb-4 min-w-0">
-                        <p className="text-xs font-bold leading-snug">{ev.what}</p>
-                        <p className="text-[10px] text-brutal-muted font-bold uppercase tracking-wider">{ev.when}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-4 p-5 border-t-3 border-brutal-fg bg-brutal-surface">
-              <div role="status" aria-live="polite" aria-atomic="true">
-                <p className="text-sm font-bold">{sampleEligible.toLocaleString('en-US')} of 10,310 contacts eligible for email</p>
-                <p className="text-sm">{sampleOptOut ? 'Still on file. Excluded from the next broadcast.' : 'This fan is eligible for the next broadcast.'}</p>
-              </div>
-              <button type="button" className="min-h-11 px-4 py-2 text-sm font-bold border-2 border-brutal-fg bg-brutal-yellow text-brutal-fg focus-visible:outline-2 focus-visible:outline-offset-4"
-                onClick={() => setSampleOptOut(value => !value)}>
-                {sampleOptOut ? 'Reset example' : 'Simulate unsubscribe'}
-              </button>
+              </details>
+              {AUDIENCE_QUESTIONS.map(q => (
+                <details key={q.id}>
+                  <summary className="cursor-pointer py-3 text-sm font-bold">{q.question}</summary>
+                  <p className="pb-4 text-sm leading-relaxed">{q.body}</p>
+                </details>
+              ))}
             </div>
           </div>
-        </div>
-      </Section>
+        </Section>
 
-      <Section id="workflow" padding="py-10 sm:py-14" className="scroll-mt-20 border-t border-neutral-200 bg-white">
-        <div className="max-w-5xl mx-auto space-y-6">
-          <h2 className="font-heading text-4xl uppercase leading-none">From signup to <span className="text-brutal-green">show night.</span></h2>
-          <p className="text-sm text-neutral-700">You can explore your audience and build a list before connecting an email provider. You’ll need one when you’re ready to send.</p>
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {HOW_IT_WORKS.map((step) => (
-              <div key={step.id} className="reveal-step space-y-2.5">
-                <p className="text-xs font-bold uppercase tracking-[0.25em] text-brutal-fg/55">{step.number}</p>
-                <div className="flex items-center gap-2">
-                  <step.icon size={18} className="text-brutal-green shrink-0" aria-hidden="true" />
-                  <h3 className="font-heading text-2xl uppercase tracking-tight leading-none">{step.title}</h3>
-                </div>
-                <p className="text-sm text-brutal-fg/70 leading-relaxed">{step.body}</p>
-              </div>
-            ))}
+        <Section padding="py-10 sm:py-14" className="border-t border-neutral-200 bg-brutal-fg text-brutal-bg">
+          <div className="text-center space-y-7 max-w-2xl mx-auto">
+            <h2 className="text-3xl sm:text-5xl font-heading uppercase tracking-tight leading-none">
+              You should be able to{' '}
+              <span className="text-brutal-yellow">leave us, too.</span>
+            </h2>
+            <p className="text-sm sm:text-base opacity-70 leading-relaxed max-w-lg mx-auto">
+              Export your contacts as a CSV, including marketing permission, tracking choices and suppression status. Keep opt-outs in place wherever you go.
+            </p>
+            <div className="flex flex-col sm:flex-row justify-center gap-3 items-stretch sm:items-center">
+              <Btn variant="primary" size="lg" icon={<ArrowRight size={16} />} onClick={() => navigate('/signup')}>
+                Create Free Account
+              </Btn>
+              <Btn variant="ghostOnDark" size="lg" onClick={() => navigate(demoPath)}>
+                Explore the demo
+              </Btn>
+            </div>
+            <a className="inline-flex items-center min-h-11 text-sm font-bold underline underline-offset-4 text-brutal-yellow"
+              href={sampleExport(sampleOptOut)} download="veloce-sample-contacts.csv">
+              Download the four sample contacts (CSV)
+            </a>
+            <Annotation className="justify-center !text-brutal-bg/80">Bring your own Resend, SES or SendGrid · Provider sending costs apply</Annotation>
           </div>
-          <Link to="/demo" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brutal-green underline underline-offset-4">Try the sample workspace <ArrowRight size={16} aria-hidden="true" /></Link>
-          <div className="flex flex-wrap gap-3">
-            {PROVIDERS.map((p) => (
-              <div key={p.label} className="border-2 border-brutal-fg bg-white px-4 py-2.5">
-                <p className="text-xs font-bold uppercase tracking-wider">{p.label}</p>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-brutal-muted">{p.note}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t-2 border-brutal-fg/10">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted pt-3">Next on the roadmap</span>
-            {PLANNED_CHANNELS.map((c) => (
-              <span key={c} className="mt-3 border-2 border-dashed border-brutal-fg/40 text-brutal-muted px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider">
-                {c}
-              </span>
-            ))}
-          </div>
-        </div>
-      </Section>
-      {/* ═══ 8. FINAL CTA ══════════════════════════════════ */}
-      <Section padding="py-10 sm:py-14" className="border-t border-neutral-200 bg-brutal-fg text-brutal-bg">
-        <div className="text-center space-y-7 max-w-2xl mx-auto">
-          <h2 className="text-3xl sm:text-5xl font-heading uppercase tracking-tight leading-none">
-            You should be able to{' '}
-            <span className="text-brutal-yellow">leave us, too.</span>
-          </h2>
-          <p className="text-sm sm:text-base opacity-70 leading-relaxed max-w-lg mx-auto">
-            Export your contacts as a CSV, including marketing permission, tracking choices and suppression status. Keep opt-outs in place wherever you go.
-          </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-3 items-stretch sm:items-center">
-            <Btn variant="primary" size="lg" icon={<ArrowRight size={16} />} onClick={() => navigate('/signup')}>
-              Create Free Account
-            </Btn>
-            <Btn variant="ghostOnDark" size="lg" onClick={() => navigate('/demo')}>
-              Explore the demo
-            </Btn>
-          </div>
-          <a className="inline-flex items-center min-h-11 text-sm font-bold underline underline-offset-4 text-brutal-yellow"
-            href={sampleExport(sampleOptOut)} download="veloce-sample-contacts.csv">
-            Download the four sample contacts (CSV)
-          </a>
-          <Annotation className="justify-center !text-brutal-bg/50">Bring your own Resend, SES or SendGrid · Provider sending costs apply</Annotation>
-        </div>
-      </Section>
+        </Section>
       </main>
 
       {/* ═══ FOOTER ═══ */}
@@ -421,7 +210,7 @@ export default function LandingPage() {
 
             {FOOTER_LINKS.map((group) => (
               <div key={group.heading}>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-fg/40 mb-3">{group.heading}</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-brutal-muted mb-3">{group.heading}</p>
                 <ul className="space-y-2">
                   {group.links.map((link) => (
                     <li key={link.label}>
@@ -434,7 +223,7 @@ export default function LandingPage() {
                           {link.label}
                         </a>
                       ) : (
-                        <Link to={link.href} className="text-xs font-bold text-brutal-muted hover:text-brutal-fg transition-colors flex items-center gap-1.5">
+                        <Link to={route(link.href)} className="text-xs font-bold text-brutal-muted hover:text-brutal-fg transition-colors flex items-center gap-1.5">
                           {link.label}
                         </Link>
                       )}

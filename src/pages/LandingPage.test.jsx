@@ -1,29 +1,18 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { render, screen, fireEvent } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { render, screen, fireEvent, within } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import LandingPage from './LandingPage'
 
-/**
- * A render test, not a snapshot.
- *
- * The build catches syntax and missing imports; it does not catch a page that
- * throws on mount, and this page has no other automated coverage. The content
- * assertions below are deliberately about the two rules this page keeps
- * breaking rather than about wording:
- *
- *   1. It must not advertise capabilities that do not exist. Zapier, WordPress,
- *      Shopify, a custom API and webhooks were all listed as integrations with
- *      zero code behind them in either repo.
- *   2. SMS and RCS are built but switched off (SMS_ENABLED is false, the backend
- *      returns 503), so they may appear as roadmap and never as available.
- *
- * Both were shipped claims at one point, alongside fabricated metrics and
- * testimonials that had to be removed. See the notes in ./LandingPage/data.js.
- */
+// Exercise the interactive examples with fictional data. Keep the public copy
+// honest about delivery, supported providers and which channels are available.
+function CurrentPath() {
+  const { pathname, search } = useLocation()
+  return <span data-testid="destination">{pathname}{search}</span>
+}
 
 function renderPage() {
-  return render(<MemoryRouter><LandingPage /></MemoryRouter>)
+  return render(<MemoryRouter><LandingPage /><CurrentPath /></MemoryRouter>)
 }
 
 describe('LandingPage', () => {
@@ -40,11 +29,22 @@ describe('LandingPage', () => {
     expect(drawer).not.toBeInTheDocument()
   })
 
-  it('keeps both reach figures together at the base breakpoint', () => {
+  it('recalculates eligible fans and unique clickers with the LA radius', () => {
     renderPage()
-    const comparison = screen.getByText('Social post').parentElement.parentElement
-    expect(comparison).toHaveClass('grid', 'grid-cols-2')
-    expect(comparison).toContainElement(screen.getByText('Your email list'))
+    const presale = within(screen.getByRole('region', { name: 'Who gets the presale code?' }))
+    expect(presale.getByText(/200 fictional contacts/i)).toBeInTheDocument()
+    expect(presale.getByRole('img', { name: /fictional contacts/i })).toBeInTheDocument()
+    const slider = presale.getByRole('slider', { name: 'Radius' })
+    const totals = () => within(presale.getByRole('status')).getAllByRole('definition').map(el => el.textContent)
+    expect(slider).toHaveValue('25')
+    expect(totals()).toEqual(['180', '144', '36'])
+    fireEvent.change(slider, { target: { value: '10' } })
+    expect(slider).toHaveAttribute('aria-valuetext', '10 miles')
+    expect(totals()).toEqual(['68', '48', '12'])
+    expect(presale.getByRole('link')).toHaveAttribute('href', '/demo?radius=10')
+    fireEvent.change(slider, { target: { value: '1' } })
+    expect(slider).toHaveAttribute('aria-valuetext', '1 mile')
+    expect(screen.queryByText(/simulated views|account lockout/i)).toBeNull()
   })
 
   it('reveals eligibility rules on demand and keeps a single setup guide', () => {
@@ -59,7 +59,7 @@ describe('LandingPage', () => {
 
   it('labels illustrative data and filters example contacts without a backend', () => {
     renderPage()
-    expect(screen.getByText(/sample workspace/i, { selector: 'span' })).toBeInTheDocument()
+    fireEvent.click(screen.getByText('See the four sample contacts'))
     expect(screen.getByText('sam@example.com')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: /email-eligible only/i }))
     expect(screen.queryByText('sam@example.com')).not.toBeInTheDocument()
@@ -73,7 +73,7 @@ describe('LandingPage', () => {
   it('states the product thesis above the fold', () => {
     renderPage()
     expect(
-      screen.getByText(/own your contacts. understand your audience. control how you reach them/i)
+      screen.getByText(/collect contacts, understand your audience and send emails that matter to them/i)
     ).toBeInTheDocument()
   })
 
@@ -86,8 +86,6 @@ describe('LandingPage', () => {
 
   it('shows all three reachability states', () => {
     renderPage()
-    // "Reachable" also labels rows in the hero mockup and the evidence card,
-    // which is the point: the state shown in the product is the one explained here.
     expect(screen.getAllByText('Reachable').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/^pending$/i)[0]).toBeInTheDocument()
     expect(screen.getByText('Unreachable')).toBeInTheDocument()
@@ -98,37 +96,32 @@ describe('LandingPage', () => {
     renderPage()
     expect(screen.getByText(/without verifying who controls the inbox/i)).toBeInTheDocument()
     expect(screen.queryByText(/confirmed their email address/i)).toBeNull()
-    expect(screen.getAllByText('8,642')).toHaveLength(2)
+    expect(screen.getByText('2 of 4 contacts eligible for email')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('See the four sample contacts'))
     fireEvent.click(screen.getByRole('checkbox', { name: /email-eligible only/i }))
     expect(screen.getAllByText('ben@example.com')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Simulate unsubscribe' }))
-    expect(screen.getAllByText('8,641')).toHaveLength(2)
-    expect(screen.getByText(/8,641 of 10,310/)).toBeInTheDocument()
+    expect(screen.getByText('1 of 4 contacts eligible for email')).toBeInTheDocument()
+    expect(screen.getByText('144')).toBeInTheDocument()
     expect(screen.getByText('Unsubscribed from marketing emails')).toBeInTheDocument()
     expect(screen.getByText('Withdrawn')).toBeInTheDocument()
     expect(screen.getAllByText('ben@example.com')).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Reset example' }))
-    expect(screen.getAllByText('8,642')).toHaveLength(2)
+    expect(screen.getByText('2 of 4 contacts eligible for email')).toBeInTheDocument()
     expect(screen.queryByText('Unsubscribed from marketing emails')).toBeNull()
     expect(screen.getAllByText('ben@example.com')).toHaveLength(2)
   })
 
-  it('changes social views independently and restores the chosen reach after lockout', () => {
+  it('opens the demo with the selected radius from both the hero and navigation', () => {
     renderPage()
-    expect(screen.getByRole('heading', { name: /second night in LA.*presale code/i })).toBeInTheDocument()
-    const slider = screen.getByRole('slider', { name: 'Simulated post reach' })
-    const toggle = screen.getByRole('switch', { name: 'Simulate account lockout' })
-    expect(screen.getByText('500')).toBeInTheDocument()
-    fireEvent.change(slider, { target: { value: '33' } })
-    expect(screen.getByText('3,300')).toBeInTheDocument()
-    fireEvent.click(toggle)
-    expect(toggle).toHaveAttribute('aria-checked', 'true')
-    expect(slider).toBeDisabled()
-    expect(screen.getByText('0')).toBeInTheDocument()
-    expect(screen.getAllByText('8,642')).toHaveLength(2)
-    fireEvent.click(toggle)
-    expect(slider).toBeEnabled()
-    expect(screen.getByText('3,300')).toBeInTheDocument()
+    const nav = within(screen.getByRole('navigation', { name: 'Main navigation' }))
+    expect(nav.getByRole('link', { name: 'Demo' })).toHaveAttribute('href', '/demo')
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+    expect(nav.getByRole('link', { name: 'Demo' })).toHaveAttribute('href', '/demo?radius=10')
+    const hero = screen.getAllByRole('button', { name: /explore the demo/i })[0]
+    expect(hero).toHaveAttribute('data-veloce-button', 'primary')
+    fireEvent.click(hero)
+    expect(screen.getByTestId('destination')).toHaveTextContent('/demo?radius=10')
   })
 
   it('exports four fictional rows including suppression after the sample opt-out', () => {
@@ -178,32 +171,32 @@ describe('LandingPage', () => {
     expect(meta).not.toMatch(/\bRCS\b/i)
   })
 
-  it('presents SMS and RCS as roadmap, never as available', () => {
+  it('keeps unavailable channels and roadmap claims off the homepage', () => {
     const { container } = renderPage()
-    expect(container.textContent).toMatch(/next on the roadmap/i)
-    // The only SMS/RCS mentions must sit inside the roadmap block.
-    const roadmap = screen.getByText(/next on the roadmap/i).parentElement
-    expect(roadmap.textContent).toMatch(/SMS/)
-    expect(roadmap.textContent).toMatch(/RCS/)
-    const outside = container.textContent.replace(roadmap.textContent, '')
-    expect(outside).not.toMatch(/\bSMS\b/)
-    expect(outside).not.toMatch(/\bRCS\b/)
+    expect(container.textContent).not.toMatch(/\bSMS\b|\bRCS\b|next on the roadmap/i)
   })
 
-  it('offers one primary call to action, repeated rather than competing', () => {
+  it('shows how to collect contacts before connecting a sending provider', () => {
+    const { container } = renderPage()
+    expect(Array.from(container.querySelectorAll('#workflow h3'), h => h.textContent))
+      .toEqual(['Collect', 'Choose your audience', 'Connect', 'Send'])
+    expect(screen.getByText(/you only need an email provider when you’re ready to send/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /check your csv privately/i })).toHaveAttribute('href', '/audience-discovery.html')
+  })
+
+  it('keeps account creation within reach from the header, hero and closing section', () => {
     renderPage()
     const signup = screen.getAllByRole('button', { name: /create free account/i })
     expect(signup.length).toBeGreaterThan(0)
     expect(signup.length).toBeLessThanOrEqual(3)
   })
 
-  // Removed in the final refinement pass: it read as documentation and its
-  // submit button competed with the closing call to action, which is the one
-  // thing the bottom of the page is for. The widget itself is unaffected and
-  // still served at /w/:id.
-  it('does not carry the capture-form walkthrough', () => {
-    const { container } = renderPage()
-    expect(container.textContent).not.toMatch(/this is a capture form/i)
+  it('shows a sample signup and click history without accepting real submissions', () => {
+    renderPage()
+    expect(screen.getByText('Original signup')).toBeInTheDocument()
+    expect(screen.getByText('Opted in to email tracking')).toBeInTheDocument()
+    expect(screen.getByText('Ticket link click recorded')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByRole('button', { name: /\bsubscribe\b/i })).toBeNull()
   })
 
