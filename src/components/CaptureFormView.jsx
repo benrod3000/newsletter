@@ -77,7 +77,24 @@ export default function CaptureFormView({
   const isLarge = widget.size === 'large'
   const isCompact = isSlim || isSmall
   const subscribes = widget.subscribe_to_list === true
+  const oneTimeDownload = !subscribes && widget.type === 'lead_magnet' &&
+    (widget.email_download === true || (preview && !!(widget.asset_id || widget.download_url)))
   const inline = isSlim && !subscribes && !fields.first_name?.required && !fields.last_name?.required && !fields.phone?.required && !fields.postal_code?.required && widgetType !== 'feedback'
+  const downloadChoice = oneTimeDownload && (
+    <div className="w-full min-w-0 space-y-1 text-left text-xs leading-relaxed text-neutral-800">
+      <label className="flex items-start gap-2 py-1 cursor-pointer">
+        <input type="checkbox" checked={analyticsConsent}
+          onChange={e => setAnalyticsConsent(e.target.checked)}
+          disabled={preview || submitting} aria-describedby={`${prefix}-download-help`}
+          className="mt-0.5 size-4 shrink-0 accent-brutal-green" />
+        <span>Allow the sender to measure opens and download clicks for this email only. (Optional)</span>
+      </label>
+      <p id={`${prefix}-download-help`} className="text-neutral-600">
+        You’ll get the file either way. This won’t subscribe you to a list.
+        {!collectLocation && <> <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline">Privacy notice</a></>}
+      </p>
+    </div>
+  )
   const offerDevice = fields.device_location?.enabled !== false
   const locationNotice = collectLocation && !submitted
   /*
@@ -295,6 +312,7 @@ export default function CaptureFormView({
                       />
                     </div>
                   )}
+                  {!inline && downloadChoice}
                   {subscribes && (
                     <div className="space-y-2 text-left text-xs leading-relaxed text-neutral-800">
                       <p className="font-semibold">By submitting, you agree to receive emails from this sender.</p>
@@ -327,6 +345,7 @@ export default function CaptureFormView({
                   >
                     {submitting ? 'Sending...' : widget.button_text}
                   </button>
+                  {inline && downloadChoice}
                 </form>
                 {locationNotice && (
                   <div className="mt-2 space-y-1 text-xs leading-relaxed text-neutral-700">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { subscribersAPI } from '../lib/api'
+import { EmailReceipt, SignalNote } from './FormEmailActivity'
 import { MapPin, Globe } from 'lucide-react'
 
 const SOURCES = {
@@ -22,6 +23,7 @@ function Submission({ record, includesIp }) {
   const date = record.created_at && !Number.isNaN(Date.parse(record.created_at)) ? new Date(record.created_at).toLocaleString() : 'Date unavailable'
   return <article className="border border-neutral-200 rounded-sm p-3 space-y-3">
     <div className="flex items-start justify-between gap-2"><span className="font-semibold text-sm">{source}</span><time className="text-xs text-neutral-600 text-right">{date}</time></div>
+    <EmailReceipt record={record} />
     <div>
       <h5 className="flex items-center gap-1.5 text-xs font-semibold mb-1"><Globe size={14} aria-hidden="true"/> Network location (approximate)</h5>
       {network ? <dl>
@@ -54,15 +56,16 @@ export default function ContactLocationHistory({ workspaceId, subscriberId }) {
     }).catch(error => { if (active) setState({ status: error?.response?.status === 403 ? 'forbidden' : 'error' }) })
     return () => { active = false; controller.abort() }
   }, [workspaceId, subscriberId, retry])
-  return <section className="space-y-3" aria-label="Capture form location history">
-    <h4 className="text-xs font-bold uppercase tracking-wider text-brutal-muted border-b border-brutal-fg/20 pb-1">Location intelligence</h4>
-    <p className="text-xs text-neutral-600">Recent form submissions, separate from the saved contact location. Network estimates may reflect a VPN or shared network, not a home address.</p>
+  return <section className="space-y-3" aria-label="Form submissions">
+    <h4 className="text-xs font-bold uppercase tracking-wider text-brutal-muted border-b border-brutal-fg/20 pb-1">Form submissions</h4>
+    <p className="text-xs text-neutral-600">Each submission has its own email and location history. A network estimate may reflect a VPN or shared network.</p>
     {state.status === 'idle' && <p role="status" className="text-xs text-neutral-600">Loading submission history…</p>}
     {state.status === 'forbidden' && <p className="text-xs text-neutral-600">Submission details require editor or owner access.</p>}
     {state.status === 'error' && <div className="space-y-1"><p role="status" className="text-xs text-neutral-600">Submission history unavailable.</p><button type="button" className="text-xs font-semibold underline" onClick={() => { setState({ status: 'idle' }); setRetry(n => n+1) }}>Retry</button></div>}
     {state.status === 'ready' && <>
       {!state.submissions.length && <p className="text-xs text-neutral-600">No capture form submissions recorded.</p>}
       {state.submissions.map(record => <Submission key={record.id} record={record} includesIp={state.includes_ip === true}/>)}
+      {state.submissions.some(row => row.email_status === 'accepted' || row.email_status === 'unconfirmed') && <SignalNote />}
       {state.has_more && <p className="text-xs text-neutral-600">Showing the 10 most recent submissions.</p>}
     </>}
   </section>

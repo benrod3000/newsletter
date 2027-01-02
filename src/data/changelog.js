@@ -33,6 +33,19 @@ export const CHANGELOG = [
       date: 'January 1, 2027',
       items: [
         {
+          title: 'What happened after someone requested a file?',
+          body: 'I could see when someone filled out my résumé form, but I couldn’t tell what happened to the email. Open Capture Forms and choose Recent download emails to see when the provider accepted each request.',
+          list: [
+            'If the visitor allows measurement, you can see the first open signal and the first download click. Mail apps can load images and check links automatically.',
+            'A one-time download stays a one-time download. The visitor gets the file either way, and older requests keep their original history.',
+          ],
+        },
+      ],
+    },
+    {
+      date: 'January 1, 2027',
+      items: [
+        {
           title: 'One phone field in a contact download',
           body: 'I found an old phone field that could stop a contact download after a database rebuild. I removed it from the download. If you use the JSON file, look for the number under phone_number.',
         },
