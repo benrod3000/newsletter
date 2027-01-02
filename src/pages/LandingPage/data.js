@@ -94,39 +94,13 @@ export const REACHABILITY_STATES = [
 ]
 
 export const HOW_IT_WORKS = [
-  { id: 'connect', number: '01', icon: Plug, title: 'Connect', body: 'Add your own Resend, SES or SendGrid key.' },
-  { id: 'import', number: '02', icon: Upload, title: 'Collect', body: 'Import a CSV or put a signup form on your site.' },
-  { id: 'understand', number: '03', icon: Search, title: 'Target', body: 'Draw a radius around the venue and save nearby contacts to a list.' },
-  { id: 'send', number: '04', icon: Send, title: 'Send', body: 'Send a test, review eligible recipients, then send now or schedule. Check recorded opens and clicks afterward.' },
+  { id: 'collect', number: '01', icon: Upload, title: 'Collect', body: 'Put a signup form on your site or import a CSV of contacts who agreed to hear from you.' },
+  { id: 'target', number: '02', icon: Search, title: 'Choose your audience', body: 'Draw a radius around the venue. Save nearby contacts to a list and check who can get the presale.' },
+  { id: 'connect', number: '03', icon: Plug, title: 'Connect', body: 'Choose your sending provider in Settings, add your key and verify the sender address.' },
+  { id: 'send', number: '04', icon: Send, title: 'Send', body: 'Send yourself a test. Review the recipients, then send now or schedule the email.' },
 ]
 
-/*
- * Only providers with shipped code. Zapier, WordPress, Shopify, a custom API and
- * webhooks were listed here until 2026-09-04 and none of them exists in either
- * repo - `webhook_configs` is a table with nothing delivering to it. The row
- * also claimed "More integrations shipping every month", which nothing
- * supported. Do not add a logo here before the integration exists.
- */
-export const PROVIDERS = [
-  { label: 'Resend', note: 'Email' },
-  { label: 'Amazon SES', note: 'Email' },
-  { label: 'SendGrid', note: 'Email' },
-  { label: 'CSV import and export', note: 'Data' },
-]
-
-/*
- * Shown as planned, never as available, and for two different reasons.
- *
- * SMS is built and now runs on the same durable queue email uses, but it stays
- * switched off (SMS_ENABLED is false, the backend returns 503 FEATURE_DISABLED)
- * until 10DLC registration clears with the carriers. Unregistered US A2P traffic
- * is filtered rather than rejected, so it would fail quietly.
- *
- * RCS is not built at all. It needs a Google RBM agent, brand verification and
- * carrier approval, and a different Twilio API. Deferred deliberately, which is
- * why it belongs on a roadmap and nowhere else on the page.
- */
-export const PLANNED_CHANNELS = ['SMS', 'RCS']
+export const PROVIDERS = ['Resend', 'Amazon SES', 'SendGrid']
 
 export const FOOTER_LINKS = [
   { heading: 'Product', links: [

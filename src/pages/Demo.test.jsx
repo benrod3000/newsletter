@@ -13,6 +13,23 @@ function renderDemo() {
 }
 
 describe('interactive sample workspace', () => {
+  it('keeps the homepage radius and the corresponding audience through presale review', () => {
+    render(<MemoryRouter initialEntries={['/demo?radius=10']}><DemoPage /></MemoryRouter>)
+    expect(screen.getByRole('slider')).toHaveValue('10')
+    expect(screen.getByRole('status')).toHaveTextContent('48 selected')
+    expect(screen.getByText(/12 of 48 eligible fans clicked/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Review this audience' }))
+    expect(screen.getByRole('option', { name: /LA presale · 10 mi/ }).selected).toBe(true)
+    expect(screen.getByText('48')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Simulate broadcast' })).toBeDisabled()
+  })
+
+  it.each(['0', '31', '10.5', 'nope'])('falls back to the 25-mile demo for an invalid radius of %s', value => {
+    render(<MemoryRouter initialEntries={['/demo?radius=' + value]}><DemoPage /></MemoryRouter>)
+    expect(screen.getByRole('slider')).toHaveValue('25')
+    expect(screen.getByRole('status')).toHaveTextContent('144 selected')
+  })
+
   it('opens the merchant demo directly and explains overlap without changing the saved placement', () => {
     render(<MemoryRouter initialEntries={['/demo?section=next-stop']}><DemoPage /></MemoryRouter>)
     const click = name => fireEvent.click(screen.getByRole('button', { name }))

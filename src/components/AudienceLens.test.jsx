@@ -16,6 +16,10 @@ describe('Audience Lens selection', () => {
     expect(result.matching).toHaveLength(2)
     expect(result.eligible.map(c=>c.id)).toEqual(['eligible'])
   })
+  it('counts each eligible clicker once and ignores clicks outside the selection', () => {
+    const contacts = sample.map(c => ({ ...c, history: [{ clicked: true }, { clicked: true }] }))
+    expect(selectLensAudience(contacts, 5, 'ip_estimate').clicked.map(c => c.id)).toEqual(['eligible'])
+  })
   it('distinguishes unknown coordinate source from missing coordinates', () => {
     expect(selectLensAudience(sample, 5, 'unknown').eligible.map(c=>c.id)).toEqual(['unknown'])
     expect(selectLensAudience(sample, 5, 'all').eligible.map(c=>c.id)).toEqual(['eligible','device','unknown'])

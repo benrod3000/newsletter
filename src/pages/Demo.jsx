@@ -66,7 +66,8 @@ function ContactTable({ rows, onInspect }) {
 export default function DemoPage() {
   useEffect(() => { document.title = 'Interactive Demo | Veloce' }, [])
   const { search } = useLocation()
-  const [tab, setTab] = useState(() => new URLSearchParams(search).get('section') === 'next-stop' ? 'next-stop' : 'lens')
+  const params = new URLSearchParams(search)
+  const [tab, setTab] = useState(() => params.get('section') === 'next-stop' ? 'next-stop' : 'lens')
   // Move focus once React has mounted the destination, before the next key press.
   const dropFocus = useRef(null)
   useLayoutEffect(() => {
@@ -140,7 +141,7 @@ export default function DemoPage() {
         </nav>
         <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-5">
           {tab === 'blueprint' && <AudienceBlueprint contacts={contacts} onReview={snapshot => { setBlueprintSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('blueprint'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast') }} onHealth={cohort => { setHealthCohort(cohort); setTab('health') }} onLens={()=>setTab('lens')}/>}
-          {tab === 'lens' && <AudienceLens contacts={contacts} onReview={snapshot => { setLensSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('lens'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast'); requestAnimationFrame(() => document.getElementById('sample-review')?.focus()) }}/>}
+          {tab === 'lens' && <AudienceLens contacts={contacts} initialRadius={Number(params.get('radius'))} onReview={snapshot => { setLensSnapshot(snapshot); setSubject(snapshot.subject); setAudienceMode('lens'); setReviewedSubject(null); setReviewed(false); setSimulated(false); setTab('broadcast'); requestAnimationFrame(() => document.getElementById('sample-review')?.focus()) }}/>}
           {tab === 'next-stop' && <NextStop look={look} saveLook={setLook} placement={placement} onPlace={setPlacement} plan={plan} onChange={next => {
             setPlan(next)
             setDrop(null)
