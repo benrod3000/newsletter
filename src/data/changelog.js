@@ -33,6 +33,15 @@ export const CHANGELOG = [
       date: 'January 1, 2027',
       items: [
         {
+          title: 'One phone field in a contact download',
+          body: 'I found an old phone field that could stop a contact download after a database rebuild. I removed it from the download. If you use the JSON file, look for the number under phone_number.',
+        },
+      ],
+    },
+    {
+      date: 'January 1, 2027',
+      items: [
+        {
           title: 'One example from the product page to the email list',
           body: 'Next Stop opened with a ticket presale for 200 contacts, then showed a tour shirt and a different group of fans. Now the demo follows the shirt through the email review and explains why a fan who picks two cities counts once. Go back and your keyboard focus returns to the city comparison.',
         },
